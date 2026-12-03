@@ -1,0 +1,2819 @@
+--[[
+    ====================================================================================
+    MINEBLOX ADMIN SUITE v4.2 // CLIENT-SIDE LOCAL SCRIPT
+    Aesthetic: Minecraft Bedrock/Inventory Pixel-Bevel + Roblox Studs & Modern Tweens
+    Toggle Key: RightShift (or Top-Left Emerald HUD Button)
+    ====================================================================================
+]]
+
+--// SERVICES
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local CoreGui = game:GetService("CoreGui")
+local StarterGui = game:GetService("StarterGui")
+local Debris = game:GetService("Debris")
+local HttpService = game:GetService("HttpService")
+
+--// PLAYER & CAMERA REFERENCES
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local Camera = Workspace.CurrentCamera
+local Mouse = LocalPlayer:GetMouse()
+
+--// ICON ASSET DICTIONARY (INTEGRATED)
+local Icons = {
+	["accessibility"] = "rbxassetid://10709751939",
+	["activity"] = "rbxassetid://10709752035",
+	["airvent"] = "rbxassetid://10709752131",
+	["airplay"] = "rbxassetid://10709752254",
+	["alarmcheck"] = "rbxassetid://10709752405",
+	["alarmclock"] = "rbxassetid://10709752630",
+	["alertcircle"] = "rbxassetid://10709752996",
+	["alerttriangle"] = "rbxassetid://10709753149",
+	["anchor"] = "rbxassetid://10709761530",
+	["angry"] = "rbxassetid://10709761629",
+	["aperture"] = "rbxassetid://10709761813",
+	["apple"] = "rbxassetid://10709761889",
+	["archive"] = "rbxassetid://10709762233",
+	["arrowbigup"] = "rbxassetid://10709762879",
+	["arrowdown"] = "rbxassetid://10709767827",
+	["arrowup"] = "rbxassetid://10709768939",
+	["award"] = "rbxassetid://10709769406",
+	["axe"] = "rbxassetid://10709769508",
+	["backpack"] = "rbxassetid://10709769841",
+	["banana"] = "rbxassetid://10709770005",
+	["barchart"] = "rbxassetid://10709773755",
+	["battery"] = "rbxassetid://10709774640",
+	["batterycharging"] = "rbxassetid://10709774068",
+	["beaker"] = "rbxassetid://10709774756",
+	["bed"] = "rbxassetid://10709775036",
+	["bell"] = "rbxassetid://10709775704",
+	["bellring"] = "rbxassetid://10709775560",
+	["bike"] = "rbxassetid://10709775894",
+	["binary"] = "rbxassetid://10709776050",
+	["bomb"] = "rbxassetid://10709781460",
+	["bone"] = "rbxassetid://10709781605",
+	["book"] = "rbxassetid://10709781824",
+	["bookopen"] = "rbxassetid://10709781717",
+	["bookmark"] = "rbxassetid://10709782154",
+	["bot"] = "rbxassetid://10709782230",
+	["box"] = "rbxassetid://10709782497",
+	["boxes"] = "rbxassetid://10709782582",
+	["briefcase"] = "rbxassetid://10709782662",
+	["brush"] = "rbxassetid://10709782758",
+	["bug"] = "rbxassetid://10709782845",
+	["building"] = "rbxassetid://10709783051",
+	["cake"] = "rbxassetid://10709783217",
+	["calculator"] = "rbxassetid://10709783311",
+	["calendar"] = "rbxassetid://10709789505",
+	["camera"] = "rbxassetid://10709789686",
+	["car"] = "rbxassetid://10709789810",
+	["carrot"] = "rbxassetid://10709789960",
+	["cast"] = "rbxassetid://10709790097",
+	["charge"] = "rbxassetid://10709790202",
+	["check"] = "rbxassetid://10709790644",
+	["checkcircle"] = "rbxassetid://10709790387",
+	["checksquare"] = "rbxassetid://10709790537",
+	["chevrondown"] = "rbxassetid://10709790948",
+	["chevronleft"] = "rbxassetid://10709791281",
+	["chevronright"] = "rbxassetid://10709791437",
+	["chevronup"] = "rbxassetid://10709791523",
+	["circle"] = "rbxassetid://10709798174",
+	["circledot"] = "rbxassetid://10709797837",
+	["clipboard"] = "rbxassetid://10709799288",
+	["clipboardcheck"] = "rbxassetid://10709798443",
+	["clipboardlist"] = "rbxassetid://10709798792",
+	["clock"] = "rbxassetid://10709805144",
+	["cloud"] = "rbxassetid://10709806740",
+	["cloudlightning"] = "rbxassetid://10709805727",
+	["cloudrain"] = "rbxassetid://10709806277",
+	["cloudsnow"] = "rbxassetid://10709806374",
+	["cloudsun"] = "rbxassetid://10709806631",
+	["code"] = "rbxassetid://10709810463",
+	["code2"] = "rbxassetid://10709807111",
+	["coffee"] = "rbxassetid://10709810814",
+	["cog"] = "rbxassetid://10709810948",
+	["coins"] = "rbxassetid://10709811110",
+	["command"] = "rbxassetid://10709811365",
+	["compass"] = "rbxassetid://10709811445",
+	["component"] = "rbxassetid://10709811595",
+	["cookie"] = "rbxassetid://10709812067",
+	["copy"] = "rbxassetid://10709812159",
+	["cpu"] = "rbxassetid://10709813383",
+	["crosshair"] = "rbxassetid://10709818534",
+	["crown"] = "rbxassetid://10709818626",
+	["database"] = "rbxassetid://10709818996",
+	["delete"] = "rbxassetid://10709819059",
+	["diamond"] = "rbxassetid://10709819149",
+	["dices"] = "rbxassetid://10723343321",
+	["disc"] = "rbxassetid://10723343537",
+	["dollarsign"] = "rbxassetid://10723343958",
+	["download"] = "rbxassetid://10723344270",
+	["droplet"] = "rbxassetid://10723344432",
+	["edit"] = "rbxassetid://10734883598",
+	["egg"] = "rbxassetid://10723345518",
+	["electricity"] = "rbxassetid://10723345749",
+	["eraser"] = "rbxassetid://10723346158",
+	["expand"] = "rbxassetid://10723346553",
+	["eye"] = "rbxassetid://10723346959",
+	["eyeoff"] = "rbxassetid://10723346871",
+	["factory"] = "rbxassetid://10723347051",
+	["fan"] = "rbxassetid://10723354359",
+	["fastforward"] = "rbxassetid://10723354521",
+	["feather"] = "rbxassetid://10723354671",
+	["file"] = "rbxassetid://10723374641",
+	["filecode"] = "rbxassetid://10723356507",
+	["fileterminal"] = "rbxassetid://10723367244",
+	["filetext"] = "rbxassetid://10723367380",
+	["filter"] = "rbxassetid://10723375128",
+	["fingerprint"] = "rbxassetid://10723375250",
+	["flag"] = "rbxassetid://10723375890",
+	["flame"] = "rbxassetid://10723376114",
+	["flashlight"] = "rbxassetid://10723376471",
+	["flaskconical"] = "rbxassetid://10734883986",
+	["flower"] = "rbxassetid://10747830374",
+	["focus"] = "rbxassetid://10723377537",
+	["folder"] = "rbxassetid://10723387563",
+	["folderopen"] = "rbxassetid://10723386277",
+	["gamepad"] = "rbxassetid://10723395457",
+	["gamepad2"] = "rbxassetid://10723395215",
+	["gauge"] = "rbxassetid://10723395708",
+	["gavel"] = "rbxassetid://10723395896",
+	["gem"] = "rbxassetid://10723396000",
+	["ghost"] = "rbxassetid://10723396107",
+	["gift"] = "rbxassetid://10723396402",
+	["glasses"] = "rbxassetid://10723397895",
+	["globe"] = "rbxassetid://10723404337",
+	["grab"] = "rbxassetid://10723404472",
+	["grid"] = "rbxassetid://10723404936",
+	["hammer"] = "rbxassetid://10723405360",
+	["hand"] = "rbxassetid://10723405649",
+	["harddrive"] = "rbxassetid://10723405749",
+	["hardhat"] = "rbxassetid://10723405859",
+	["hash"] = "rbxassetid://10723405975",
+	["heart"] = "rbxassetid://10723406885",
+	["heartpulse"] = "rbxassetid://10723406795",
+	["helpcircle"] = "rbxassetid://10723406988",
+	["hexagon"] = "rbxassetid://10723407092",
+	["history"] = "rbxassetid://10723407335",
+	["home"] = "rbxassetid://10723407389",
+	["hourglass"] = "rbxassetid://10723407498",
+	["image"] = "rbxassetid://10723415040",
+	["infinity"] = "rbxassetid://10723415766",
+	["info"] = "rbxassetid://10723415903",
+	["inspect"] = "rbxassetid://10723416057",
+	["joystick"] = "rbxassetid://10723416527",
+	["key"] = "rbxassetid://10723416652",
+	["keyboard"] = "rbxassetid://10723416765",
+	["lamp"] = "rbxassetid://10723417513",
+	["landmark"] = "rbxassetid://10723417608",
+	["laptop"] = "rbxassetid://10723423881",
+	["layers"] = "rbxassetid://10723424505",
+	["layout"] = "rbxassetid://10723425376",
+	["layoutdashboard"] = "rbxassetid://10723424646",
+	["layoutgrid"] = "rbxassetid://10723424838",
+	["leaf"] = "rbxassetid://10723425539",
+	["library"] = "rbxassetid://10723425615",
+	["lifebuoy"] = "rbxassetid://10723425685",
+	["lightbulboff"] = "rbxassetid://10723425762",
+	["link"] = "rbxassetid://10723426722",
+	["list"] = "rbxassetid://10723433811",
+	["listchecks"] = "rbxassetid://10734884548",
+	["loader"] = "rbxassetid://10723434070",
+	["locate"] = "rbxassetid://10723434557",
+	["locatefixed"] = "rbxassetid://10723434236",
+	["lock"] = "rbxassetid://10723434711",
+	["magnet"] = "rbxassetid://10723435069",
+	["map"] = "rbxassetid://10734886202",
+	["mappin"] = "rbxassetid://10734886004",
+	["maximize"] = "rbxassetid://10734886735",
+	["medal"] = "rbxassetid://10734887072",
+	["megaphone"] = "rbxassetid://10734887454",
+	["menu"] = "rbxassetid://10734887784",
+	["messagecircle"] = "rbxassetid://10734888000",
+	["messagesquare"] = "rbxassetid://10734888228",
+	["minimize"] = "rbxassetid://10734895698",
+	["minus"] = "rbxassetid://10734896206",
+	["monitor"] = "rbxassetid://10734896881",
+	["moon"] = "rbxassetid://10734897102",
+	["mountain"] = "rbxassetid://10734897956",
+	["mousepointer"] = "rbxassetid://10734898476",
+	["move"] = "rbxassetid://10734900011",
+	["music"] = "rbxassetid://10734905958",
+	["navigation"] = "rbxassetid://10734906744",
+	["network"] = "rbxassetid://10734906975",
+	["octagon"] = "rbxassetid://10734907361",
+	["package"] = "rbxassetid://10734909540",
+	["packageopen"] = "rbxassetid://10734908793",
+	["paintbrush"] = "rbxassetid://10734910187",
+	["palette"] = "rbxassetid://10734910430",
+	["pause"] = "rbxassetid://10734919336",
+	["pencil"] = "rbxassetid://10734919691",
+	["personstanding"] = "rbxassetid://10734920149",
+	["pin"] = "rbxassetid://10734922324",
+	["pizza"] = "rbxassetid://10734922774",
+	["plane"] = "rbxassetid://10734922971",
+	["play"] = "rbxassetid://10734923549",
+	["plus"] = "rbxassetid://10734924532",
+	["pointer"] = "rbxassetid://10734929723",
+	["power"] = "rbxassetid://10734930466",
+	["puzzle"] = "rbxassetid://10734930886",
+	["radio"] = "rbxassetid://10734931596",
+	["recycle"] = "rbxassetid://10734932295",
+	["refreshcw"] = "rbxassetid://10734933222",
+	["rocket"] = "rbxassetid://10734934585",
+	["rotatecw"] = "rbxassetid://10734940654",
+	["save"] = "rbxassetid://10734941499",
+	["scale"] = "rbxassetid://10734941912",
+	["scan"] = "rbxassetid://10734942565",
+	["scanface"] = "rbxassetid://10734942198",
+	["scissors"] = "rbxassetid://10734942778",
+	["scroll"] = "rbxassetid://10734943448",
+	["search"] = "rbxassetid://10734943674",
+	["send"] = "rbxassetid://10734943902",
+	["server"] = "rbxassetid://10734949856",
+	["settings"] = "rbxassetid://10734950309",
+	["settings2"] = "rbxassetid://10734950020",
+	["share2"] = "rbxassetid://10734950553",
+	["shield"] = "rbxassetid://10734951847",
+	["shieldalert"] = "rbxassetid://10734951173",
+	["shieldcheck"] = "rbxassetid://10734951367",
+	["shieldoff"] = "rbxassetid://10734951684",
+	["shirt"] = "rbxassetid://10734952036",
+	["shovel"] = "rbxassetid://10734952773",
+	["shuffle"] = "rbxassetid://10734953451",
+	["siren"] = "rbxassetid://10734961284",
+	["skull"] = "rbxassetid://10734962068",
+	["sliders"] = "rbxassetid://10734963400",
+	["smile"] = "rbxassetid://10734964441",
+	["snowflake"] = "rbxassetid://10734964600",
+	["sparkles"] = "rbxassetid://10734966248",
+	["sprout"] = "rbxassetid://10734965572",
+	["square"] = "rbxassetid://10734965702",
+	["star"] = "rbxassetid://10734966248",
+	["sun"] = "rbxassetid://10734974297",
+	["sunrise"] = "rbxassetid://10734974522",
+	["sunset"] = "rbxassetid://10734974689",
+	["sword"] = "rbxassetid://10734975486",
+	["swords"] = "rbxassetid://10734975692",
+	["tag"] = "rbxassetid://10734976528",
+	["target"] = "rbxassetid://10734977012",
+	["terminal"] = "rbxassetid://10734982144",
+	["terminalsquare"] = "rbxassetid://10734981995",
+	["thumbsup"] = "rbxassetid://10734983629",
+	["timer"] = "rbxassetid://10734984606",
+	["toggleleft"] = "rbxassetid://10734984834",
+	["toggleright"] = "rbxassetid://10734985040",
+	["tornado"] = "rbxassetid://10734985247",
+	["toybrick"] = "rbxassetid://10747361919",
+	["trash"] = "rbxassetid://10747362393",
+	["trash2"] = "rbxassetid://10747362241",
+	["trees"] = "rbxassetid://10747363016",
+	["trophy"] = "rbxassetid://10747363809",
+	["tv"] = "rbxassetid://10747364593",
+	["undo"] = "rbxassetid://10747365484",
+	["unlock"] = "rbxassetid://10747366027",
+	["user"] = "rbxassetid://10747373176",
+	["usercheck"] = "rbxassetid://10747371901",
+	["usercog"] = "rbxassetid://10747372167",
+	["userplus"] = "rbxassetid://10747372702",
+	["userx"] = "rbxassetid://10747372992",
+	["users"] = "rbxassetid://10747373426",
+	["venetianmask"] = "rbxassetid://10747374003",
+	["verified"] = "rbxassetid://10747374131",
+	["view"] = "rbxassetid://10747375132",
+	["volume2"] = "rbxassetid://10747375679",
+	["volumex"] = "rbxassetid://10747375880",
+	["wand"] = "rbxassetid://10747376565",
+	["wand2"] = "rbxassetid://10747376349",
+	["watch"] = "rbxassetid://10747376722",
+	["wifi"] = "rbxassetid://10747382504",
+	["wind"] = "rbxassetid://10747382750",
+	["wrench"] = "rbxassetid://10747383470",
+	["x"] = "rbxassetid://10747384394",
+	["xcircle"] = "rbxassetid://10747383819",
+	["xsquare"] = "rbxassetid://10747384217",
+	["zoomin"] = "rbxassetid://10747384552",
+	["zoomout"] = "rbxassetid://10747384679"
+}
+
+--// MINECRAFT x ROBLOX THEME PALETTE
+local Theme = {
+	-- Minecraft Inventory Stone & Bedrock Greys
+	MainPanel = Color3.fromRGB(198, 198, 198),       -- Classic MC GUI Surface
+	DarkStone = Color3.fromRGB(55, 55, 55),          -- Deep Deepslate Header
+	SlotBg = Color3.fromRGB(139, 139, 139),          -- MC Inventory Slot Gray
+	SlotHover = Color3.fromRGB(165, 165, 165),       -- Highlighted Slot
+	SlotActive = Color3.fromRGB(110, 145, 110),      -- Active Enchanted Slot
+	BevelLight = Color3.fromRGB(255, 255, 255),      -- Top/Left Pixel Highlight
+	BevelDark = Color3.fromRGB(85, 85, 85),          -- Bottom/Right Pixel Shadow
+	BorderBlack = Color3.fromRGB(24, 24, 24),        -- Crisp Pixel Outline
+	
+	-- Minecraft Ore Accents & Roblox Blox-UI Highlights
+	Emerald = Color3.fromRGB(23, 221, 98),           -- MC Emerald / Roblox Online Green
+	EmeraldDark = Color3.fromRGB(14, 145, 62),
+	Diamond = Color3.fromRGB(74, 237, 217),          -- MC Diamond / Roblox Studio Blue
+	DiamondDark = Color3.fromRGB(38, 158, 145),
+	Redstone = Color3.fromRGB(235, 52, 52),          -- MC Redstone / Roblox Danger Red
+	RedstoneDark = Color3.fromRGB(148, 25, 25),
+	Gold = Color3.fromRGB(252, 219, 5),              -- MC Gold / Robux Gold
+	Amethyst = Color3.fromRGB(178, 102, 255),        -- MC Enchantment Purple
+	GrassGreen = Color3.fromRGB(93, 156, 66),        -- Classic Grass Top
+	DirtBrown = Color3.fromRGB(115, 82, 56),         -- Classic Dirt Base
+	
+	-- Typography
+	TextDark = Color3.fromRGB(42, 42, 42),           -- MC Inventory Label Text
+	TextLight = Color3.fromRGB(248, 248, 248),       -- MC Shadowed White Text
+	TextMuted = Color3.fromRGB(95, 95, 95),
+	TextEnchant = Color3.fromRGB(170, 255, 238),
+	
+	-- Fonts (Arcade/Code for MC Pixel vibe + GothamBold for Roblox clarity)
+	FontPixel = Enum.Font.Arcade,
+	FontMono = Enum.Font.Code,
+	FontRoblox = Enum.Font.GothamBold,
+	FontBody = Enum.Font.GothamMedium,
+	
+	-- Classic Roblox Stud Texture
+	StudTexture = "rbxasset://textures/ui/GuiImagePlaceholder.png",
+	StudTile = "rbxassetid://6372755229"
+}
+
+--// GLOBAL SYSTEM STATE
+local AdminState = {
+	IsOpen = true,
+	ActiveTab = "Player",
+	SelectedTarget = LocalPlayer,
+	SearchQuery = "",
+	CommandPrefix = ";",
+	
+	-- Toggles & Modifiers
+	FlyEnabled = false,
+	FlySpeed = 65,
+	NoclipEnabled = false,
+	InfiniteJumpEnabled = false,
+	SpeedEnabled = false,
+	WalkSpeed = 16,
+	JumpEnabled = false,
+	JumpPower = 50,
+	GravityValue = 196.2,
+	GodModeEnabled = false,
+	AntiAFKEnabled = true,
+	ClickTPEnabled = false,
+	SpinEnabled = false,
+	SpinSpeed = 20,
+	PlatformEnabled = false,
+	
+	-- Visuals & World
+	ESPEnabled = false,
+	TracersEnabled = false,
+	FullbrightEnabled = false,
+	XRayEnabled = false,
+	FOVValue = 70,
+	FreecamEnabled = false,
+	RainbowCharacter = false,
+	TrailEnabled = false,
+	
+	-- Saved Data
+	Waypoints = {},
+	CommandHistory = {},
+	HistoryIndex = 0,
+	ActiveConnections = {},
+	ESPObjects = {},
+	XRayCache = {},
+	OriginalLighting = {
+		Brightness = Lighting.Brightness,
+		ClockTime = Lighting.ClockTime,
+		FogEnd = Lighting.FogEnd,
+		GlobalShadows = Lighting.GlobalShadows,
+		Ambient = Lighting.Ambient
+	}
+}
+
+--// CLEANUP PREVIOUS INSTANCE IF RE-EXECUTED
+local existingGui = PlayerGui:FindFirstChild("MineBloxAdminSuite")
+if existingGui then
+	existingGui:Destroy()
+end
+
+--// UTILITY & UI BUILDER HELPERS
+local UIFactory = {}
+
+function UIFactory.Create(className, props, children)
+	local inst = Instance.new(className)
+	for k, v in pairs(props or {}) do
+		if k ~= "Parent" then
+			inst[k] = v
+		end
+	end
+	if children then
+		for _, child in ipairs(children) do
+			child.Parent = inst
+		end
+	end
+	if props and props.Parent then
+		inst.Parent = props.Parent
+	end
+	return inst
+end
+
+-- Adds authentic Minecraft 3D Bevel + Roblox crisp pixel border
+function UIFactory.ApplyMinecraftBevel(frame, inverted, borderThickness)
+	local thickness = borderThickness or 2
+	
+	-- Outer crisp dark pixel border
+	local stroke = UIFactory.Create("UIStroke", {
+		Color = Theme.BorderBlack,
+		Thickness = thickness,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		LineJoinMode = Enum.LineJoinMode.Miter,
+		Parent = frame
+	})
+	
+	local topColor = inverted and Theme.BevelDark or Theme.BevelLight
+	local bottomColor = inverted and Theme.BevelLight or Theme.BevelDark
+	
+	-- Top highlight/shadow bar
+	UIFactory.Create("Frame", {
+		Name = "BevelTop",
+		BackgroundColor3 = topColor,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, 3),
+		Position = UDim2.new(0, 0, 0, 0),
+		ZIndex = frame.ZIndex + 1,
+		Parent = frame
+	})
+	
+	-- Left highlight/shadow bar
+	UIFactory.Create("Frame", {
+		Name = "BevelLeft",
+		BackgroundColor3 = topColor,
+		BorderSizePixel = 0,
+		Size = UDim2.new(0, 3, 1, 0),
+		Position = UDim2.new(0, 0, 0, 0),
+		ZIndex = frame.ZIndex + 1,
+		Parent = frame
+	})
+	
+	-- Bottom shadow/highlight bar
+	UIFactory.Create("Frame", {
+		Name = "BevelBottom",
+		BackgroundColor3 = bottomColor,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, 3),
+		Position = UDim2.new(0, 0, 1, -3),
+		ZIndex = frame.ZIndex + 1,
+		Parent = frame
+	})
+	
+	-- Right shadow/highlight bar
+	UIFactory.Create("Frame", {
+		Name = "BevelRight",
+		BackgroundColor3 = bottomColor,
+		BorderSizePixel = 0,
+		Size = UDim2.new(0, 3, 1, 0),
+		Position = UDim2.new(1, -3, 0, 0),
+		ZIndex = frame.ZIndex + 1,
+		Parent = frame
+	})
+	
+	return stroke
+end
+
+-- Adds subtle Roblox stud overlay texture for that hybrid Blox-Craft feel
+function UIFactory.ApplyRobloxStudOverlay(parent, transparency)
+	return UIFactory.Create("ImageLabel", {
+		Name = "RobloxStudOverlay",
+		BackgroundTransparency = 1,
+		Image = Theme.StudTile,
+		ImageTransparency = transparency or 0.92,
+		ScaleType = Enum.ScaleType.Tile,
+		TileSize = UDim2.new(0, 32, 0, 32),
+		Size = UDim2.new(1, 0, 1, 0),
+		ZIndex = parent.ZIndex,
+		Parent = parent
+	})
+end
+
+-- Creates Minecraft-style drop-shadowed text
+function UIFactory.CreateShadowText(props)
+	local container = UIFactory.Create("Frame", {
+		Name = props.Name or "ShadowTextContainer",
+		BackgroundTransparency = 1,
+		Size = props.Size or UDim2.new(1, 0, 1, 0),
+		Position = props.Position or UDim2.new(0, 0, 0, 0),
+		ZIndex = props.ZIndex or 2,
+		Parent = props.Parent
+	})
+	
+	local shadow = UIFactory.Create("TextLabel", {
+		Name = "Shadow",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 1, 0),
+		Position = UDim2.new(0, 2, 0, 2),
+		Font = props.Font or Theme.FontRoblox,
+		Text = props.Text or "",
+		TextColor3 = Color3.fromRGB(25, 25, 25),
+		TextTransparency = 0.35,
+		TextSize = props.TextSize or 14,
+		TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left,
+		TextYAlignment = props.TextYAlignment or Enum.TextYAlignment.Center,
+		TextTruncate = props.TextTruncate or Enum.TextTruncate.AtEnd,
+		ZIndex = (props.ZIndex or 2),
+		Parent = container
+	})
+	
+	local main = UIFactory.Create("TextLabel", {
+		Name = "MainText",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 1, 0),
+		Position = UDim2.new(0, 0, 0, 0),
+		Font = props.Font or Theme.FontRoblox,
+		Text = props.Text or "",
+		TextColor3 = props.TextColor3 or Theme.TextLight,
+		TextSize = props.TextSize or 14,
+		TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left,
+		TextYAlignment = props.TextYAlignment or Enum.TextYAlignment.Center,
+		TextTruncate = props.TextTruncate or Enum.TextTruncate.AtEnd,
+		ZIndex = (props.ZIndex or 2) + 1,
+		Parent = container
+	})
+	
+	return container, main, shadow
+end
+
+function UIFactory.GetIcon(name)
+	return Icons[string.lower(name)] or Icons["box"]
+end
+
+--// AUDIO FEEDBACK SYNTHESIZER (ROBLOX SOUND EFFECTS)
+local SoundFX = {}
+function SoundFX.Play(soundId, volume, pitch)
+	local s = Instance.new("Sound")
+	s.SoundId = soundId
+	s.Volume = volume or 0.35
+	s.PlaybackSpeed = pitch or 1
+	s.Parent = SoundService or Workspace
+	s:Play()
+	Debris:AddItem(s, 2)
+end
+
+function SoundFX.Click()
+	SoundFX.Play("rbxassetid://6895079853", 0.3, 1.15)
+end
+
+function SoundFX.Toggle(state)
+	SoundFX.Play("rbxassetid://6895079853", 0.35, state and 1.35 or 0.85)
+end
+
+function SoundFX.Success()
+	SoundFX.Play("rbxassetid://4590662766", 0.35, 1.1)
+end
+
+function SoundFX.Error()
+	SoundFX.Play("rbxassetid://4590657391", 0.35, 0.9)
+end
+
+--// CHARACTER HELPER FUNCTIONS
+local function GetCharacter(player)
+	player = player or LocalPlayer
+	return player and player.Character
+end
+
+local function GetHumanoid(player)
+	local char = GetCharacter(player)
+	return char and char:FindFirstChildOfClass("Humanoid")
+end
+
+local function GetRootPart(player)
+	local char = GetCharacter(player)
+	return char and (char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart)
+end
+
+--// MAIN SCREENGUI INITIALIZATION
+local ScreenGui = UIFactory.Create("ScreenGui", {
+	Name = "MineBloxAdminSuite",
+	ResetOnSpawn = false,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	DisplayOrder = 999,
+	Parent = PlayerGui
+})
+
+--// TOAST NOTIFICATION SYSTEM (MINECRAFT ADVANCEMENT / ACHIEVEMENT POPUP STYLE)
+local ToastContainer = UIFactory.Create("Frame", {
+	Name = "AdvancementToastContainer",
+	BackgroundTransparency = 1,
+	Size = UDim2.new(0, 320, 1, -40),
+	Position = UDim2.new(1, -336, 0, 20),
+	ZIndex = 50,
+	Parent = ScreenGui
+})
+
+UIFactory.Create("UIListLayout", {
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	VerticalAlignment = Enum.VerticalAlignment.Bottom,
+	Padding = UDim.new(0, 8),
+	Parent = ToastContainer
+})
+
+local function Notify(title, subtitle, iconName, accentColor)
+	accentColor = accentColor or Theme.Gold
+	
+	local toast = UIFactory.Create("Frame", {
+		Name = "AdvancementToast",
+		BackgroundColor3 = Color3.fromRGB(33, 33, 33),
+		Size = UDim2.new(1, 0, 0, 58),
+		BackgroundTransparency = 0.05,
+		ZIndex = 51,
+		Parent = ToastContainer
+	})
+	UIFactory.ApplyMinecraftBevel(toast, false, 2)
+	UIFactory.ApplyRobloxStudOverlay(toast, 0.94)
+	
+	-- Icon Slot Box
+	local iconSlot = UIFactory.Create("Frame", {
+		BackgroundColor3 = Theme.DarkStone,
+		Size = UDim2.new(0, 40, 0, 40),
+		Position = UDim2.new(0, 9, 0.5, -20),
+		ZIndex = 52,
+		Parent = toast
+	})
+	UIFactory.ApplyMinecraftBevel(iconSlot, true, 1)
+	
+	UIFactory.Create("ImageLabel", {
+		BackgroundTransparency = 1,
+		Image = UIFactory.GetIcon(iconName or "award"),
+		ImageColor3 = accentColor,
+		Size = UDim2.new(0, 26, 0, 26),
+		Position = UDim2.new(0.5, -13, 0.5, -13),
+		ZIndex = 53,
+		Parent = iconSlot
+	})
+	
+	-- Advancement Header
+	UIFactory.Create("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Theme.FontPixel,
+		Text = string.upper(title or "ADVANCEMENT MADE!"),
+		TextColor3 = accentColor,
+		TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.new(0, 58, 0, 8),
+		Size = UDim2.new(1, -66, 0, 18),
+		ZIndex = 52,
+		Parent = toast
+	})
+	
+	-- Subtitle
+	UIFactory.Create("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Theme.FontBody,
+		Text = subtitle or "Command executed.",
+		TextColor3 = Theme.TextLight,
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Position = UDim2.new(0, 58, 0, 28),
+		Size = UDim2.new(1, -66, 0, 20),
+		ZIndex = 52,
+		Parent = toast
+	})
+	
+	toast.Position = UDim2.new(1, 50, 0, 0)
+	TweenService:Create(toast, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Position = UDim2.new(0, 0, 0, 0)
+	}):Play()
+	
+	task.delay(3.2, function()
+		if toast and toast.Parent then
+			local out = TweenService:Create(toast, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				BackgroundTransparency = 1
+			})
+			out:Play()
+			out.Completed:Wait()
+			if toast then toast:Destroy() end
+		end
+	end)
+end
+
+--// TOP-LEFT FLOATING TOGGLE HUD BUTTON (GRASS BLOCK x EMERALD BADGE)
+local ToggleHudBtn = UIFactory.Create("TextButton", {
+	Name = "MineBloxToggleHUD",
+	BackgroundColor3 = Theme.GrassGreen,
+	Size = UDim2.new(0, 165, 0, 40),
+	Position = UDim2.new(0, 16, 0, 16),
+	Text = "",
+	AutoButtonColor = false,
+	ZIndex = 40,
+	Parent = ScreenGui
+})
+UIFactory.ApplyMinecraftBevel(ToggleHudBtn, false, 2)
+UIFactory.ApplyRobloxStudOverlay(ToggleHudBtn, 0.88)
+
+-- Dirt Bottom Trim on HUD Button (Signature Grass Block look)
+UIFactory.Create("Frame", {
+	Name = "DirtTrim",
+	BackgroundColor3 = Theme.DirtBrown,
+	BorderSizePixel = 0,
+	Size = UDim2.new(1, -6, 0, 10),
+	Position = UDim2.new(0, 3, 1, -13),
+	ZIndex = 41,
+	Parent = ToggleHudBtn
+})
+
+UIFactory.Create("ImageLabel", {
+	BackgroundTransparency = 1,
+	Image = UIFactory.GetIcon("command"),
+	ImageColor3 = Theme.TextLight,
+	Size = UDim2.new(0, 22, 0, 22),
+	Position = UDim2.new(0, 10, 0.5, -11),
+	ZIndex = 42,
+	Parent = ToggleHudBtn
+})
+
+UIFactory.CreateShadowText({
+	Text = "MINEBLOX ADMIN",
+	Font = Theme.FontRoblox,
+	TextSize = 12,
+	TextColor3 = Theme.TextLight,
+	Position = UDim2.new(0, 38, 0, 0),
+	Size = UDim2.new(1, -44, 1, 0),
+	ZIndex = 42,
+	Parent = ToggleHudBtn
+})
+
+--// MAIN WINDOW FRAME (MINECRAFT CHEST/INVENTORY CONTAINER)
+local MainFrame = UIFactory.Create("Frame", {
+	Name = "MainWindow",
+	BackgroundColor3 = Theme.MainPanel,
+	Size = UDim2.new(0, 740, 0, 490),
+	Position = UDim2.new(0.5, -370, 0.5, -245),
+	Active = true,
+	ZIndex = 10,
+	Parent = ScreenGui
+})
+UIFactory.ApplyMinecraftBevel(MainFrame, false, 3)
+UIFactory.ApplyRobloxStudOverlay(MainFrame, 0.94)
+
+--// DRAGGABLE TOP HEADER BAR (DEEPSLATE + GRASS ACCENT STRIPE)
+local TopBar = UIFactory.Create("Frame", {
+	Name = "TopBar",
+	BackgroundColor3 = Theme.DarkStone,
+	BorderSizePixel = 0,
+	Size = UDim2.new(1, -6, 0, 44),
+	Position = UDim2.new(0, 3, 0, 3),
+	ZIndex = 12,
+	Parent = MainFrame
+})
+UIFactory.ApplyRobloxStudOverlay(TopBar, 0.90)
+
+-- Emerald & Diamond Pixel Accent Strip under TopBar
+local AccentStrip = UIFactory.Create("Frame", {
+	Name = "AccentStrip",
+	BackgroundColor3 = Theme.Emerald,
+	BorderSizePixel = 0,
+	Size = UDim2.new(1, -6, 0, 4),
+	Position = UDim2.new(0, 3, 0, 47),
+	ZIndex = 12,
+	Parent = MainFrame
+})
+UIFactory.Create("UIGradient", {
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Theme.Emerald),
+		ColorSequenceKeypoint.new(0.5, Theme.Diamond),
+		ColorSequenceKeypoint.new(1, Theme.Amethyst)
+	}),
+	Parent = AccentStrip
+})
+
+-- Brand Logo Icon
+local LogoBox = UIFactory.Create("Frame", {
+	BackgroundColor3 = Theme.EmeraldDark,
+	Size = UDim2.new(0, 30, 0, 30),
+	Position = UDim2.new(0, 8, 0.5, -15),
+	ZIndex = 13,
+	Parent = TopBar
+})
+UIFactory.ApplyMinecraftBevel(LogoBox, false, 1)
+
+UIFactory.Create("ImageLabel", {
+	BackgroundTransparency = 1,
+	Image = UIFactory.GetIcon("crown"),
+	ImageColor3 = Theme.Gold,
+	Size = UDim2.new(0, 20, 0, 20),
+	Position = UDim2.new(0.5, -10, 0.5, -10),
+	ZIndex = 14,
+	Parent = LogoBox
+})
+
+UIFactory.CreateShadowText({
+	Text = "MINEBLOX // OPERATOR CONSOLE v4.2",
+	Font = Theme.FontRoblox,
+	TextSize = 15,
+	TextColor3 = Theme.TextLight,
+	Position = UDim2.new(0, 46, 0, 0),
+	Size = UDim2.new(0, 360, 1, 0),
+	ZIndex = 13,
+	Parent = TopBar
+})
+
+-- Live FPS & Ping Telemetry Badge
+local TelemetryLabel = UIFactory.Create("TextLabel", {
+	Name = "Telemetry",
+	BackgroundColor3 = Color3.fromRGB(32, 32, 32),
+	Font = Theme.FontMono,
+	Text = "FPS: 60 | TARGET: SELF",
+	TextColor3 = Theme.Diamond,
+	TextSize = 12,
+	Size = UDim2.new(0, 210, 0, 26),
+	Position = UDim2.new(1, -295, 0.5, -13),
+	ZIndex = 13,
+	Parent = TopBar
+})
+UIFactory.ApplyMinecraftBevel(TelemetryLabel, true, 1)
+
+-- Minimize & Close Slot Buttons
+local MinimizeBtn = UIFactory.Create("TextButton", {
+	Name = "MinimizeBtn",
+	BackgroundColor3 = Theme.SlotBg,
+	Size = UDim2.new(0, 30, 0, 30),
+	Position = UDim2.new(1, -74, 0.5, -15),
+	Text = "",
+	AutoButtonColor = false,
+	ZIndex = 13,
+	Parent = TopBar
+})
+UIFactory.ApplyMinecraftBevel(MinimizeBtn, false, 1)
+UIFactory.Create("ImageLabel", {
+	BackgroundTransparency = 1,
+	Image = UIFactory.GetIcon("minus"),
+	ImageColor3 = Theme.TextDark,
+	Size = UDim2.new(0, 18, 0, 18),
+	Position = UDim2.new(0.5, -9, 0.5, -9),
+	ZIndex = 14,
+	Parent = MinimizeBtn
+})
+
+local CloseBtn = UIFactory.Create("TextButton", {
+	Name = "CloseBtn",
+	BackgroundColor3 = Theme.Redstone,
+	Size = UDim2.new(0, 30, 0, 30),
+	Position = UDim2.new(1, -38, 0.5, -15),
+	Text = "",
+	AutoButtonColor = false,
+	ZIndex = 13,
+	Parent = TopBar
+})
+UIFactory.ApplyMinecraftBevel(CloseBtn, false, 1)
+UIFactory.Create("ImageLabel", {
+	BackgroundTransparency = 1,
+	Image = UIFactory.GetIcon("x"),
+	ImageColor3 = Theme.TextLight,
+	Size = UDim2.new(0, 18, 0, 18),
+	Position = UDim2.new(0.5, -9, 0.5, -9),
+	ZIndex = 14,
+	Parent = CloseBtn
+})
+
+-- Smooth Window Dragging Logic
+do
+	local dragging, dragInput, dragStart, startPos
+	TopBar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = MainFrame.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+	TopBar.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if input == dragInput and dragging then
+			local delta = input.Position - dragStart
+			MainFrame.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+
+--// LEFT NAVIGATION SIDEBAR (MINECRAFT CREATIVE INVENTORY TABS)
+local Sidebar = UIFactory.Create("Frame", {
+	Name = "Sidebar",
+	BackgroundColor3 = Color3.fromRGB(168, 168, 168),
+	Size = UDim2.new(0, 168, 1, -106),
+	Position = UDim2.new(0, 10, 0, 58),
+	ZIndex = 11,
+	Parent = MainFrame
+})
+UIFactory.ApplyMinecraftBevel(Sidebar, true, 2)
+UIFactory.ApplyRobloxStudOverlay(Sidebar, 0.93)
+
+local SidebarList = UIFactory.Create("ScrollingFrame", {
+	Name = "TabScroll",
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Size = UDim2.new(1, -10, 1, -86),
+	Position = UDim2.new(0, 5, 0, 6),
+	CanvasSize = UDim2.new(0, 0, 0, 0),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	ScrollBarThickness = 4,
+	ScrollBarImageColor3 = Theme.DarkStone,
+	ZIndex = 12,
+	Parent = Sidebar
+})
+
+UIFactory.Create("UIListLayout", {
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Padding = UDim.new(0, 6),
+	Parent = SidebarList
+})
+
+-- Selected Target Mini-Card at Bottom of Sidebar
+local TargetCard = UIFactory.Create("Frame", {
+	Name = "TargetCard",
+	BackgroundColor3 = Theme.DarkStone,
+	Size = UDim2.new(1, -10, 0, 72),
+	Position = UDim2.new(0, 5, 1, -77),
+	ZIndex = 12,
+	Parent = Sidebar
+})
+UIFactory.ApplyMinecraftBevel(TargetCard, false, 1)
+
+local TargetAvatar = UIFactory.Create("ImageLabel", {
+	Name = "Avatar",
+	BackgroundColor3 = Theme.SlotBg,
+	Size = UDim2.new(0, 44, 0, 44),
+	Position = UDim2.new(0, 6, 0.5, -22),
+	Image = "",
+	ZIndex = 13,
+	Parent = TargetCard
+})
+UIFactory.ApplyMinecraftBevel(TargetAvatar, true, 1)
+
+UIFactory.Create("TextLabel", {
+	BackgroundTransparency = 1,
+	Font = Theme.FontPixel,
+	Text = "TARGET PLAYER",
+	TextColor3 = Theme.Emerald,
+	TextSize = 10,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.new(0, 56, 0, 8),
+	Size = UDim2.new(1, -62, 0, 14),
+	ZIndex = 13,
+	Parent = TargetCard
+})
+
+local TargetNameLabel = UIFactory.Create("TextLabel", {
+	BackgroundTransparency = 1,
+	Font = Theme.FontRoblox,
+	Text = LocalPlayer.Name,
+	TextColor3 = Theme.TextLight,
+	TextSize = 12,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextTruncate = Enum.TextTruncate.AtEnd,
+	Position = UDim2.new(0, 56, 0, 24),
+	Size = UDim2.new(1, -62, 0, 18),
+	ZIndex = 13,
+	Parent = TargetCard
+})
+
+local TargetSelfBtn = UIFactory.Create("TextButton", {
+	BackgroundColor3 = Theme.EmeraldDark,
+	Font = Theme.FontRoblox,
+	Text = "RESET TO SELF",
+	TextColor3 = Theme.TextLight,
+	TextSize = 9,
+	Position = UDim2.new(0, 56, 0, 46),
+	Size = UDim2.new(1, -62, 0, 18),
+	ZIndex = 13,
+	Parent = TargetCard
+})
+UIFactory.ApplyMinecraftBevel(TargetSelfBtn, false, 1)
+
+local function UpdateTargetUI(player)
+	AdminState.SelectedTarget = player or LocalPlayer
+	TargetNameLabel.Text = AdminState.SelectedTarget.DisplayName
+	TelemetryLabel.Text = string.format("TARGET: %s", string.upper(AdminState.SelectedTarget.Name))
+	task.spawn(function()
+		local ok, img = pcall(function()
+			return Players:GetUserThumbnailAsync(
+				AdminState.SelectedTarget.UserId,
+				Enum.ThumbnailType.HeadShot,
+				Enum.ThumbnailSize.Size100x100
+			)
+		end)
+		if ok and img then
+			TargetAvatar.Image = img
+		end
+	end)
+end
+UpdateTargetUI(LocalPlayer)
+
+TargetSelfBtn.MouseButton1Click:Connect(function()
+	SoundFX.Click()
+	UpdateTargetUI(LocalPlayer)
+	Notify("TARGET RESET", "Locked onto " .. LocalPlayer.Name, "usercheck", Theme.Emerald)
+end)
+
+--// RIGHT CONTENT VIEWPORT & SEARCH HEADER
+local ContentArea = UIFactory.Create("Frame", {
+	Name = "ContentArea",
+	BackgroundColor3 = Color3.fromRGB(178, 178, 178),
+	Size = UDim2.new(1, -196, 1, -106),
+	Position = UDim2.new(0, 186, 0, 58),
+	ZIndex = 11,
+	Parent = MainFrame
+})
+UIFactory.ApplyMinecraftBevel(ContentArea, true, 2)
+UIFactory.ApplyRobloxStudOverlay(ContentArea, 0.94)
+
+-- Search & Filter Bar inside ContentArea
+local SearchHeader = UIFactory.Create("Frame", {
+	Name = "SearchHeader",
+	BackgroundColor3 = Theme.DarkStone,
+	Size = UDim2.new(1, -12, 0, 34),
+	Position = UDim2.new(0, 6, 0, 6),
+	ZIndex = 12,
+	Parent = ContentArea
+})
+UIFactory.ApplyMinecraftBevel(SearchHeader, true, 1)
+
+UIFactory.Create("ImageLabel", {
+	BackgroundTransparency = 1,
+	Image = UIFactory.GetIcon("search"),
+	ImageColor3 = Theme.Diamond,
+	Size = UDim2.new(0, 18, 0, 18),
+	Position = UDim2.new(0, 8, 0.5, -9),
+	ZIndex = 13,
+	Parent = SearchHeader
+})
+
+local SearchBox = UIFactory.Create("TextBox", {
+	Name = "SearchBox",
+	BackgroundTransparency = 1,
+	Font = Theme.FontBody,
+	PlaceholderText = "Search commands, modules, or players...",
+	PlaceholderColor3 = Color3.fromRGB(160, 160, 160),
+	Text = "",
+	TextColor3 = Theme.TextLight,
+	TextSize = 13,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ClearTextOnFocus = false,
+	Position = UDim2.new(0, 34, 0, 0),
+	Size = UDim2.new(1, -74, 1, 0),
+	ZIndex = 13,
+	Parent = SearchHeader
+})
+
+local ClearSearchBtn = UIFactory.Create("TextButton", {
+	BackgroundColor3 = Theme.SlotBg,
+	Font = Theme.FontRoblox,
+	Text = "X",
+	TextColor3 = Theme.TextDark,
+	TextSize = 11,
+	Size = UDim2.new(0, 24, 0, 22),
+	Position = UDim2.new(1, -30, 0.5, -11),
+	ZIndex = 13,
+	Parent = SearchHeader
+})
+UIFactory.ApplyMinecraftBevel(ClearSearchBtn, false, 1)
+
+-- Container for Tab Pages
+local PagesFolder = UIFactory.Create("Folder", {
+	Name = "Pages",
+	Parent = ContentArea
+})
+
+--// BOTTOM MINECRAFT CHAT / COMMAND LINE EXECUTOR BAR
+local CommandBarFrame = UIFactory.Create("Frame", {
+	Name = "CommandExecutorBar",
+	BackgroundColor3 = Color3.fromRGB(28, 28, 28),
+	Size = UDim2.new(1, -20, 0, 36),
+	Position = UDim2.new(0, 10, 1, -44),
+	ZIndex = 12,
+	Parent = MainFrame
+})
+UIFactory.ApplyMinecraftBevel(CommandBarFrame, true, 2)
+
+UIFactory.Create("ImageLabel", {
+	BackgroundTransparency = 1,
+	Image = UIFactory.GetIcon("terminal"),
+	ImageColor3 = Theme.Emerald,
+	Size = UDim2.new(0, 20, 0, 20),
+	Position = UDim2.new(0, 8, 0.5, -10),
+	ZIndex = 13,
+	Parent = CommandBarFrame
+})
+
+local CommandInput = UIFactory.Create("TextBox", {
+	Name = "CommandInput",
+	BackgroundTransparency = 1,
+	Font = Theme.FontMono,
+	PlaceholderText = "Type command (e.g. ;fly, ;speed 80, ;goto player, ;btools, ;time 0, ;cmds)...",
+	PlaceholderColor3 = Color3.fromRGB(130, 130, 130),
+	Text = "",
+	TextColor3 = Theme.Emerald,
+	TextSize = 13,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ClearTextOnFocus = false,
+	Position = UDim2.new(0, 36, 0, 0),
+	Size = UDim2.new(1, -124, 1, 0),
+	ZIndex = 13,
+	Parent = CommandBarFrame
+})
+
+local ExecuteCmdBtn = UIFactory.Create("TextButton", {
+	Name = "RunBtn",
+	BackgroundColor3 = Theme.EmeraldDark,
+	Size = UDim2.new(0, 80, 0, 26),
+	Position = UDim2.new(1, -86, 0.5, -13),
+	Text = "",
+	AutoButtonColor = false,
+	ZIndex = 13,
+	Parent = CommandBarFrame
+})
+UIFactory.ApplyMinecraftBevel(ExecuteCmdBtn, false, 1)
+
+UIFactory.CreateShadowText({
+	Text = "EXECUTE",
+	Font = Theme.FontRoblox,
+	TextSize = 11,
+	TextColor3 = Theme.TextLight,
+	TextXAlignment = Enum.TextXAlignment.Center,
+	ZIndex = 14,
+	Parent = ExecuteCmdBtn
+})
+
+--// COMPONENT WIDGET BUILDERS (SLOTS, TOGGLES, SLIDERS, BUTTONS)
+local TabPages = {}
+local TabButtons = {}
+local AllSearchableWidgets = {}
+
+local function CreateCategoryPage(tabId, title, iconName, accentColor)
+	-- Sidebar Tab Button
+	local tabBtn = UIFactory.Create("TextButton", {
+		Name = tabId .. "Tab",
+		BackgroundColor3 = Theme.SlotBg,
+		Size = UDim2.new(1, 0, 0, 38),
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 13,
+		Parent = SidebarList
+	})
+	UIFactory.ApplyMinecraftBevel(tabBtn, false, 1)
+	
+	local indicator = UIFactory.Create("Frame", {
+		Name = "ActiveStripe",
+		BackgroundColor3 = accentColor or Theme.Emerald,
+		BorderSizePixel = 0,
+		Size = UDim2.new(0, 4, 1, -6),
+		Position = UDim2.new(0, 3, 0, 3),
+		Visible = false,
+		ZIndex = 14,
+		Parent = tabBtn
+	})
+	
+	local iconImg = UIFactory.Create("ImageLabel", {
+		BackgroundTransparency = 1,
+		Image = UIFactory.GetIcon(iconName),
+		ImageColor3 = Theme.TextDark,
+		Size = UDim2.new(0, 20, 0, 20),
+		Position = UDim2.new(0, 12, 0.5, -10),
+		ZIndex = 14,
+		Parent = tabBtn
+	})
+	
+	local titleLbl = UIFactory.Create("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Theme.FontRoblox,
+		Text = title,
+		TextColor3 = Theme.TextDark,
+		TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.new(0, 38, 0, 0),
+		Size = UDim2.new(1, -42, 1, 0),
+		ZIndex = 14,
+		Parent = tabBtn
+	})
+	
+	-- Page Scrolling Frame
+	local page = UIFactory.Create("ScrollingFrame", {
+		Name = tabId .. "Page",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, -12, 1, -48),
+		Position = UDim2.new(0, 6, 0, 44),
+		CanvasSize = UDim2.new(0, 0, 0, 0),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollBarThickness = 6,
+		ScrollBarImageColor3 = Theme.DarkStone,
+		Visible = false,
+		ZIndex = 12,
+		Parent = PagesFolder
+	})
+	
+	UIFactory.Create("UIListLayout", {
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 8),
+		Parent = page
+	})
+	
+	UIFactory.Create("UIPadding", {
+		PaddingTop = UDim.new(0, 4),
+		PaddingBottom = UDim.new(0, 8),
+		PaddingLeft = UDim.new(0, 2),
+		PaddingRight = UDim.new(0, 6),
+		Parent = page
+	})
+	
+	TabPages[tabId] = page
+	TabButtons[tabId] = {
+		Button = tabBtn,
+		Indicator = indicator,
+		Icon = iconImg,
+		Label = titleLbl,
+		Accent = accentColor or Theme.Emerald
+	}
+	
+	tabBtn.MouseButton1Click:Connect(function()
+		SoundFX.Click()
+		for id, data in pairs(TabButtons) do
+			local isTarget = (id == tabId)
+			TabPages[id].Visible = isTarget
+			data.Indicator.Visible = isTarget
+			data.Button.BackgroundColor3 = isTarget and Theme.DarkStone or Theme.SlotBg
+			data.Label.TextColor3 = isTarget and Theme.TextLight or Theme.TextDark
+			data.Icon.ImageColor3 = isTarget and data.Accent or Theme.TextDark
+		end
+		AdminState.ActiveTab = tabId
+	end)
+	
+	return page
+end
+
+-- Section Header inside a Page
+local function AddSectionHeader(parentPage, text, iconName, color)
+	local header = UIFactory.Create("Frame", {
+		Name = "Section_" .. text,
+		BackgroundColor3 = Theme.DarkStone,
+		Size = UDim2.new(1, 0, 0, 28),
+		ZIndex = 13,
+		Parent = parentPage
+	})
+	UIFactory.ApplyMinecraftBevel(header, false, 1)
+	
+	UIFactory.Create("ImageLabel", {
+		BackgroundTransparency = 1,
+		Image = UIFactory.GetIcon(iconName or "layers"),
+		ImageColor3 = color or Theme.Gold,
+		Size = UDim2.new(0, 16, 0, 16),
+		Position = UDim2.new(0, 8, 0.5, -8),
+		ZIndex = 14,
+		Parent = header
+	})
+	
+	UIFactory.Create("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Theme.FontPixel,
+		Text = string.upper(text),
+		TextColor3 = color or Theme.Gold,
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.new(0, 30, 0, 0),
+		Size = UDim2.new(1, -36, 1, 0),
+		ZIndex = 14,
+		Parent = header
+	})
+	
+	return header
+end
+
+-- Minecraft Inventory Slot Toggle Widget
+local ToggleSetters = {}
+local function AddToggleCard(parentPage, id, title, description, iconName, defaultState, callback)
+	local state = defaultState or false
+	
+	local card = UIFactory.Create("Frame", {
+		Name = "Toggle_" .. id,
+		BackgroundColor3 = Theme.SlotBg,
+		Size = UDim2.new(1, 0, 0, 50),
+		ZIndex = 13,
+		Parent = parentPage
+	})
+	UIFactory.ApplyMinecraftBevel(card, false, 1)
+	
+	-- Icon Slot
+	local iconSlot = UIFactory.Create("Frame", {
+		BackgroundColor3 = Theme.DarkStone,
+		Size = UDim2.new(0, 36, 0, 36),
+		Position = UDim2.new(0, 7, 0.5, -18),
+		ZIndex = 14,
+		Parent = card
+	})
+	UIFactory.ApplyMinecraftBevel(iconSlot, true, 1)
+	
+	local iconImg = UIFactory.Create("ImageLabel", {
+		BackgroundTransparency = 1,
+		Image = UIFactory.GetIcon(iconName),
+		ImageColor3 = state and Theme.Emerald or Theme.TextLight,
+		Size = UDim2.new(0, 22, 0, 22),
+		Position = UDim2.new(0.5, -11, 0.5, -11),
+		ZIndex = 15,
+		Parent = iconSlot
+	})
+	
+	-- Title & Description
+	local titleLbl = UIFactory.Create("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Theme.FontRoblox,
+		Text = title,
+		TextColor3 = Theme.TextDark,
+		TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.new(0, 52, 0, 6),
+		Size = UDim2.new(1, -145, 0, 18),
+		ZIndex = 14,
+		Parent = card
+	})
+	
+	UIFactory.Create("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Theme.FontBody,
+		Text = description,
+		TextColor3 = Color3.fromRGB(60, 60, 60),
+		TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Position = UDim2.new(0, 52, 0, 25),
+		Size = UDim2.new(1, -145, 0, 16),
+		ZIndex = 14,
+		Parent = card
+	})
+	
+	-- Redstone Lamp / Emerald Switch Button
+	local switchBtn = UIFactory.Create("TextButton", {
+		BackgroundColor3 = state and Theme.EmeraldDark or Theme.RedstoneDark,
+		Size = UDim2.new(0, 78, 0, 30),
+		Position = UDim2.new(1, -86, 0.5, -15),
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 14,
+		Parent = card
+	})
+	UIFactory.ApplyMinecraftBevel(switchBtn, false, 1)
+	
+	local _, switchText, switchShadow = UIFactory.CreateShadowText({
+		Text = state and "ENABLED" or "OFF",
+		Font = Theme.FontRoblox,
+		TextSize = 11,
+		TextColor3 = Theme.TextLight,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 15,
+		Parent = switchBtn
+	})
+	
+	local function SetState(newState, silent)
+		state = newState
+		switchBtn.BackgroundColor3 = state and Theme.EmeraldDark or Theme.RedstoneDark
+		switchText.Text = state and "ENABLED" or "OFF"
+		switchShadow.Text = state and "ENABLED" or "OFF"
+		iconImg.ImageColor3 = state and Theme.Emerald or Theme.TextLight
+		card.BackgroundColor3 = state and Color3.fromRGB(152, 166, 152) or Theme.SlotBg
+		if not silent then
+			SoundFX.Toggle(state)
+		end
+		if callback then
+			callback(state)
+		end
+	end
+	
+	switchBtn.MouseButton1Click:Connect(function()
+		SetState(not state, false)
+	end)
+	
+	ToggleSetters[id] = SetState
+	table.insert(AllSearchableWidgets, {
+		Frame = card,
+		Keywords = string.lower(id .. " " .. title .. " " .. description)
+	})
+	
+	return SetState
+end
+
+-- Minecraft Experience Bar Slider Widget
+local SliderSetters = {}
+local function AddSliderCard(parentPage, id, title, iconName, minVal, maxVal, defaultVal, decimals, callback)
+	local currentVal = defaultVal
+	
+	local card = UIFactory.Create("Frame", {
+		Name = "Slider_" .. id,
+		BackgroundColor3 = Theme.SlotBg,
+		Size = UDim2.new(1, 0, 0, 58),
+		ZIndex = 13,
+		Parent = parentPage
+	})
+	UIFactory.ApplyMinecraftBevel(card, false, 1)
+	
+	UIFactory.Create("ImageLabel", {
+		BackgroundTransparency = 1,
+		Image = UIFactory.GetIcon(iconName),
+		ImageColor3 = Theme.TextDark,
+		Size = UDim2.new(0, 18, 0, 18),
+		Position = UDim2.new(0, 10, 0, 8),
+		ZIndex = 14,
+		Parent = card
+	})
+	
+	UIFactory.Create("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Theme.FontRoblox,
+		Text = title,
+		TextColor3 = Theme.TextDark,
+		TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.new(0, 34, 0, 7),
+		Size = UDim2.new(1, -120, 0, 20),
+		ZIndex = 14,
+		Parent = card
+	})
+	
+	local valueBadge = UIFactory.Create("TextLabel", {
+		BackgroundColor3 = Theme.DarkStone,
+		Font = Theme.FontMono,
+		Text = tostring(defaultVal),
+		TextColor3 = Theme.Emerald,
+		TextSize = 12,
+		Size = UDim2.new(0, 68, 0, 20),
+		Position = UDim2.new(1, -76, 0, 7),
+		ZIndex = 14,
+		Parent = card
+	})
+	UIFactory.ApplyMinecraftBevel(valueBadge, true, 1)
+	
+	-- XP Bar Track
+	local track = UIFactory.Create("Frame", {
+		BackgroundColor3 = Color3.fromRGB(35, 35, 35),
+		Size = UDim2.new(1, -20, 0, 14),
+		Position = UDim2.new(0, 10, 0, 34),
+		ZIndex = 14,
+		Parent = card
+	})
+	UIFactory.ApplyMinecraftBevel(track, true, 1)
+	
+	local initRatio = math.clamp((defaultVal - minVal) / (maxVal - minVal), 0, 1)
+	local fill = UIFactory.Create("Frame", {
+		BackgroundColor3 = Theme.Emerald,
+		BorderSizePixel = 0,
+		Size = UDim2.new(initRatio, 0, 1, 0),
+		ZIndex = 15,
+		Parent = track
+	})
+	
+	local knob = UIFactory.Create("Frame", {
+		BackgroundColor3 = Theme.MainPanel,
+		Size = UDim2.new(0, 12, 1, 4),
+		Position = UDim2.new(initRatio, -6, 0, -2),
+		ZIndex = 16,
+		Parent = track
+	})
+	UIFactory.ApplyMinecraftBevel(knob, false, 1)
+	
+	local function SetValue(val, triggerCallback)
+		val = math.clamp(val, minVal, maxVal)
+		if decimals and decimals > 0 then
+			local mult = 10 ^ decimals
+			val = math.floor(val * mult + 0.5) / mult
+		else
+			val = math.floor(val + 0.5)
+		end
+		currentVal = val
+		local ratio = (val - minVal) / (maxVal - minVal)
+		fill.Size = UDim2.new(ratio, 0, 1, 0)
+		knob.Position = UDim2.new(ratio, -6, 0, -2)
+		valueBadge.Text = tostring(val)
+		if triggerCallback and callback then
+			callback(val)
+		end
+	end
+	
+	local sliding = false
+	local function UpdateFromInput(inputPos)
+		local relX = math.clamp((inputPos.X - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1)
+		local rawVal = minVal + (maxVal - minVal) * relX
+		SetValue(rawVal, true)
+	end
+	
+	track.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			sliding = true
+			UpdateFromInput(input.Position)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			UpdateFromInput(input.Position)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			sliding = false
+		end
+	end)
+	
+	SliderSetters[id] = SetValue
+	table.insert(AllSearchableWidgets, {
+		Frame = card,
+		Keywords = string.lower(id .. " " .. title)
+	})
+	
+	return SetValue
+end
+
+-- Action Button Grid / Row Widget
+local function AddActionCard(parentPage, id, title, description, iconName, btnText, btnColor, callback)
+	local card = UIFactory.Create("Frame", {
+		Name = "Action_" .. id,
+		BackgroundColor3 = Theme.SlotBg,
+		Size = UDim2.new(1, 0, 0, 48),
+		ZIndex = 13,
+		Parent = parentPage
+	})
+	UIFactory.ApplyMinecraftBevel(card, false, 1)
+	
+	local iconSlot = UIFactory.Create("Frame", {
+		BackgroundColor3 = Theme.DarkStone,
+		Size = UDim2.new(0, 34, 0, 34),
+		Position = UDim2.new(0, 7, 0.5, -17),
+		ZIndex = 14,
+		Parent = card
+	})
+	UIFactory.ApplyMinecraftBevel(iconSlot, true, 1)
+	
+	UIFactory.Create("ImageLabel", {
+		BackgroundTransparency = 1,
+		Image = UIFactory.GetIcon(iconName),
+		ImageColor3 = btnColor or Theme.Diamond,
+		Size = UDim2.new(0, 20, 0, 20),
+		Position = UDim2.new(0.5, -10, 0.5, -10),
+		ZIndex = 15,
+		Parent = iconSlot
+	})
+	
+	UIFactory.Create("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Theme.FontRoblox,
+		Text = title,
+		TextColor3 = Theme.TextDark,
+		TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.new(0, 50, 0, 5),
+		Size = UDim2.new(1, -155, 0, 18),
+		ZIndex = 14,
+		Parent = card
+	})
+	
+	UIFactory.Create("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Theme.FontBody,
+		Text = description,
+		TextColor3 = Color3.fromRGB(60, 60, 60),
+		TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Position = UDim2.new(0, 50, 0, 24),
+		Size = UDim2.new(1, -155, 0, 16),
+		ZIndex = 14,
+		Parent = card
+	})
+	
+	local actionBtn = UIFactory.Create("TextButton", {
+		BackgroundColor3 = btnColor or Theme.DiamondDark,
+		Size = UDim2.new(0, 92, 0, 28),
+		Position = UDim2.new(1, -100, 0.5, -14),
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 14,
+		Parent = card
+	})
+	UIFactory.ApplyMinecraftBevel(actionBtn, false, 1)
+	
+	UIFactory.CreateShadowText({
+		Text = btnText or "EXECUTE",
+		Font = Theme.FontRoblox,
+		TextSize = 11,
+		TextColor3 = Theme.TextLight,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 15,
+		Parent = actionBtn
+	})
+	
+	actionBtn.MouseButton1Click:Connect(function()
+		SoundFX.Click()
+		if callback then callback() end
+	end)
+	
+	table.insert(AllSearchableWidgets, {
+		Frame = card,
+		Keywords = string.lower(id .. " " .. title .. " " .. description)
+	})
+	
+	return card
+end
+
+--// CORE ADMIN MECHANICS & RUNTIME SYSTEMS
+local AdminMechanics = {}
+
+-- 1. Flight System (Smooth Creative Mode Flight)
+local flyBodyGyro, flyBodyVel, flyConn
+function AdminMechanics.SetFly(enabled)
+	AdminState.FlyEnabled = enabled
+	local root = GetRootPart(LocalPlayer)
+	local hum = GetHumanoid(LocalPlayer)
+	
+	if flyConn then flyConn:Disconnect() flyConn = nil end
+	if flyBodyGyro then flyBodyGyro:Destroy() flyBodyGyro = nil end
+	if flyBodyVel then flyBodyVel:Destroy() flyBodyVel = nil end
+	
+	if enabled and root and hum then
+		hum.PlatformStand = true
+		flyBodyGyro = Instance.new("BodyGyro")
+		flyBodyGyro.P = 9e4
+		flyBodyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+		flyBodyGyro.CFrame = root.CFrame
+		flyBodyGyro.Parent = root
+		
+		flyBodyVel = Instance.new("BodyVelocity")
+		flyBodyVel.Velocity = Vector3.zero
+		flyBodyVel.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+		flyBodyVel.Parent = root
+		
+		flyConn = RunService.RenderStepped:Connect(function()
+			if not AdminState.FlyEnabled then return end
+			local r = GetRootPart(LocalPlayer)
+			local h = GetHumanoid(LocalPlayer)
+			if not r or not h then return end
+			
+			h.PlatformStand = true
+			local camCF = Camera.CFrame
+			local moveDir = Vector3.zero
+			
+			if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveDir += camCF.LookVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveDir -= camCF.LookVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveDir -= camCF.RightVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveDir += camCF.RightVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.Space) then moveDir += Vector3.new(0, 1, 0) end
+			if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then
+				moveDir -= Vector3.new(0, 1, 0)
+			end
+			
+			if moveDir.Magnitude > 0 then
+				moveDir = moveDir.Unit * AdminState.FlySpeed
+			end
+			
+			if flyBodyVel then flyBodyVel.Velocity = moveDir end
+			if flyBodyGyro then flyBodyGyro.CFrame = camCF end
+		end)
+		Notify("CREATIVE FLIGHT", "Flight enabled (WASD + Space/Ctrl)", "feather", Theme.Diamond)
+	else
+		if hum then hum.PlatformStand = false end
+		Notify("CREATIVE FLIGHT", "Flight disabled", "feather", Theme.Redstone)
+	end
+end
+
+-- 2. Noclip System (Spectator Phase)
+local noclipConn
+function AdminMechanics.SetNoclip(enabled)
+	AdminState.NoclipEnabled = enabled
+	if noclipConn then noclipConn:Disconnect() noclipConn = nil end
+	
+	if enabled then
+		noclipConn = RunService.Stepped:Connect(function()
+			local char = GetCharacter(LocalPlayer)
+			if char then
+				for _, part in ipairs(char:GetDescendants()) do
+					if part:IsA("BasePart") and part.CanCollide then
+						part.CanCollide = false
+					end
+				end
+			end
+		end)
+		Notify("SPECTATOR NOCLIP", "Wall collision disabled", "ghost", Theme.Amethyst)
+	else
+		local char = GetCharacter(LocalPlayer)
+		if char then
+			for _, part in ipairs(char:GetDescendants()) do
+				if part:IsA("BasePart") and (part.Name == "Torso" or part.Name == "UpperTorso" or part.Name == "LowerTorso" or part.Name == "HumanoidRootPart") then
+					part.CanCollide = true
+				end
+			end
+		end
+		Notify("SPECTATOR NOCLIP", "Wall collision restored", "ghost", Theme.Redstone)
+	end
+end
+
+-- 3. Infinite Jump & Air-Walk Platform
+UserInputService.JumpRequest:Connect(function()
+	if AdminState.InfiniteJumpEnabled then
+		local hum = GetHumanoid(LocalPlayer)
+		if hum then
+			hum:ChangeState(Enum.HumanoidStateType.Jumping)
+		end
+	end
+end)
+
+local airPlatformPart, platformConn
+function AdminMechanics.SetAirPlatform(enabled)
+	AdminState.PlatformEnabled = enabled
+	if platformConn then platformConn:Disconnect() platformConn = nil end
+	if airPlatformPart then airPlatformPart:Destroy() airPlatformPart = nil end
+	
+	if enabled then
+		airPlatformPart = Instance.new("Part")
+		airPlatformPart.Name = "MineBloxGlassBridge"
+		airPlatformPart.Size = Vector3.new(8, 1, 8)
+		airPlatformPart.Anchored = true
+		airPlatformPart.Material = Enum.Material.Neon
+		airPlatformPart.Color = Theme.Diamond
+		airPlatformPart.Transparency = 0.45
+		airPlatformPart.Parent = Workspace
+		
+		platformConn = RunService.Heartbeat:Connect(function()
+			local root = GetRootPart(LocalPlayer)
+			if root and airPlatformPart then
+				local yOffset = UserInputService:IsKeyDown(Enum.KeyCode.Q) and -4.5 or -3.5
+				airPlatformPart.Position = Vector3.new(root.Position.X, root.Position.Y + yOffset, root.Position.Z)
+			end
+		end)
+		Notify("SKY BRIDGE", "Spawned neon platform beneath feet", "grid", Theme.Diamond)
+	end
+end
+
+-- 4. Client Godmode / Auto-Heal
+local godConn
+function AdminMechanics.SetGodMode(enabled)
+	AdminState.GodModeEnabled = enabled
+	if godConn then godConn:Disconnect() godConn = nil end
+	if enabled then
+		godConn = RunService.Heartbeat:Connect(function()
+			local hum = GetHumanoid(LocalPlayer)
+			if hum then
+				hum.MaxHealth = math.huge
+				hum.Health = math.huge
+			end
+		end)
+		Notify("TOTEM OF UNDYING", "Client-side Godmode active", "shieldcheck", Theme.Gold)
+	else
+		local hum = GetHumanoid(LocalPlayer)
+		if hum then
+			hum.MaxHealth = 100
+			hum.Health = 100
+		end
+	end
+end
+
+-- 5. Click-Teleport (Ender Pearl Tool)
+Mouse.Button1Down:Connect(function()
+	if AdminState.ClickTPEnabled and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+		local root = GetRootPart(LocalPlayer)
+		if root and Mouse.Hit then
+			root.CFrame = CFrame.new(Mouse.Hit.Position + Vector3.new(0, 3.5, 0))
+			SoundFX.Play("rbxassetid://4590662766", 0.3, 1.4)
+		end
+	end
+end)
+
+-- 6. Building Tools (Classic Roblox HopperBins / BTools)
+function AdminMechanics.GiveBTools()
+	local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+	if not backpack then return end
+	
+	-- Classic Delete, Clone, Grab HopperBins
+	for _, binType in ipairs({Enum.BinType.Clone, Enum.BinType.GameTool, Enum.BinType.Hammer}) do
+		local bin = Instance.new("HopperBin")
+		bin.BinType = binType
+		bin.Parent = backpack
+	end
+	
+	-- Custom Minecraft Diamond Pickaxe Delete Tool
+	local pickaxe = Instance.new("Tool")
+	pickaxe.Name = "DiamondPickaxe_Del"
+	pickaxe.RequiresHandle = false
+	pickaxe.ToolTip = "Click any unanchored/local part to mine it"
+	pickaxe.Activated:Connect(function()
+		local target = Mouse.Target
+		if target and not target:IsDescendantOf(GetCharacter(LocalPlayer)) then
+			target:Destroy()
+			SoundFX.Play("rbxassetid://6895079853", 0.4, 0.75)
+		end
+	end)
+	pickaxe.Parent = backpack
+	
+	Notify("BTOOLS EQUIPPED", "Classic Roblox F3X/HopperBins + Diamond Pickaxe added", "hammer", Theme.Diamond)
+end
+
+-- 7. Player ESP & Tracers (Spectral Arrow Highlight)
+local espFolder = UIFactory.Create("Folder", {
+	Name = "MineBloxESP",
+	Parent = ScreenGui
+})
+
+local function ClearESP()
+	for _, obj in pairs(AdminState.ESPObjects) do
+		if obj.Highlight then obj.Highlight:Destroy() end
+		if obj.Billboard then obj.Billboard:Destroy() end
+	end
+	table.clear(AdminState.ESPObjects)
+end
+
+local function RefreshESP()
+	ClearESP()
+	if not AdminState.ESPEnabled then return end
+	
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer and plr.Character then
+			local hl = Instance.new("Highlight")
+			hl.Name = "MineBloxHighlight"
+			hl.FillColor = Theme.Emerald
+			hl.OutlineColor = Theme.Diamond
+			hl.FillTransparency = 0.65
+			hl.OutlineTransparency = 0
+			hl.Adornee = plr.Character
+			hl.Parent = espFolder
+			
+			local head = plr.Character:FindFirstChild("Head")
+			local bb
+			if head then
+				bb = Instance.new("BillboardGui")
+				bb.Name = "MineBloxTag"
+				bb.Adornee = head
+				bb.Size = UDim2.new(0, 160, 0, 42)
+				bb.StudsOffset = Vector3.new(0, 2.8, 0)
+				bb.AlwaysOnTop = true
+				bb.Parent = espFolder
+				
+				local bg = UIFactory.Create("Frame", {
+					BackgroundColor3 = Color3.fromRGB(25, 25, 25),
+					BackgroundTransparency = 0.25,
+					Size = UDim2.new(1, 0, 1, 0),
+					Parent = bb
+				})
+				UIFactory.ApplyMinecraftBevel(bg, false, 1)
+				
+				UIFactory.Create("TextLabel", {
+					BackgroundTransparency = 1,
+					Font = Theme.FontRoblox,
+					Text = plr.DisplayName,
+					TextColor3 = Theme.Emerald,
+					TextSize = 12,
+					Size = UDim2.new(1, 0, 0.55, 0),
+					Parent = bg
+				})
+				
+				local distLbl = UIFactory.Create("TextLabel", {
+					Name = "DistLbl",
+					BackgroundTransparency = 1,
+					Font = Theme.FontMono,
+					Text = "HP: 100 | 0m",
+					TextColor3 = Theme.TextLight,
+					TextSize = 10,
+					Position = UDim2.new(0, 0, 0.52, 0),
+					Size = UDim2.new(1, 0, 0.48, 0),
+					Parent = bg
+				})
+				
+				AdminState.ESPObjects[plr] = {
+					Highlight = hl,
+					Billboard = bb,
+					DistLabel = distLbl
+				}
+			end
+		end
+	end
+end
+
+function AdminMechanics.SetESP(enabled)
+	AdminState.ESPEnabled = enabled
+	if enabled then
+		RefreshESP()
+		Notify("SPECTRAL VISION", "Player ESP & Nametags enabled", "eye", Theme.Emerald)
+	else
+		ClearESP()
+		Notify("SPECTRAL VISION", "Player ESP disabled", "eyeoff", Theme.Redstone)
+	end
+end
+
+-- 8. Fullbright (Night Vision Potion) & X-Ray
+function AdminMechanics.SetFullbright(enabled)
+	AdminState.FullbrightEnabled = enabled
+	if enabled then
+		Lighting.Brightness = 2.5
+		Lighting.ClockTime = 14
+		Lighting.FogEnd = 100000
+		Lighting.GlobalShadows = false
+		Lighting.Ambient = Color3.fromRGB(200, 200, 200)
+		Notify("NIGHT VISION", "Fullbright illumination active", "sun", Theme.Gold)
+	else
+		Lighting.Brightness = AdminState.OriginalLighting.Brightness
+		Lighting.ClockTime = AdminState.OriginalLighting.ClockTime
+		Lighting.FogEnd = AdminState.OriginalLighting.FogEnd
+		Lighting.GlobalShadows = AdminState.OriginalLighting.GlobalShadows
+		Lighting.Ambient = AdminState.OriginalLighting.Ambient
+		Notify("NIGHT VISION", "Original lighting restored", "moon", Theme.SlotBg)
+	end
+end
+
+function AdminMechanics.SetXRay(enabled)
+	AdminState.XRayEnabled = enabled
+	if enabled then
+		table.clear(AdminState.XRayCache)
+		for _, obj in ipairs(Workspace:GetDescendants()) do
+			if obj:IsA("BasePart") and not obj:IsDescendantOf(GetCharacter(LocalPlayer)) then
+				local isPlayer = false
+				for _, p in ipairs(Players:GetPlayers()) do
+					if p.Character and obj:IsDescendantOf(p.Character) then
+						isPlayer = true
+						break
+					end
+				end
+				if not isPlayer and obj.Transparency < 0.65 then
+					AdminState.XRayCache[obj] = obj.Transparency
+					obj.Transparency = 0.72
+				end
+			end
+		end
+		Notify("X-RAY TEXTURE PACK", "Terrain & structures set to 72% transparency", "scan", Theme.Diamond)
+	else
+		for part, origTrans in pairs(AdminState.XRayCache) do
+			if part and part.Parent then
+				part.Transparency = origTrans
+			end
+		end
+		table.clear(AdminState.XRayCache)
+		Notify("X-RAY TEXTURE PACK", "Restored world opacity", "scan", Theme.SlotBg)
+	end
+end
+
+-- 9. Teleportation & Target Actions
+function AdminMechanics.TeleportToPlayer(targetPlayer)
+	targetPlayer = targetPlayer or AdminState.SelectedTarget
+	local myRoot = GetRootPart(LocalPlayer)
+	local targetRoot = GetRootPart(targetPlayer)
+	if myRoot and targetRoot then
+		myRoot.CFrame = targetRoot.CFrame * CFrame.new(0, 0, 3)
+		SoundFX.Success()
+		Notify("ENDER PEARL TP", "Teleported to " .. targetPlayer.DisplayName, "navigation", Theme.Emerald)
+	else
+		SoundFX.Error()
+		Notify("TP FAILED", "Target character not found", "alerttriangle", Theme.Redstone)
+	end
+end
+
+--// BUILD TAB PAGES & MODULES
+
+-- ============================================================================
+-- TAB 1: PLAYER & MOVEMENT (STEVE / ROBLOXIAN STATS)
+-- ============================================================================
+local PlayerPage = CreateCategoryPage("Player", "Player & Move", "user", Theme.Emerald)
+
+AddSectionHeader(PlayerPage, "Creative Movement & Physics", "feather", Theme.Diamond)
+
+AddToggleCard(PlayerPage, "fly", "Creative Mode Flight", "Fly freely in any direction using WASD + Space/Ctrl", "feather", false, function(val)
+	AdminMechanics.SetFly(val)
+end)
+
+AddSliderCard(PlayerPage, "flyspeed", "Flight Speed", "wind", 10, 300, 65, 0, function(val)
+	AdminState.FlySpeed = val
+end)
+
+AddToggleCard(PlayerPage, "noclip", "Spectator Noclip", "Phase smoothly through solid walls, doors, and terrain", "ghost", false, function(val)
+	AdminMechanics.SetNoclip(val)
+end)
+
+AddToggleCard(PlayerPage, "infjump", "Multi-Jump (Slime Boots)", "Jump infinitely mid-air without touching the ground", "arrowbigup", false, function(val)
+	AdminState.InfiniteJumpEnabled = val
+end)
+
+AddToggleCard(PlayerPage, "platform", "Sky Bridge Platform", "Spawns a glowing diamond glass block beneath your feet", "grid", false, function(val)
+	AdminMechanics.SetAirPlatform(val)
+end)
+
+AddToggleCard(PlayerPage, "clicktp", "Ender Pearl Click-TP", "Hold Left-Ctrl + Left-Click anywhere to teleport", "mappin", false, function(val)
+	AdminState.ClickTPEnabled = val
+end)
+
+AddSectionHeader(PlayerPage, "Attribute Modifiers (Potions)", "flaskconical", Theme.Emerald)
+
+AddSliderCard(PlayerPage, "walkspeed", "Swiftness (WalkSpeed)", "fastforward", 16, 250, 16, 0, function(val)
+	AdminState.WalkSpeed = val
+	local hum = GetHumanoid(LocalPlayer)
+	if hum then hum.WalkSpeed = val end
+end)
+
+AddSliderCard(PlayerPage, "jumppower", "Leaping (JumpPower)", "arrowup", 50, 350, 50, 0, function(val)
+	AdminState.JumpPower = val
+	local hum = GetHumanoid(LocalPlayer)
+	if hum then
+		hum.UseJumpPower = true
+		hum.JumpPower = val
+	end
+end)
+
+AddSliderCard(PlayerPage, "gravity", "Moon Gravity", "globe", 0, 400, 196, 0, function(val)
+	AdminState.GravityValue = val
+	Workspace.Gravity = val
+end)
+
+AddToggleCard(PlayerPage, "godmode", "Totem of Undying (God)", "Locks local Humanoid health to infinite", "shieldcheck", false, function(val)
+	AdminMechanics.SetGodMode(val)
+end)
+
+AddToggleCard(PlayerPage, "spin", "Beyblade Spinbot", "Rapidly rotates your character around the Y-axis", "rotatecw", false, function(val)
+	AdminState.SpinEnabled = val
+end)
+
+AddActionCard(PlayerPage, "resetchar", "Respawn / Reset Character", "Forces an immediate character reload", "refreshcw", "RESPAWN", Theme.RedstoneDark, function()
+	local hum = GetHumanoid(LocalPlayer)
+	if hum then hum.Health = 0 end
+end)
+
+-- ============================================================================
+-- TAB 2: PLAYERS & TARGETING (SERVER ROSTER)
+-- ============================================================================
+local PlayersPage = CreateCategoryPage("Players", "Server Roster", "users", Theme.Diamond)
+
+AddSectionHeader(PlayersPage, "Target Quick-Actions", "crosshair", Theme.Diamond)
+
+AddActionCard(PlayersPage, "tptotarget", "Teleport to Selected Target", "Warps your character directly behind the target player", "navigation", "WARP TO", Theme.EmeraldDark, function()
+	AdminMechanics.TeleportToPlayer(AdminState.SelectedTarget)
+end)
+
+AddActionCard(PlayersPage, "spectatetarget", "Spectate Target Camera", "Lock your camera view onto the selected player", "video", "SPECTATE", Theme.DiamondDark, function()
+	local targetHum = GetHumanoid(AdminState.SelectedTarget)
+	if targetHum then
+		Camera.CameraSubject = targetHum
+		Notify("SPECTATING", "Viewing " .. AdminState.SelectedTarget.DisplayName, "video", Theme.Diamond)
+	end
+end)
+
+AddActionCard(PlayersPage, "unspectate", "Reset Camera to Self", "Returns camera control back to your own character", "eye", "UNSPECTATE", Theme.SlotBg, function()
+	local myHum = GetHumanoid(LocalPlayer)
+	if myHum then
+		Camera.CameraSubject = myHum
+		Notify("CAMERA RESET", "Returned view to LocalPlayer", "eye", Theme.Emerald)
+	end
+end)
+
+AddActionCard(PlayersPage, "flingtarget", "Launch / Client Bump", "Applies upward velocity impulse near target", "rocket", "LAUNCH", Theme.RedstoneDark, function()
+	local myRoot = GetRootPart(LocalPlayer)
+	local targetRoot = GetRootPart(AdminState.SelectedTarget)
+	if myRoot and targetRoot and AdminState.SelectedTarget ~= LocalPlayer then
+		local oldCF = myRoot.CFrame
+		myRoot.CFrame = targetRoot.CFrame
+		myRoot.Velocity = Vector3.new(0, 250, 0)
+		task.delay(0.25, function()
+			if myRoot then
+				myRoot.Velocity = Vector3.zero
+				myRoot.CFrame = oldCF
+			end
+		end)
+		Notify("IMPULSE EXECUTED", "Attempted velocity bump on " .. AdminState.SelectedTarget.Name, "rocket", Theme.Gold)
+	end
+end)
+
+AddSectionHeader(PlayersPage, "Connected Players (Click to Lock Target)", "users", Theme.Gold)
+
+local RosterContainer = UIFactory.Create("Frame", {
+	Name = "PlayerRosterList",
+	BackgroundTransparency = 1,
+	Size = UDim2.new(1, 0, 0, 220),
+	AutomaticSize = Enum.AutomaticSize.Y,
+	ZIndex = 13,
+	Parent = PlayersPage
+})
+
+UIFactory.Create("UIListLayout", {
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Padding = UDim.new(0, 6),
+	Parent = RosterContainer
+})
+
+local function RebuildPlayerRoster()
+	for _, child in ipairs(RosterContainer:GetChildren()) do
+		if child:IsA("Frame") then child:Destroy() end
+	end
+	
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local isSelected = (AdminState.SelectedTarget == plr)
+		local row = UIFactory.Create("Frame", {
+			Name = "PlayerRow_" .. plr.Name,
+			BackgroundColor3 = isSelected and Color3.fromRGB(145, 175, 145) or Theme.SlotBg,
+			Size = UDim2.new(1, 0, 0, 44),
+			ZIndex = 14,
+			Parent = RosterContainer
+		})
+		UIFactory.ApplyMinecraftBevel(row, false, 1)
+		
+		local avatar = UIFactory.Create("ImageLabel", {
+			BackgroundColor3 = Theme.DarkStone,
+			Size = UDim2.new(0, 32, 0, 32),
+			Position = UDim2.new(0, 6, 0.5, -16),
+			ZIndex = 15,
+			Parent = row
+		})
+		UIFactory.ApplyMinecraftBevel(avatar, true, 1)
+		
+		task.spawn(function()
+			local ok, thumb = pcall(function()
+				return Players:GetUserThumbnailAsync(plr.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size60x60)
+			end)
+			if ok and thumb then avatar.Image = thumb end
+		end)
+		
+		UIFactory.Create("TextLabel", {
+			BackgroundTransparency = 1,
+			Font = Theme.FontRoblox,
+			Text = plr.DisplayName .. (plr == LocalPlayer and " (YOU)" or ""),
+			TextColor3 = Theme.TextDark,
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.new(0, 46, 0, 5),
+			Size = UDim2.new(1, -155, 0, 18),
+			ZIndex = 15,
+			Parent = row
+		})
+		
+		UIFactory.Create("TextLabel", {
+			BackgroundTransparency = 1,
+			Font = Theme.FontMono,
+			Text = "@" .. plr.Name .. " | ID: " .. tostring(plr.UserId),
+			TextColor3 = Color3.fromRGB(65, 65, 65),
+			TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.new(0, 46, 0, 23),
+			Size = UDim2.new(1, -155, 0, 15),
+			ZIndex = 15,
+			Parent = row
+		})
+		
+		local selectBtn = UIFactory.Create("TextButton", {
+			BackgroundColor3 = isSelected and Theme.EmeraldDark or Theme.DarkStone,
+			Size = UDim2.new(0, 86, 0, 26),
+			Position = UDim2.new(1, -94, 0.5, -13),
+			Text = "",
+			AutoButtonColor = false,
+			ZIndex = 15,
+			Parent = row
+		})
+		UIFactory.ApplyMinecraftBevel(selectBtn, false, 1)
+		
+		UIFactory.CreateShadowText({
+			Text = isSelected and "TARGETED" or "SELECT",
+			Font = Theme.FontRoblox,
+			TextSize = 10,
+			TextColor3 = isSelected and Theme.TextLight or Theme.Diamond,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 16,
+			Parent = selectBtn
+		})
+		
+		selectBtn.MouseButton1Click:Connect(function()
+			SoundFX.Click()
+			UpdateTargetUI(plr)
+			RebuildPlayerRoster()
+			Notify("TARGET LOCKED", "Selected " .. plr.DisplayName, "target", Theme.Diamond)
+		end)
+	end
+end
+RebuildPlayerRoster()
+Players.PlayerAdded:Connect(RebuildPlayerRoster)
+Players.PlayerRemoving:Connect(function(plr)
+	if AdminState.SelectedTarget == plr then
+		UpdateTargetUI(LocalPlayer)
+	end
+	task.defer(RebuildPlayerRoster)
+end)
+
+-- ============================================================================
+-- TAB 3: WORLD & VISUALS (SHADERS, ESP, BTOOLS, TIME)
+-- ============================================================================
+local WorldPage = CreateCategoryPage("World", "World & Visuals", "globe", Theme.Gold)
+
+AddSectionHeader(WorldPage, "Vision & Shader Overrides", "eye", Theme.Diamond)
+
+AddToggleCard(WorldPage, "esp", "Spectral Arrow ESP", "Highlights all players through blocks with distance tags", "eye", false, function(val)
+	AdminMechanics.SetESP(val)
+end)
+
+AddToggleCard(WorldPage, "fullbright", "Potion of Night Vision", "Removes all shadows, fog, and darkness", "sun", false, function(val)
+	AdminMechanics.SetFullbright(val)
+end)
+
+AddToggleCard(WorldPage, "xray", "X-Ray Resource Pack", "Makes world geometry semi-transparent to spot hidden areas", "scan", false, function(val)
+	AdminMechanics.SetXRay(val)
+end)
+
+AddSliderCard(WorldPage, "fov", "Quake Pro Field of View", "zoomout", 30, 120, 70, 0, function(val)
+	AdminState.FOVValue = val
+	Camera.FieldOfView = val
+end)
+
+AddSliderCard(WorldPage, "clocktime", "Daylight Cycle (ClockTime)", "clock", 0, 24, 14, 1, function(val)
+	Lighting.ClockTime = val
+end)
+
+AddSectionHeader(WorldPage, "Creative Building & Tools", "hammer", Theme.Gold)
+
+AddActionCard(WorldPage, "btools", "Equip Classic BTools + Pickaxe", "Adds Clone, Grab, Hammer & Diamond Pickaxe to Backpack", "hammer", "GIVE TOOLS", Theme.EmeraldDark, function()
+	AdminMechanics.GiveBTools()
+end)
+
+AddActionCard(WorldPage, "clearfog", "Clear Atmosphere & Fog", "Removes Atmosphere effects and pushes FogEnd to infinity", "cloudsun", "CLEAR SKY", Theme.DiamondDark, function()
+	Lighting.FogEnd = 1e6
+	for _, v in ipairs(Lighting:GetChildren()) do
+		if v:IsA("Atmosphere") or v:IsA("BloomEffect") or v:IsA("BlurEffect") then
+			v:Destroy()
+		end
+	end
+	Notify("SKY CLEARED", "Removed fog and post-processing blur", "sun", Theme.Gold)
+end)
+
+AddActionCard(WorldPage, "spawnpart", "Spawn Redstone Beacon Block", "Creates a glowing client-side block at your position", "box", "SPAWN BLOCK", Theme.RedstoneDark, function()
+	local root = GetRootPart(LocalPlayer)
+	if root then
+		local block = Instance.new("Part")
+		block.Name = "MineBloxBeacon"
+		block.Size = Vector3.new(4, 4, 4)
+		block.Position = root.Position + Vector3.new(0, 6, 0)
+		block.Anchored = true
+		block.Material = Enum.Material.Neon
+		block.Color = Theme.Emerald
+		block.Parent = Workspace
+		
+		local light = Instance.new("PointLight")
+		light.Color = Theme.Emerald
+		light.Range = 24
+		light.Brightness = 2
+		light.Parent = block
+		
+		Notify("BLOCK PLACED", "Spawned Emerald Beacon above you", "box", Theme.Emerald)
+	end
+end)
+
+-- ============================================================================
+-- TAB 4: WAYPOINTS & TELEPORTATION (NETHER PORTALS)
+-- ============================================================================
+local WaypointPage = CreateCategoryPage("Waypoints", "Waypoints", "mappin", Theme.Amethyst)
+
+AddSectionHeader(WaypointPage, "Saved Coordinates (LODESTONES)", "compass", Theme.Amethyst)
+
+-- Create Waypoint Input Bar
+local WpCreatorFrame = UIFactory.Create("Frame", {
+	Name = "WaypointCreator",
+	BackgroundColor3 = Theme.DarkStone,
+	Size = UDim2.new(1, 0, 0, 42),
+	ZIndex = 13,
+	Parent = WaypointPage
+})
+UIFactory.ApplyMinecraftBevel(WpCreatorFrame, false, 1)
+
+local WpNameBox = UIFactory.Create("TextBox", {
+	BackgroundColor3 = Color3.fromRGB(35, 35, 35),
+	Font = Theme.FontBody,
+	PlaceholderText = "Enter waypoint name (e.g. Spawn Base, Secret Vault)...",
+	PlaceholderColor3 = Color3.fromRGB(140, 140, 140),
+	Text = "",
+	TextColor3 = Theme.TextLight,
+	TextSize = 12,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.new(0, 8, 0.5, -13),
+	Size = UDim2.new(1, -112, 0, 26),
+	ZIndex = 14,
+	Parent = WpCreatorFrame
+})
+UIFactory.ApplyMinecraftBevel(WpNameBox, true, 1)
+
+local SaveWpBtn = UIFactory.Create("TextButton", {
+	BackgroundColor3 = Theme.EmeraldDark,
+	Size = UDim2.new(0, 92, 0, 26),
+	Position = UDim2.new(1, -98, 0.5, -13),
+	Text = "",
+	AutoButtonColor = false,
+	ZIndex = 14,
+	Parent = WpCreatorFrame
+})
+UIFactory.ApplyMinecraftBevel(SaveWpBtn, false, 1)
+UIFactory.CreateShadowText({
+	Text = "+ SET POINT",
+	Font = Theme.FontRoblox,
+	TextSize = 10,
+	TextColor3 = Theme.TextLight,
+	TextXAlignment = Enum.TextXAlignment.Center,
+	ZIndex = 15,
+	Parent = SaveWpBtn
+})
+
+local WaypointListFrame = UIFactory.Create("Frame", {
+	Name = "WaypointList",
+	BackgroundTransparency = 1,
+	Size = UDim2.new(1, 0, 0, 180),
+	AutomaticSize = Enum.AutomaticSize.Y,
+	ZIndex = 13,
+	Parent = WaypointPage
+})
+UIFactory.Create("UIListLayout", {
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Padding = UDim.new(0, 6),
+	Parent = WaypointListFrame
+})
+
+local function RebuildWaypoints()
+	for _, c in ipairs(WaypointListFrame:GetChildren()) do
+		if c:IsA("Frame") then c:Destroy() end
+	end
+	
+	for idx, wp in ipairs(AdminState.Waypoints) do
+		local card = UIFactory.Create("Frame", {
+			BackgroundColor3 = Theme.SlotBg,
+			Size = UDim2.new(1, 0, 0, 44),
+			ZIndex = 14,
+			Parent = WaypointListFrame
+		})
+		UIFactory.ApplyMinecraftBevel(card, false, 1)
+		
+		UIFactory.Create("TextLabel", {
+			BackgroundTransparency = 1,
+			Font = Theme.FontRoblox,
+			Text = wp.Name,
+			TextColor3 = Theme.TextDark,
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.new(0, 10, 0, 5),
+			Size = UDim2.new(1, -155, 0, 18),
+			ZIndex = 15,
+			Parent = card
+		})
+		
+		local pos = wp.CFrame.Position
+		UIFactory.Create("TextLabel", {
+			BackgroundTransparency = 1,
+			Font = Theme.FontMono,
+			Text = string.format("XYZ: %.1f, %.1f, %.1f", pos.X, pos.Y, pos.Z),
+			TextColor3 = Color3.fromRGB(60, 60, 60),
+			TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.new(0, 10, 0, 23),
+			Size = UDim2.new(1, -155, 0, 16),
+			ZIndex = 15,
+			Parent = card
+		})
+		
+		local tpBtn = UIFactory.Create("TextButton", {
+			BackgroundColor3 = Theme.DiamondDark,
+			Size = UDim2.new(0, 68, 0, 26),
+			Position = UDim2.new(1, -106, 0.5, -13),
+			Text = "",
+			ZIndex = 15,
+			Parent = card
+		})
+		UIFactory.ApplyMinecraftBevel(tpBtn, false, 1)
+		UIFactory.CreateShadowText({
+			Text = "WARP",
+			Font = Theme.FontRoblox,
+			TextSize = 10,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 16,
+			Parent = tpBtn
+		})
+		tpBtn.MouseButton1Click:Connect(function()
+			local root = GetRootPart(LocalPlayer)
+			if root then
+				root.CFrame = wp.CFrame
+				SoundFX.Success()
+				Notify("LODESTONE WARP", "Teleported to " .. wp.Name, "compass", Theme.Amethyst)
+			end
+		end)
+		
+		local delBtn = UIFactory.Create("TextButton", {
+			BackgroundColor3 = Theme.RedstoneDark,
+			Size = UDim2.new(0, 28, 0, 26),
+			Position = UDim2.new(1, -34, 0.5, -13),
+			Text = "",
+			ZIndex = 15,
+			Parent = card
+		})
+		UIFactory.ApplyMinecraftBevel(delBtn, false, 1)
+		UIFactory.CreateShadowText({
+			Text = "X",
+			Font = Theme.FontRoblox,
+			TextSize = 10,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 16,
+			Parent = delBtn
+		})
+		delBtn.MouseButton1Click:Connect(function()
+			SoundFX.Click()
+			table.remove(AdminState.Waypoints, idx)
+			RebuildWaypoints()
+		end)
+	end
+end
+
+SaveWpBtn.MouseButton1Click:Connect(function()
+	local root = GetRootPart(LocalPlayer)
+	if not root then return end
+	local name = WpNameBox.Text ~= "" and WpNameBox.Text or ("Lodestone #" .. tostring(#AdminState.Waypoints + 1))
+	table.insert(AdminState.Waypoints, {
+		Name = name,
+		CFrame = root.CFrame
+	})
+	WpNameBox.Text = ""
+	SoundFX.Success()
+	RebuildWaypoints()
+	Notify("LODESTONE BOUND", "Saved waypoint: " .. name, "mappin", Theme.Amethyst)
+end)
+
+-- ============================================================================
+-- TAB 5: COMMAND BOOK & CONSOLE LOGS (ENCHANTED BOOK)
+-- ============================================================================
+local CommandsPage = CreateCategoryPage("Commands", "Command Book", "bookopen", Theme.Redstone)
+
+AddSectionHeader(CommandsPage, "Command Syntax Reference & Output Log", "terminal", Theme.Emerald)
+
+local ConsoleOutputBox = UIFactory.Create("Frame", {
+	Name = "ConsoleLog",
+	BackgroundColor3 = Color3.fromRGB(24, 24, 24),
+	Size = UDim2.new(1, 0, 0, 150),
+	ZIndex = 13,
+	Parent = CommandsPage
+})
+UIFactory.ApplyMinecraftBevel(ConsoleOutputBox, true, 1)
+
+local ConsoleScroll = UIFactory.Create("ScrollingFrame", {
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Size = UDim2.new(1, -10, 1, -10),
+	Position = UDim2.new(0, 5, 0, 5),
+	CanvasSize = UDim2.new(0, 0, 0, 0),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	ScrollBarThickness = 4,
+	ZIndex = 14,
+	Parent = ConsoleOutputBox
+})
+
+UIFactory.Create("UIListLayout", {
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Padding = UDim.new(0, 3),
+	Parent = ConsoleScroll
+})
+
+local function LogConsole(msg, color)
+	local lbl = UIFactory.Create("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Theme.FontMono,
+		Text = os.date("[%H:%M:%S] ") .. msg,
+		TextColor3 = color or Theme.TextLight,
+		TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextWrapped = true,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.new(1, -6, 0, 16),
+		ZIndex = 15,
+		Parent = ConsoleScroll
+	})
+	task.defer(function()
+		ConsoleScroll.CanvasPosition = Vector2.new(0, ConsoleScroll.AbsoluteCanvasSize.Y)
+	end)
+end
+
+LogConsole("MineBlox Operator Console v4.2 initialized.", Theme.Emerald)
+LogConsole("Type ;cmds in the bottom bar to list all chat commands.", Theme.Diamond)
+
+-- Command Dictionary & Execution Engine
+local CommandRegistry = {}
+
+local function RegisterCommand(aliases, usage, desc, fn)
+	for _, alias in ipairs(aliases) do
+		CommandRegistry[string.lower(alias)] = {
+			Primary = aliases[1],
+			Usage = usage,
+			Description = desc,
+			Execute = fn
+		}
+	end
+end
+
+local function FindPlayerByPartialName(query)
+	if not query or query == "" or string.lower(query) == "me" or string.lower(query) == "self" then
+		return LocalPlayer
+	end
+	query = string.lower(query)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if string.sub(string.lower(plr.Name), 1, #query) == query or string.sub(string.lower(plr.DisplayName), 1, #query) == query then
+			return plr
+		end
+	end
+	return nil
+end
+
+-- Register All Built-in Admin Commands
+RegisterCommand({"fly", "flight"}, ";fly", "Toggle Creative Mode Flight", function()
+	local newState = not AdminState.FlyEnabled
+	if ToggleSetters["fly"] then ToggleSetters["fly"](newState) end
+end)
+
+RegisterCommand({"flyspeed", "fs"}, ";flyspeed [number]", "Set Creative Flight speed", function(args)
+	local num = tonumber(args[1]) or 65
+	if SliderSetters["flyspeed"] then SliderSetters["flyspeed"](num, true) end
+	LogConsole("Flight speed set to " .. tostring(num), Theme.Diamond)
+end)
+
+RegisterCommand({"noclip", "nc", "phase"}, ";noclip", "Toggle Spectator Noclip", function()
+	local newState = not AdminState.NoclipEnabled
+	if ToggleSetters["noclip"] then ToggleSetters["noclip"](newState) end
+end)
+
+RegisterCommand({"speed", "ws", "walkspeed"}, ";speed [number]", "Set character WalkSpeed", function(args)
+	local num = tonumber(args[1]) or 16
+	if SliderSetters["walkspeed"] then SliderSetters["walkspeed"](num, true) end
+	LogConsole("WalkSpeed set to " .. tostring(num), Theme.Emerald)
+end)
+
+RegisterCommand({"jump", "jp", "jumppower"}, ";jump [number]", "Set character JumpPower", function(args)
+	local num = tonumber(args[1]) or 50
+	if SliderSetters["jumppower"] then SliderSetters["jumppower"](num, true) end
+	LogConsole("JumpPower set to " .. tostring(num), Theme.Emerald)
+end)
+
+RegisterCommand({"gravity", "grav"}, ";gravity [number]", "Set Workspace gravity", function(args)
+	local num = tonumber(args[1]) or 196
+	if SliderSetters["gravity"] then SliderSetters["gravity"](num, true) end
+	LogConsole("Gravity set to " .. tostring(num), Theme.Diamond)
+end)
+
+RegisterCommand({"god", "godmode", "totem"}, ";god", "Toggle client-side Godmode", function()
+	local newState = not AdminState.GodModeEnabled
+	if ToggleSetters["godmode"] then ToggleSetters["godmode"](newState) end
+end)
+
+RegisterCommand({"infjump", "ij"}, ";infjump", "Toggle Infinite Multi-Jump", function()
+	local newState = not AdminState.InfiniteJumpEnabled
+	if ToggleSetters["infjump"] then ToggleSetters["infjump"](newState) end
+end)
+
+RegisterCommand({"esp", "wallhack", "spectral"}, ";esp", "Toggle Spectral Player ESP", function()
+	local newState = not AdminState.ESPEnabled
+	if ToggleSetters["esp"] then ToggleSetters["esp"](newState) end
+end)
+
+RegisterCommand({"fullbright", "fb", "nightvision"}, ";fullbright", "Toggle Fullbright illumination", function()
+	local newState = not AdminState.FullbrightEnabled
+	if ToggleSetters["fullbright"] then ToggleSetters["fullbright"](newState) end
+end)
+
+RegisterCommand({"xray"}, ";xray", "Toggle X-Ray transparency", function()
+	local newState = not AdminState.XRayEnabled
+	if ToggleSetters["xray"] then ToggleSetters["xray"](newState) end
+end)
+
+RegisterCommand({"fov"}, ";fov [30-120]", "Set Camera Field of View", function(args)
+	local num = tonumber(args[1]) or 70
+	if SliderSetters["fov"] then SliderSetters["fov"](num, true) end
+end)
+
+RegisterCommand({"time", "clock"}, ";time [0-24]", "Set Lighting ClockTime", function(args)
+	local num = tonumber(args[1]) or 14
+	if SliderSetters["clocktime"] then SliderSetters["clocktime"](num, true) end
+end)
+
+RegisterCommand({"btools", "f3x", "tools"}, ";btools", "Equip Classic Roblox BTools + Diamond Pickaxe", function()
+	AdminMechanics.GiveBTools()
+end)
+
+RegisterCommand({"goto", "tp", "to"}, ";goto [player]", "Teleport to a player by name", function(args)
+	local target = FindPlayerByPartialName(args[1])
+	if target then
+		UpdateTargetUI(target)
+		AdminMechanics.TeleportToPlayer(target)
+		LogConsole("Teleported to " .. target.Name, Theme.Emerald)
+	else
+		LogConsole("Player not found: " .. tostring(args[1]), Theme.Redstone)
+		SoundFX.Error()
+	end
+end)
+
+RegisterCommand({"spectate", "view"}, ";spectate [player]", "Spectate a target player", function(args)
+	local target = FindPlayerByPartialName(args[1])
+	if target and GetHumanoid(target) then
+		UpdateTargetUI(target)
+		Camera.CameraSubject = GetHumanoid(target)
+		LogConsole("Spectating " .. target.Name, Theme.Diamond)
+	end
+end)
+
+RegisterCommand({"unspectate", "unview"}, ";unspectate", "Reset camera back to yourself", function()
+	if GetHumanoid(LocalPlayer) then
+		Camera.CameraSubject = GetHumanoid(LocalPlayer)
+		LogConsole("Camera restored to LocalPlayer.", Theme.Emerald)
+	end
+end)
+
+RegisterCommand({"reset", "re", "respawn"}, ";reset", "Respawn your character", function()
+	local hum = GetHumanoid(LocalPlayer)
+	if hum then hum.Health = 0 end
+end)
+
+RegisterCommand({"cmds", "help", "commands"}, ";cmds", "Print all available commands to log", function()
+	LogConsole("=== AVAILABLE OPERATOR COMMANDS ===", Theme.Gold)
+	local seen = {}
+	for _, cmd in pairs(CommandRegistry) do
+		if not seen[cmd.Primary] then
+			seen[cmd.Primary] = true
+			LogConsole(string.format("%s  ->  %s", cmd.Usage, cmd.Description), Theme.TextLight)
+		end
+	end
+end)
+
+-- Populate visual command cards inside Command Book tab
+local displayedCmds = {}
+for _, cmd in pairs(CommandRegistry) do
+	if not displayedCmds[cmd.Primary] then
+		displayedCmds[cmd.Primary] = true
+		AddActionCard(CommandsPage, "cmd_" .. cmd.Primary, cmd.Usage, cmd.Description, "terminal", "RUN CMD", Theme.DarkStone, function()
+			CommandInput.Text = cmd.Usage:match("^(%S+)")
+			CommandInput:CaptureFocus()
+		end)
+	end
+end
+
+-- Execute Command Parser
+local function ExecuteCommandString(raw)
+	if not raw or raw == "" then return end
+	table.insert(AdminState.CommandHistory, raw)
+	AdminState.HistoryIndex = #AdminState.CommandHistory + 1
+	
+	local cleaned = raw:gsub("^" .. AdminState.CommandPrefix, "")
+	local parts = {}
+	for word in cleaned:gmatch("%S+") do
+		table.insert(parts, word)
+	end
+	if #parts == 0 then return end
+	
+	local cmdName = string.lower(parts[1])
+	table.remove(parts, 1)
+	
+	local entry = CommandRegistry[cmdName]
+	if entry then
+		LogConsole("> " .. raw, Theme.Emerald)
+		entry.Execute(parts)
+	else
+		LogConsole("Unknown command: '" .. cmdName .. "'. Type ;cmds for help.", Theme.Redstone)
+		SoundFX.Error()
+	end
+end
+
+ExecuteCmdBtn.MouseButton1Click:Connect(function()
+	local txt = CommandInput.Text
+	CommandInput.Text = ""
+	ExecuteCommandString(txt)
+end)
+
+CommandInput.FocusLost:Connect(function(enterPressed)
+	if enterPressed then
+		local txt = CommandInput.Text
+		CommandInput.Text = ""
+		ExecuteCommandString(txt)
+	end
+end)
+
+--// LIVE SEARCH FILTERING ACROSS ALL TABS
+SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+	local q = string.lower(SearchBox.Text)
+	for _, item in ipairs(AllSearchableWidgets) do
+		if item.Frame and item.Frame.Parent then
+			item.Frame.Visible = (q == "" or string.find(item.Keywords, q, 1, true) ~= nil)
+		end
+	end
+end)
+
+ClearSearchBtn.MouseButton1Click:Connect(function()
+	SoundFX.Click()
+	SearchBox.Text = ""
+end)
+
+--// OPEN / CLOSE / MINIMIZE ANIMATIONS & KEYBIND
+local isMinimized = false
+local function SetMenuOpen(open)
+	AdminState.IsOpen = open
+	MainFrame.Visible = open
+	SoundFX.Toggle(open)
+end
+
+ToggleHudBtn.MouseButton1Click:Connect(function()
+	SetMenuOpen(not AdminState.IsOpen)
+end)
+
+CloseBtn.MouseButton1Click:Connect(function()
+	SetMenuOpen(false)
+end)
+
+MinimizeBtn.MouseButton1Click:Connect(function()
+	SoundFX.Click()
+	isMinimized = not isMinimized
+	Sidebar.Visible = not isMinimized
+	ContentArea.Visible = not isMinimized
+	CommandBarFrame.Visible = not isMinimized
+	TweenService:Create(MainFrame, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
+		Size = isMinimized and UDim2.new(0, 740, 0, 54) or UDim2.new(0, 740, 0, 490)
+	}):Play()
+end)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+	if input.KeyCode == Enum.KeyCode.RightShift then
+		SetMenuOpen(not AdminState.IsOpen)
+	elseif input.KeyCode == Enum.KeyCode.Semicolon then
+		if not AdminState.IsOpen then SetMenuOpen(true) end
+		task.defer(function()
+			CommandInput:CaptureFocus()
+			CommandInput.Text = ";"
+		end)
+	end
+end)
+
+--// CONTINUOUS HEARTBEAT / RENDER LOOP (TELEMETRY, SPINBOT, ESP DISTANCE, RESPAWN PERSISTENCE)
+local frameCount = 0
+local lastFpsTick = tick()
+
+RunService.RenderStepped:Connect(function(dt)
+	frameCount += 1
+	local now = tick()
+	if now - lastFpsTick >= 0.5 then
+		local fps = math.floor(frameCount / (now - lastFpsTick))
+		frameCount = 0
+		lastFpsTick = now
+		TelemetryLabel.Text = string.format("FPS: %d | %s", fps, string.upper(AdminState.SelectedTarget.Name))
+	end
+	
+	-- Spinbot update
+	if AdminState.SpinEnabled then
+		local root = GetRootPart(LocalPlayer)
+		if root then
+			root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(AdminState.SpinSpeed), 0)
+		end
+	end
+	
+	-- Update ESP distances & health
+	if AdminState.ESPEnabled then
+		local myRoot = GetRootPart(LocalPlayer)
+		for plr, data in pairs(AdminState.ESPObjects) do
+			local targetRoot = GetRootPart(plr)
+			local targetHum = GetHumanoid(plr)
+			if myRoot and targetRoot and targetHum and data.DistLabel then
+				local dist = math.floor((myRoot.Position - targetRoot.Position).Magnitude)
+				data.DistLabel.Text = string.format("HP: %d | %dm", math.floor(targetHum.Health), dist)
+			end
+		end
+	end
+end)
+
+-- Re-apply WalkSpeed & JumpPower upon character respawn
+LocalPlayer.CharacterAdded:Connect(function(char)
+	local hum = char:WaitForChild("Humanoid", 5)
+	if hum then
+		if AdminState.WalkSpeed ~= 16 then
+			hum.WalkSpeed = AdminState.WalkSpeed
+		end
+		if AdminState.JumpPower ~= 50 then
+			hum.UseJumpPower = true
+			hum.JumpPower = AdminState.JumpPower
+		end
+	end
+	if AdminState.FlyEnabled then
+		task.wait(0.2)
+		AdminMechanics.SetFly(true)
+	end
+end)
+
+--// ACTIVATE DEFAULT TAB & WELCOME NOTIFICATION
+TabButtons["Player"].Indicator.Visible = true
+TabButtons["Player"].Button.BackgroundColor3 = Theme.DarkStone
+TabButtons["Player"].Label.TextColor3 = Theme.TextLight
+TabButtons["Player"].Icon.ImageColor3 = Theme.Emerald
+TabPages["Player"].Visible = true
+
+Notify("MINEBLOX SUITE READY", "Press RightShift to toggle | ; for commands", "crown", Theme.Gold)
