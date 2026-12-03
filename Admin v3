@@ -1,0 +1,2455 @@
+--[[
+===============================================================================
+  CRAFTBLOX ADMIN SYSTEM v6.0 - FULL COMPLETE LOCAL SCRIPT
+  Placement: StarterPlayer -> StarterPlayerScripts -> LocalScript
+  Platform Support: PC (F2 + WASD + Space/Shift), iPad & Mobile (Touch + Fly Pad)
+  Aesthetic: Minecraft (Obsidian, Cobblestone, Grass Block, Inventory Slots, XP Bar)
+            blended with Roblox (UICorner, TweenService, Avatar Headshots, Scale)
+===============================================================================
+]]
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local Debris = game:GetService("Debris")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local Camera = workspace.CurrentCamera
+
+if PlayerGui:FindFirstChild("CraftBloxAdminGUI") then
+	PlayerGui.CraftBloxAdminGUI:Destroy()
+end
+
+local function DetectDeviceProfile()
+	local isTouch = UserInputService.TouchEnabled
+	local vp = Camera.ViewportSize
+	local minDim = math.min(vp.X, vp.Y)
+	if not isTouch then
+		return "PC"
+	elseif minDim >= 650 then
+		return "iPad"
+	else
+		return "Mobile"
+	end
+end
+
+local DeviceType = DetectDeviceProfile()
+
+local Theme = {
+	Obsidian = Color3.fromRGB(24, 20, 37),
+	Cobblestone = Color3.fromRGB(58, 58, 62),
+	StoneDark = Color3.fromRGB(40, 40, 44),
+	StoneLight = Color3.fromRGB(85, 85, 92),
+	SlotBg = Color3.fromRGB(32, 32, 36),
+	GrassGreen = Color3.fromRGB(89, 179, 54),
+	GrassDark = Color3.fromRGB(56, 122, 32),
+	DiamondCyan = Color3.fromRGB(74, 237, 217),
+	GoldYellow = Color3.fromRGB(252, 219, 5),
+	RedstoneRed = Color3.fromRGB(224, 49, 49),
+	NetherPurple = Color3.fromRGB(168, 64, 255),
+	XPBarGreen = Color3.fromRGB(128, 255, 32),
+	SkyBlue = Color3.fromRGB(92, 186, 255),
+	RobloxDark = Color3.fromRGB(18, 19, 22),
+	TextWhite = Color3.fromRGB(245, 245, 245),
+	TextMuted = Color3.fromRGB(175, 180, 190),
+	FontMC = Enum.Font.Code,
+	FontRoblox = Enum.Font.GothamBold,
+}
+
+local Icons = {
+	Sword = "⚔️",
+	Pickaxe = "⛏️",
+	Shield = "🛡️",
+	Potion = "🧪",
+	TNT = "🧨",
+	Diamond = "💎",
+	Crown = "👑",
+	Lightning = "⚡",
+	Fire = "🔥",
+	Ice = "❄️",
+	Eye = "👁️",
+	Feather = "🪶",
+	Compass = "🧭",
+	Clock = "⏰",
+	Skull = "💀",
+	Star = "⭐",
+	Cube = "🧊",
+	Search = "🔍",
+	Robux = "💠",
+	Cloud = "☁️",
+	Chat = "💬",
+	Bomb = "💣",
+	Magnet = "🧲",
+	Up = "▲",
+	Down = "▼",
+}
+
+local function PlaySound(soundType)
+	local s = Instance.new("Sound")
+	s.Parent = PlayerGui
+	if soundType == "click" then
+		s.SoundId = "rbxassetid://12221967"
+		s.Volume = 0.5
+	elseif soundType == "xp" then
+		s.SoundId = "rbxassetid://4612375233"
+		s.Volume = 0.45
+	end
+	s:Play()
+	Debris:AddItem(s, 2)
+end
+
+local function AddBlockBevel(frame, borderColor, thickness)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = borderColor or Theme.StoneLight
+	stroke.Thickness = thickness or 2
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = frame
+	return stroke
+end
+
+local function AddRobloxCorner(frame, radius)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius or 4)
+	corner.Parent = frame
+	return corner
+end
+
+local function MakeDraggable(topBar, mainFrame)
+	local dragging, dragInput, dragStart, startPos
+	topBar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = mainFrame.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+	topBar.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if input == dragInput and dragging then
+			local delta = input.Position - dragStart
+			mainFrame.Position = UDim2.new(
+				startPos.X.Scale, startPos.X.Offset + delta.X,
+				startPos.Y.Scale, startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+
+local AdminState = {
+	Flying = false,
+	FlySpeed = 65,
+	TouchAscend = false,
+	TouchDescend = false,
+	Noclip = false,
+	InfiniteJump = false,
+	ESP = false,
+	Fullbright = false,
+	Spin = false,
+	SpinSpeed = 22,
+	SelectedTarget = LocalPlayer,
+	ExecutedCount = 0,
+}
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "CraftBloxAdminGUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = PlayerGui
+
+local UIScale = Instance.new("UIScale")
+UIScale.Parent = ScreenGui
+
+local function UpdateResponsiveScale()
+	DeviceType = DetectDeviceProfile()
+	local vp = Camera.ViewportSize
+	if DeviceType == "Mobile" then
+		local scaleX = (vp.X * 0.94) / 780
+		local scaleY = (vp.Y * 0.84) / 510
+		UIScale.Scale = math.clamp(math.min(scaleX, scaleY), 0.42, 1)
+	elseif DeviceType == "iPad" then
+		local scaleX = (vp.X * 0.88) / 780
+		local scaleY = (vp.Y * 0.85) / 510
+		UIScale.Scale = math.clamp(math.min(scaleX, scaleY), 0.65, 1.05)
+	else
+		local scaleX = (vp.X * 0.85) / 780
+		local scaleY = (vp.Y * 0.85) / 510
+		UIScale.Scale = math.clamp(math.min(scaleX, scaleY), 0.75, 1.15)
+	end
+end
+
+UpdateResponsiveScale()
+Camera:GetPropertyChangedSignal("ViewportSize"):Connect(UpdateResponsiveScale)
+
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Name = "ToggleAdminBtn"
+ToggleBtn.Size = UDim2.new(0, 178, 0, 42)
+ToggleBtn.Position = UDim2.new(0, 16, 0, 14)
+ToggleBtn.BackgroundColor3 = Theme.Obsidian
+ToggleBtn.Text = ""
+ToggleBtn.AutoButtonColor = false
+ToggleBtn.Parent = ScreenGui
+AddRobloxCorner(ToggleBtn, 6)
+AddBlockBevel(ToggleBtn, Theme.GrassGreen, 2.5)
+
+local ToggleIcon = Instance.new("TextLabel")
+ToggleIcon.Size = UDim2.new(0, 34, 1, 0)
+ToggleIcon.Position = UDim2.new(0, 6, 0, 0)
+ToggleIcon.BackgroundTransparency = 1
+ToggleIcon.Text = Icons.Cube
+ToggleIcon.TextSize = 20
+ToggleIcon.Font = Theme.FontMC
+ToggleIcon.Parent = ToggleBtn
+
+local ToggleLabel = Instance.new("TextLabel")
+ToggleLabel.Size = UDim2.new(1, -44, 1, 0)
+ToggleLabel.Position = UDim2.new(0, 40, 0, 0)
+ToggleLabel.BackgroundTransparency = 1
+ToggleLabel.Text = (DeviceType == "PC") and "CRAFTBLOX [F2]" or ("CRAFTBLOX [" .. string.upper(DeviceType) .. "]")
+ToggleLabel.TextColor3 = Theme.TextWhite
+ToggleLabel.TextSize = 13
+ToggleLabel.Font = Theme.FontMC
+ToggleLabel.TextXAlignment = Enum.TextXAlignment.Left
+ToggleLabel.Parent = ToggleBtn
+
+local TouchFlyPad = Instance.new("Frame")
+TouchFlyPad.Name = "TouchFlyPad"
+TouchFlyPad.Size = UDim2.new(0, 64, 0, 134)
+TouchFlyPad.Position = UDim2.new(1, -82, 0.5, -67)
+TouchFlyPad.BackgroundColor3 = Theme.Obsidian
+TouchFlyPad.BackgroundTransparency = 0.25
+TouchFlyPad.Visible = false
+TouchFlyPad.Parent = ScreenGui
+AddRobloxCorner(TouchFlyPad, 8)
+AddBlockBevel(TouchFlyPad, Theme.DiamondCyan, 2)
+
+local FlyUpBtn = Instance.new("TextButton")
+FlyUpBtn.Size = UDim2.new(1, -10, 0, 56)
+FlyUpBtn.Position = UDim2.new(0, 5, 0, 6)
+FlyUpBtn.BackgroundColor3 = Theme.GrassDark
+FlyUpBtn.Text = Icons.Up
+FlyUpBtn.TextColor3 = Theme.TextWhite
+FlyUpBtn.TextSize = 20
+FlyUpBtn.Font = Theme.FontMC
+FlyUpBtn.Parent = TouchFlyPad
+AddRobloxCorner(FlyUpBtn, 6)
+
+local FlyDownBtn = Instance.new("TextButton")
+FlyDownBtn.Size = UDim2.new(1, -10, 0, 56)
+FlyDownBtn.Position = UDim2.new(0, 5, 1, -62)
+FlyDownBtn.BackgroundColor3 = Theme.RedstoneRed
+FlyDownBtn.Text = Icons.Down
+FlyDownBtn.TextColor3 = Theme.TextWhite
+FlyDownBtn.TextSize = 20
+FlyDownBtn.Font = Theme.FontMC
+FlyDownBtn.Parent = TouchFlyPad
+AddRobloxCorner(FlyDownBtn, 6)
+
+FlyUpBtn.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+		AdminState.TouchAscend = true
+	end
+end)
+FlyUpBtn.InputEnded:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+		AdminState.TouchAscend = false
+	end
+end)
+FlyDownBtn.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+		AdminState.TouchDescend = true
+	end
+end)
+FlyDownBtn.InputEnded:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+		AdminState.TouchDescend = false
+	end
+end)
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainWindow"
+MainFrame.Size = UDim2.new(0, 780, 0, 510)
+MainFrame.Position = UDim2.new(0.5, -390, 0.5, -255)
+MainFrame.BackgroundColor3 = Theme.Cobblestone
+MainFrame.BorderSizePixel = 0
+MainFrame.Parent = ScreenGui
+AddRobloxCorner(MainFrame, 6)
+AddBlockBevel(MainFrame, Theme.Obsidian, 4)
+
+local GrassStrip = Instance.new("Frame")
+GrassStrip.Name = "GrassHeader"
+GrassStrip.Size = UDim2.new(1, 0, 0, 44)
+GrassStrip.BackgroundColor3 = Theme.GrassDark
+GrassStrip.BorderSizePixel = 0
+GrassStrip.Parent = MainFrame
+AddRobloxCorner(GrassStrip, 6)
+
+local GrassTopLayer = Instance.new("Frame")
+GrassTopLayer.Size = UDim2.new(1, 0, 0, 10)
+GrassTopLayer.BackgroundColor3 = Theme.GrassGreen
+GrassTopLayer.BorderSizePixel = 0
+GrassTopLayer.Parent = GrassStrip
+
+MakeDraggable(GrassStrip, MainFrame)
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Size = UDim2.new(0.75, 0, 1, 0)
+TitleLabel.Position = UDim2.new(0, 14, 0, 2)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = Icons.Crown .. " CRAFTBLOX ADMIN // FULL SUITE"
+TitleLabel.TextColor3 = Theme.TextWhite
+TitleLabel.TextStrokeTransparency = 0.4
+TitleLabel.TextSize = 15
+TitleLabel.Font = Theme.FontMC
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.Parent = GrassStrip
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 32, 0, 32)
+CloseBtn.Position = UDim2.new(1, -40, 0, 6)
+CloseBtn.BackgroundColor3 = Theme.RedstoneRed
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Theme.TextWhite
+CloseBtn.Font = Theme.FontMC
+CloseBtn.TextSize = 16
+CloseBtn.Parent = GrassStrip
+AddRobloxCorner(CloseBtn, 4)
+AddBlockBevel(CloseBtn, Theme.Obsidian, 2)
+
+local XPBarBg = Instance.new("Frame")
+XPBarBg.Size = UDim2.new(1, -24, 0, 14)
+XPBarBg.Position = UDim2.new(0, 12, 0, 50)
+XPBarBg.BackgroundColor3 = Theme.RobloxDark
+XPBarBg.Parent = MainFrame
+AddBlockBevel(XPBarBg, Theme.Obsidian, 2)
+
+local XPBarFill = Instance.new("Frame")
+XPBarFill.Size = UDim2.new(0.05, 0, 1, 0)
+XPBarFill.BackgroundColor3 = Theme.XPBarGreen
+XPBarFill.BorderSizePixel = 0
+XPBarFill.Parent = XPBarBg
+
+local XPLevelText = Instance.new("TextLabel")
+XPLevelText.Size = UDim2.new(1, 0, 1, 0)
+XPLevelText.BackgroundTransparency = 1
+XPLevelText.Text = "ADMIN LVL 1 (0 CMD XP) • " .. DeviceType .. " MODE"
+XPLevelText.TextColor3 = Theme.TextWhite
+XPLevelText.TextStrokeTransparency = 0
+XPLevelText.Font = Theme.FontMC
+XPLevelText.TextSize = 11
+XPLevelText.Parent = XPBarBg
+
+local Sidebar = Instance.new("Frame")
+Sidebar.Size = UDim2.new(0, 205, 1, -78)
+Sidebar.Position = UDim2.new(0, 12, 0, 70)
+Sidebar.BackgroundColor3 = Theme.StoneDark
+Sidebar.Parent = MainFrame
+AddRobloxCorner(Sidebar, 4)
+AddBlockBevel(Sidebar, Theme.Obsidian, 2)
+
+local TargetCard = Instance.new("Frame")
+TargetCard.Size = UDim2.new(1, -12, 0, 78)
+TargetCard.Position = UDim2.new(0, 6, 0, 6)
+TargetCard.BackgroundColor3 = Theme.SlotBg
+TargetCard.Parent = Sidebar
+AddBlockBevel(TargetCard, Theme.DiamondCyan, 2)
+
+local AvatarImg = Instance.new("ImageLabel")
+AvatarImg.Size = UDim2.new(0, 54, 0, 54)
+AvatarImg.Position = UDim2.new(0, 8, 0, 12)
+AvatarImg.BackgroundColor3 = Theme.Obsidian
+AvatarImg.Image = "rbxthumb://type=AvatarHeadShot&id=" .. LocalPlayer.UserId .. "&w=150&h=150"
+AvatarImg.Parent = TargetCard
+AddRobloxCorner(AvatarImg, 4)
+AddBlockBevel(AvatarImg, Theme.StoneLight, 1.5)
+
+local TargetTitle = Instance.new("TextLabel")
+TargetTitle.Size = UDim2.new(1, -72, 0, 18)
+TargetTitle.Position = UDim2.new(0, 68, 0, 8)
+TargetTitle.BackgroundTransparency = 1
+TargetTitle.Text = "TARGET PLAYER:"
+TargetTitle.TextColor3 = Theme.DiamondCyan
+TargetTitle.Font = Theme.FontMC
+TargetTitle.TextSize = 11
+TargetTitle.TextXAlignment = Enum.TextXAlignment.Left
+TargetTitle.Parent = TargetCard
+
+local TargetNameLabel = Instance.new("TextLabel")
+TargetNameLabel.Size = UDim2.new(1, -72, 0, 20)
+TargetNameLabel.Position = UDim2.new(0, 68, 0, 24)
+TargetNameLabel.BackgroundTransparency = 1
+TargetNameLabel.Text = LocalPlayer.Name
+TargetNameLabel.TextColor3 = Theme.TextWhite
+TargetNameLabel.Font = Theme.FontRoblox
+TargetNameLabel.TextSize = 13
+TargetNameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+TargetNameLabel.TextXAlignment = Enum.TextXAlignment.Left
+TargetNameLabel.Parent = TargetCard
+
+local CycleTargetBtn = Instance.new("TextButton")
+CycleTargetBtn.Size = UDim2.new(1, -72, 0, 24)
+CycleTargetBtn.Position = UDim2.new(0, 68, 0, 46)
+CycleTargetBtn.BackgroundColor3 = Theme.Cobblestone
+CycleTargetBtn.Text = "Switch Target ↻"
+CycleTargetBtn.TextColor3 = Theme.GoldYellow
+CycleTargetBtn.Font = Theme.FontMC
+CycleTargetBtn.TextSize = 11
+CycleTargetBtn.Parent = TargetCard
+AddBlockBevel(CycleTargetBtn, Theme.StoneLight, 1)
+
+CycleTargetBtn.MouseButton1Click:Connect(function()
+	PlaySound("click")
+	local all = Players:GetPlayers()
+	local idx = table.find(all, AdminState.SelectedTarget) or 1
+	local nextIdx = (idx % #all) + 1
+	AdminState.SelectedTarget = all[nextIdx]
+	TargetNameLabel.Text = AdminState.SelectedTarget.Name
+	AvatarImg.Image = "rbxthumb://type=AvatarHeadShot&id=" .. AdminState.SelectedTarget.UserId .. "&w=150&h=150"
+end)
+
+local CatScroll = Instance.new("ScrollingFrame")
+CatScroll.Size = UDim2.new(1, -12, 1, -96)
+CatScroll.Position = UDim2.new(0, 6, 0, 90)
+CatScroll.BackgroundTransparency = 1
+CatScroll.ScrollBarThickness = 5
+CatScroll.ScrollBarImageColor3 = Theme.GrassGreen
+CatScroll.Parent = Sidebar
+
+local CatLayout = Instance.new("UIListLayout")
+CatLayout.Padding = UDim.new(0, 4)
+CatLayout.Parent = CatScroll
+
+local ContentPanel = Instance.new("Frame")
+ContentPanel.Size = UDim2.new(1, -235, 1, -78)
+ContentPanel.Position = UDim2.new(0, 223, 0, 70)
+ContentPanel.BackgroundColor3 = Theme.StoneDark
+ContentPanel.Parent = MainFrame
+AddRobloxCorner(ContentPanel, 4)
+AddBlockBevel(ContentPanel, Theme.Obsidian, 2)
+
+local SearchFrame = Instance.new("Frame")
+SearchFrame.Size = UDim2.new(1, -16, 0, 38)
+SearchFrame.Position = UDim2.new(0, 8, 0, 8)
+SearchFrame.BackgroundColor3 = Theme.RobloxDark
+SearchFrame.Parent = ContentPanel
+AddBlockBevel(SearchFrame, Theme.StoneLight, 2)
+
+local SearchIcon = Instance.new("TextLabel")
+SearchIcon.Size = UDim2.new(0, 32, 1, 0)
+SearchIcon.BackgroundTransparency = 1
+SearchIcon.Text = Icons.Search
+SearchIcon.TextSize = 16
+SearchIcon.Parent = SearchFrame
+
+local SearchBox = Instance.new("TextBox")
+SearchBox.Size = UDim2.new(1, -146, 1, 0)
+SearchBox.Position = UDim2.new(0, 32, 0, 0)
+SearchBox.BackgroundTransparency = 1
+SearchBox.PlaceholderText = "Search commands (fly, tnt, sky, tool, chat)..."
+SearchBox.PlaceholderColor3 = Theme.TextMuted
+SearchBox.Text = ""
+SearchBox.TextColor3 = Theme.TextWhite
+SearchBox.Font = Theme.FontMC
+SearchBox.TextSize = 13
+SearchBox.TextXAlignment = Enum.TextXAlignment.Left
+SearchBox.ClearTextOnFocus = false
+SearchBox.Parent = SearchFrame
+
+local CountBadge = Instance.new("TextLabel")
+CountBadge.Size = UDim2.new(0, 106, 0, 26)
+CountBadge.Position = UDim2.new(1, -112, 0, 6)
+CountBadge.BackgroundColor3 = Theme.SlotBg
+CountBadge.Text = "LOADING"
+CountBadge.TextColor3 = Theme.DiamondCyan
+CountBadge.Font = Theme.FontMC
+CountBadge.TextSize = 11
+CountBadge.Parent = SearchFrame
+AddBlockBevel(CountBadge, Theme.DiamondCyan, 1)
+
+local CmdScroll = Instance.new("ScrollingFrame")
+CmdScroll.Size = UDim2.new(1, -16, 1, -88)
+CmdScroll.Position = UDim2.new(0, 8, 0, 52)
+CmdScroll.BackgroundColor3 = Theme.SlotBg
+CmdScroll.ScrollBarThickness = 8
+CmdScroll.ScrollBarImageColor3 = Theme.DiamondCyan
+CmdScroll.BorderSizePixel = 0
+CmdScroll.Parent = ContentPanel
+AddBlockBevel(CmdScroll, Theme.Obsidian, 2)
+
+local CmdLayout = Instance.new("UIListLayout")
+CmdLayout.Padding = UDim.new(0, 5)
+CmdLayout.Parent = CmdScroll
+
+local ConsoleBar = Instance.new("TextLabel")
+ConsoleBar.Size = UDim2.new(1, -16, 0, 26)
+ConsoleBar.Position = UDim2.new(0, 8, 1, -32)
+ConsoleBar.BackgroundColor3 = Theme.RobloxDark
+ConsoleBar.Text = " [CraftBlox v6] Ready on " .. DeviceType .. ". Tap or click RUN ▶!"
+ConsoleBar.TextColor3 = Theme.XPBarGreen
+ConsoleBar.Font = Theme.FontMC
+ConsoleBar.TextSize = 12
+ConsoleBar.TextXAlignment = Enum.TextXAlignment.Left
+ConsoleBar.Parent = ContentPanel
+AddBlockBevel(ConsoleBar, Theme.StoneLight, 1)
+
+local function LogConsole(msg, color)
+	ConsoleBar.Text = " > " .. msg
+	ConsoleBar.TextColor3 = color or Theme.XPBarGreen
+	AdminState.ExecutedCount += 1
+	local lvl = math.floor(AdminState.ExecutedCount / 5) + 1
+	local pct = (AdminState.ExecutedCount % 5) / 5
+	XPLevelText.Text = string.format("ADMIN LVL %d (%d CMD XP) • %s MODE", lvl, AdminState.ExecutedCount * 25, DeviceType)
+	TweenService:Create(XPBarFill, TweenInfo.new(0.25), {Size = UDim2.new(math.max(0.05, pct), 0, 1, 0)}):Play()
+end
+
+local Commands = {}
+
+local function AddCommand(name, category, icon, desc, colorAccent, callback)
+	table.insert(Commands, {
+		Name = name,
+		Category = category,
+		Icon = icon,
+		Desc = desc,
+		Color = colorAccent or Theme.DiamondCyan,
+		Run = callback
+	})
+end
+
+local function GetTargetChar()
+	local target = AdminState.SelectedTarget or LocalPlayer
+	return target.Character
+end
+
+AddCommand(";fly", "Movement", Icons.Feather, "Toggle Flight (WASD + Space/Shift on PC; ▲/▼ pad on Touch)", Theme.DiamondCyan, function()
+	AdminState.Flying = not AdminState.Flying
+	TouchFlyPad.Visible = AdminState.Flying and (DeviceType ~= "PC")
+	LogConsole("Flight: " .. tostring(AdminState.Flying), Theme.DiamondCyan)
+end)
+
+AddCommand(";noclip", "Movement", Icons.Eye, "Walk through walls & blocks", Theme.NetherPurple, function()
+	AdminState.Noclip = not AdminState.Noclip
+	LogConsole("Noclip: " .. tostring(AdminState.Noclip), Theme.NetherPurple)
+end)
+
+AddCommand(";infjump", "Movement", Icons.Lightning, "Infinite mid-air jumps", Theme.GoldYellow, function()
+	AdminState.InfiniteJump = not AdminState.InfiniteJump
+	LogConsole("Infinite Jump: " .. tostring(AdminState.InfiniteJump), Theme.GoldYellow)
+end)
+
+AddCommand(";tp_target", "Movement", Icons.Compass, "Teleport to selected target player", Theme.GrassGreen, function()
+	local myChar = LocalPlayer.Character
+	local tChar = GetTargetChar()
+	if myChar and tChar and myChar:FindFirstChild("HumanoidRootPart") and tChar:FindFirstChild("HumanoidRootPart") then
+		myChar.HumanoidRootPart.CFrame = tChar.HumanoidRootPart.CFrame * CFrame.new(0, 3, 3)
+		LogConsole("Teleported to " .. AdminState.SelectedTarget.Name, Theme.GrassGreen)
+	end
+end)
+
+AddCommand(";speed 16", "Movement", Icons.Lightning, "Set WalkSpeed to 16", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 16
+		LogConsole("WalkSpeed: 16", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 18", "Movement", Icons.Lightning, "Set WalkSpeed to 18", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 18
+		LogConsole("WalkSpeed: 18", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 20", "Movement", Icons.Lightning, "Set WalkSpeed to 20", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 20
+		LogConsole("WalkSpeed: 20", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 22", "Movement", Icons.Lightning, "Set WalkSpeed to 22", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 22
+		LogConsole("WalkSpeed: 22", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 24", "Movement", Icons.Lightning, "Set WalkSpeed to 24", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 24
+		LogConsole("WalkSpeed: 24", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 26", "Movement", Icons.Lightning, "Set WalkSpeed to 26", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 26
+		LogConsole("WalkSpeed: 26", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 28", "Movement", Icons.Lightning, "Set WalkSpeed to 28", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 28
+		LogConsole("WalkSpeed: 28", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 30", "Movement", Icons.Lightning, "Set WalkSpeed to 30", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 30
+		LogConsole("WalkSpeed: 30", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 32", "Movement", Icons.Lightning, "Set WalkSpeed to 32", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 32
+		LogConsole("WalkSpeed: 32", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 34", "Movement", Icons.Lightning, "Set WalkSpeed to 34", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 34
+		LogConsole("WalkSpeed: 34", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 36", "Movement", Icons.Lightning, "Set WalkSpeed to 36", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 36
+		LogConsole("WalkSpeed: 36", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 38", "Movement", Icons.Lightning, "Set WalkSpeed to 38", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 38
+		LogConsole("WalkSpeed: 38", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 40", "Movement", Icons.Lightning, "Set WalkSpeed to 40", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 40
+		LogConsole("WalkSpeed: 40", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 42", "Movement", Icons.Lightning, "Set WalkSpeed to 42", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 42
+		LogConsole("WalkSpeed: 42", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 44", "Movement", Icons.Lightning, "Set WalkSpeed to 44", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 44
+		LogConsole("WalkSpeed: 44", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 46", "Movement", Icons.Lightning, "Set WalkSpeed to 46", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 46
+		LogConsole("WalkSpeed: 46", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 48", "Movement", Icons.Lightning, "Set WalkSpeed to 48", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 48
+		LogConsole("WalkSpeed: 48", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 50", "Movement", Icons.Lightning, "Set WalkSpeed to 50", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 50
+		LogConsole("WalkSpeed: 50", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 52", "Movement", Icons.Lightning, "Set WalkSpeed to 52", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 52
+		LogConsole("WalkSpeed: 52", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 54", "Movement", Icons.Lightning, "Set WalkSpeed to 54", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 54
+		LogConsole("WalkSpeed: 54", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 56", "Movement", Icons.Lightning, "Set WalkSpeed to 56", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 56
+		LogConsole("WalkSpeed: 56", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 58", "Movement", Icons.Lightning, "Set WalkSpeed to 58", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 58
+		LogConsole("WalkSpeed: 58", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 60", "Movement", Icons.Lightning, "Set WalkSpeed to 60", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 60
+		LogConsole("WalkSpeed: 60", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 62", "Movement", Icons.Lightning, "Set WalkSpeed to 62", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 62
+		LogConsole("WalkSpeed: 62", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 64", "Movement", Icons.Lightning, "Set WalkSpeed to 64", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 64
+		LogConsole("WalkSpeed: 64", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 66", "Movement", Icons.Lightning, "Set WalkSpeed to 66", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 66
+		LogConsole("WalkSpeed: 66", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 68", "Movement", Icons.Lightning, "Set WalkSpeed to 68", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 68
+		LogConsole("WalkSpeed: 68", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 70", "Movement", Icons.Lightning, "Set WalkSpeed to 70", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 70
+		LogConsole("WalkSpeed: 70", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 72", "Movement", Icons.Lightning, "Set WalkSpeed to 72", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 72
+		LogConsole("WalkSpeed: 72", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 74", "Movement", Icons.Lightning, "Set WalkSpeed to 74", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 74
+		LogConsole("WalkSpeed: 74", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 76", "Movement", Icons.Lightning, "Set WalkSpeed to 76", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 76
+		LogConsole("WalkSpeed: 76", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 78", "Movement", Icons.Lightning, "Set WalkSpeed to 78", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 78
+		LogConsole("WalkSpeed: 78", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 80", "Movement", Icons.Lightning, "Set WalkSpeed to 80", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 80
+		LogConsole("WalkSpeed: 80", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 82", "Movement", Icons.Lightning, "Set WalkSpeed to 82", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 82
+		LogConsole("WalkSpeed: 82", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 84", "Movement", Icons.Lightning, "Set WalkSpeed to 84", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 84
+		LogConsole("WalkSpeed: 84", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 86", "Movement", Icons.Lightning, "Set WalkSpeed to 86", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 86
+		LogConsole("WalkSpeed: 86", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 88", "Movement", Icons.Lightning, "Set WalkSpeed to 88", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 88
+		LogConsole("WalkSpeed: 88", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 90", "Movement", Icons.Lightning, "Set WalkSpeed to 90", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 90
+		LogConsole("WalkSpeed: 90", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 92", "Movement", Icons.Lightning, "Set WalkSpeed to 92", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 92
+		LogConsole("WalkSpeed: 92", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 94", "Movement", Icons.Lightning, "Set WalkSpeed to 94", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 94
+		LogConsole("WalkSpeed: 94", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 96", "Movement", Icons.Lightning, "Set WalkSpeed to 96", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 96
+		LogConsole("WalkSpeed: 96", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 98", "Movement", Icons.Lightning, "Set WalkSpeed to 98", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 98
+		LogConsole("WalkSpeed: 98", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 100", "Movement", Icons.Lightning, "Set WalkSpeed to 100", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 100
+		LogConsole("WalkSpeed: 100", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 102", "Movement", Icons.Lightning, "Set WalkSpeed to 102", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 102
+		LogConsole("WalkSpeed: 102", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 104", "Movement", Icons.Lightning, "Set WalkSpeed to 104", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 104
+		LogConsole("WalkSpeed: 104", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 106", "Movement", Icons.Lightning, "Set WalkSpeed to 106", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 106
+		LogConsole("WalkSpeed: 106", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 108", "Movement", Icons.Lightning, "Set WalkSpeed to 108", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 108
+		LogConsole("WalkSpeed: 108", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 110", "Movement", Icons.Lightning, "Set WalkSpeed to 110", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 110
+		LogConsole("WalkSpeed: 110", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 112", "Movement", Icons.Lightning, "Set WalkSpeed to 112", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 112
+		LogConsole("WalkSpeed: 112", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 114", "Movement", Icons.Lightning, "Set WalkSpeed to 114", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 114
+		LogConsole("WalkSpeed: 114", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 116", "Movement", Icons.Lightning, "Set WalkSpeed to 116", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 116
+		LogConsole("WalkSpeed: 116", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 118", "Movement", Icons.Lightning, "Set WalkSpeed to 118", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 118
+		LogConsole("WalkSpeed: 118", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 120", "Movement", Icons.Lightning, "Set WalkSpeed to 120", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 120
+		LogConsole("WalkSpeed: 120", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 122", "Movement", Icons.Lightning, "Set WalkSpeed to 122", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 122
+		LogConsole("WalkSpeed: 122", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 124", "Movement", Icons.Lightning, "Set WalkSpeed to 124", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 124
+		LogConsole("WalkSpeed: 124", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 126", "Movement", Icons.Lightning, "Set WalkSpeed to 126", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 126
+		LogConsole("WalkSpeed: 126", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 128", "Movement", Icons.Lightning, "Set WalkSpeed to 128", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 128
+		LogConsole("WalkSpeed: 128", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 130", "Movement", Icons.Lightning, "Set WalkSpeed to 130", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 130
+		LogConsole("WalkSpeed: 130", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 132", "Movement", Icons.Lightning, "Set WalkSpeed to 132", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 132
+		LogConsole("WalkSpeed: 132", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 134", "Movement", Icons.Lightning, "Set WalkSpeed to 134", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 134
+		LogConsole("WalkSpeed: 134", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 136", "Movement", Icons.Lightning, "Set WalkSpeed to 136", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 136
+		LogConsole("WalkSpeed: 136", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 138", "Movement", Icons.Lightning, "Set WalkSpeed to 138", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 138
+		LogConsole("WalkSpeed: 138", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 140", "Movement", Icons.Lightning, "Set WalkSpeed to 140", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 140
+		LogConsole("WalkSpeed: 140", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 142", "Movement", Icons.Lightning, "Set WalkSpeed to 142", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 142
+		LogConsole("WalkSpeed: 142", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 144", "Movement", Icons.Lightning, "Set WalkSpeed to 144", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 144
+		LogConsole("WalkSpeed: 144", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 146", "Movement", Icons.Lightning, "Set WalkSpeed to 146", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 146
+		LogConsole("WalkSpeed: 146", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 148", "Movement", Icons.Lightning, "Set WalkSpeed to 148", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 148
+		LogConsole("WalkSpeed: 148", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 150", "Movement", Icons.Lightning, "Set WalkSpeed to 150", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 150
+		LogConsole("WalkSpeed: 150", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 152", "Movement", Icons.Lightning, "Set WalkSpeed to 152", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 152
+		LogConsole("WalkSpeed: 152", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 154", "Movement", Icons.Lightning, "Set WalkSpeed to 154", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 154
+		LogConsole("WalkSpeed: 154", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 156", "Movement", Icons.Lightning, "Set WalkSpeed to 156", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 156
+		LogConsole("WalkSpeed: 156", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 158", "Movement", Icons.Lightning, "Set WalkSpeed to 158", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 158
+		LogConsole("WalkSpeed: 158", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 160", "Movement", Icons.Lightning, "Set WalkSpeed to 160", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 160
+		LogConsole("WalkSpeed: 160", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 162", "Movement", Icons.Lightning, "Set WalkSpeed to 162", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 162
+		LogConsole("WalkSpeed: 162", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 164", "Movement", Icons.Lightning, "Set WalkSpeed to 164", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 164
+		LogConsole("WalkSpeed: 164", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 166", "Movement", Icons.Lightning, "Set WalkSpeed to 166", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 166
+		LogConsole("WalkSpeed: 166", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 168", "Movement", Icons.Lightning, "Set WalkSpeed to 168", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 168
+		LogConsole("WalkSpeed: 168", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 170", "Movement", Icons.Lightning, "Set WalkSpeed to 170", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 170
+		LogConsole("WalkSpeed: 170", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 172", "Movement", Icons.Lightning, "Set WalkSpeed to 172", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 172
+		LogConsole("WalkSpeed: 172", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 174", "Movement", Icons.Lightning, "Set WalkSpeed to 174", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 174
+		LogConsole("WalkSpeed: 174", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 176", "Movement", Icons.Lightning, "Set WalkSpeed to 176", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 176
+		LogConsole("WalkSpeed: 176", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 178", "Movement", Icons.Lightning, "Set WalkSpeed to 178", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 178
+		LogConsole("WalkSpeed: 178", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 180", "Movement", Icons.Lightning, "Set WalkSpeed to 180", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 180
+		LogConsole("WalkSpeed: 180", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 182", "Movement", Icons.Lightning, "Set WalkSpeed to 182", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 182
+		LogConsole("WalkSpeed: 182", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 184", "Movement", Icons.Lightning, "Set WalkSpeed to 184", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 184
+		LogConsole("WalkSpeed: 184", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 186", "Movement", Icons.Lightning, "Set WalkSpeed to 186", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 186
+		LogConsole("WalkSpeed: 186", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 188", "Movement", Icons.Lightning, "Set WalkSpeed to 188", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 188
+		LogConsole("WalkSpeed: 188", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 190", "Movement", Icons.Lightning, "Set WalkSpeed to 190", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 190
+		LogConsole("WalkSpeed: 190", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 192", "Movement", Icons.Lightning, "Set WalkSpeed to 192", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 192
+		LogConsole("WalkSpeed: 192", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 194", "Movement", Icons.Lightning, "Set WalkSpeed to 194", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 194
+		LogConsole("WalkSpeed: 194", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 196", "Movement", Icons.Lightning, "Set WalkSpeed to 196", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 196
+		LogConsole("WalkSpeed: 196", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 198", "Movement", Icons.Lightning, "Set WalkSpeed to 198", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 198
+		LogConsole("WalkSpeed: 198", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 200", "Movement", Icons.Lightning, "Set WalkSpeed to 200", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 200
+		LogConsole("WalkSpeed: 200", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 202", "Movement", Icons.Lightning, "Set WalkSpeed to 202", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 202
+		LogConsole("WalkSpeed: 202", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 204", "Movement", Icons.Lightning, "Set WalkSpeed to 204", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 204
+		LogConsole("WalkSpeed: 204", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 206", "Movement", Icons.Lightning, "Set WalkSpeed to 206", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 206
+		LogConsole("WalkSpeed: 206", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 208", "Movement", Icons.Lightning, "Set WalkSpeed to 208", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 208
+		LogConsole("WalkSpeed: 208", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 210", "Movement", Icons.Lightning, "Set WalkSpeed to 210", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 210
+		LogConsole("WalkSpeed: 210", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 212", "Movement", Icons.Lightning, "Set WalkSpeed to 212", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 212
+		LogConsole("WalkSpeed: 212", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 214", "Movement", Icons.Lightning, "Set WalkSpeed to 214", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 214
+		LogConsole("WalkSpeed: 214", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 216", "Movement", Icons.Lightning, "Set WalkSpeed to 216", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 216
+		LogConsole("WalkSpeed: 216", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 218", "Movement", Icons.Lightning, "Set WalkSpeed to 218", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 218
+		LogConsole("WalkSpeed: 218", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 220", "Movement", Icons.Lightning, "Set WalkSpeed to 220", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 220
+		LogConsole("WalkSpeed: 220", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 222", "Movement", Icons.Lightning, "Set WalkSpeed to 222", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 222
+		LogConsole("WalkSpeed: 222", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 224", "Movement", Icons.Lightning, "Set WalkSpeed to 224", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 224
+		LogConsole("WalkSpeed: 224", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 226", "Movement", Icons.Lightning, "Set WalkSpeed to 226", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 226
+		LogConsole("WalkSpeed: 226", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 228", "Movement", Icons.Lightning, "Set WalkSpeed to 228", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 228
+		LogConsole("WalkSpeed: 228", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 230", "Movement", Icons.Lightning, "Set WalkSpeed to 230", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 230
+		LogConsole("WalkSpeed: 230", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 232", "Movement", Icons.Lightning, "Set WalkSpeed to 232", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 232
+		LogConsole("WalkSpeed: 232", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 234", "Movement", Icons.Lightning, "Set WalkSpeed to 234", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 234
+		LogConsole("WalkSpeed: 234", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 236", "Movement", Icons.Lightning, "Set WalkSpeed to 236", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 236
+		LogConsole("WalkSpeed: 236", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 238", "Movement", Icons.Lightning, "Set WalkSpeed to 238", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 238
+		LogConsole("WalkSpeed: 238", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 240", "Movement", Icons.Lightning, "Set WalkSpeed to 240", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 240
+		LogConsole("WalkSpeed: 240", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 242", "Movement", Icons.Lightning, "Set WalkSpeed to 242", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 242
+		LogConsole("WalkSpeed: 242", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 244", "Movement", Icons.Lightning, "Set WalkSpeed to 244", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 244
+		LogConsole("WalkSpeed: 244", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 246", "Movement", Icons.Lightning, "Set WalkSpeed to 246", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 246
+		LogConsole("WalkSpeed: 246", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 248", "Movement", Icons.Lightning, "Set WalkSpeed to 248", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 248
+		LogConsole("WalkSpeed: 248", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 250", "Movement", Icons.Lightning, "Set WalkSpeed to 250", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 250
+		LogConsole("WalkSpeed: 250", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 252", "Movement", Icons.Lightning, "Set WalkSpeed to 252", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 252
+		LogConsole("WalkSpeed: 252", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 254", "Movement", Icons.Lightning, "Set WalkSpeed to 254", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 254
+		LogConsole("WalkSpeed: 254", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 256", "Movement", Icons.Lightning, "Set WalkSpeed to 256", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 256
+		LogConsole("WalkSpeed: 256", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 258", "Movement", Icons.Lightning, "Set WalkSpeed to 258", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 258
+		LogConsole("WalkSpeed: 258", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 260", "Movement", Icons.Lightning, "Set WalkSpeed to 260", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 260
+		LogConsole("WalkSpeed: 260", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 262", "Movement", Icons.Lightning, "Set WalkSpeed to 262", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 262
+		LogConsole("WalkSpeed: 262", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 264", "Movement", Icons.Lightning, "Set WalkSpeed to 264", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 264
+		LogConsole("WalkSpeed: 264", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 266", "Movement", Icons.Lightning, "Set WalkSpeed to 266", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 266
+		LogConsole("WalkSpeed: 266", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 268", "Movement", Icons.Lightning, "Set WalkSpeed to 268", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 268
+		LogConsole("WalkSpeed: 268", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 270", "Movement", Icons.Lightning, "Set WalkSpeed to 270", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 270
+		LogConsole("WalkSpeed: 270", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 272", "Movement", Icons.Lightning, "Set WalkSpeed to 272", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 272
+		LogConsole("WalkSpeed: 272", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 274", "Movement", Icons.Lightning, "Set WalkSpeed to 274", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 274
+		LogConsole("WalkSpeed: 274", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 276", "Movement", Icons.Lightning, "Set WalkSpeed to 276", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 276
+		LogConsole("WalkSpeed: 276", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 278", "Movement", Icons.Lightning, "Set WalkSpeed to 278", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 278
+		LogConsole("WalkSpeed: 278", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 280", "Movement", Icons.Lightning, "Set WalkSpeed to 280", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 280
+		LogConsole("WalkSpeed: 280", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 282", "Movement", Icons.Lightning, "Set WalkSpeed to 282", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 282
+		LogConsole("WalkSpeed: 282", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 284", "Movement", Icons.Lightning, "Set WalkSpeed to 284", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 284
+		LogConsole("WalkSpeed: 284", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 286", "Movement", Icons.Lightning, "Set WalkSpeed to 286", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 286
+		LogConsole("WalkSpeed: 286", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 288", "Movement", Icons.Lightning, "Set WalkSpeed to 288", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 288
+		LogConsole("WalkSpeed: 288", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 290", "Movement", Icons.Lightning, "Set WalkSpeed to 290", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 290
+		LogConsole("WalkSpeed: 290", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 292", "Movement", Icons.Lightning, "Set WalkSpeed to 292", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 292
+		LogConsole("WalkSpeed: 292", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 294", "Movement", Icons.Lightning, "Set WalkSpeed to 294", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 294
+		LogConsole("WalkSpeed: 294", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 296", "Movement", Icons.Lightning, "Set WalkSpeed to 296", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 296
+		LogConsole("WalkSpeed: 296", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 298", "Movement", Icons.Lightning, "Set WalkSpeed to 298", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 298
+		LogConsole("WalkSpeed: 298", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 300", "Movement", Icons.Lightning, "Set WalkSpeed to 300", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 300
+		LogConsole("WalkSpeed: 300", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 302", "Movement", Icons.Lightning, "Set WalkSpeed to 302", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 302
+		LogConsole("WalkSpeed: 302", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 304", "Movement", Icons.Lightning, "Set WalkSpeed to 304", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 304
+		LogConsole("WalkSpeed: 304", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 306", "Movement", Icons.Lightning, "Set WalkSpeed to 306", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 306
+		LogConsole("WalkSpeed: 306", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 308", "Movement", Icons.Lightning, "Set WalkSpeed to 308", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 308
+		LogConsole("WalkSpeed: 308", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 310", "Movement", Icons.Lightning, "Set WalkSpeed to 310", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 310
+		LogConsole("WalkSpeed: 310", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 312", "Movement", Icons.Lightning, "Set WalkSpeed to 312", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 312
+		LogConsole("WalkSpeed: 312", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 314", "Movement", Icons.Lightning, "Set WalkSpeed to 314", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 314
+		LogConsole("WalkSpeed: 314", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 316", "Movement", Icons.Lightning, "Set WalkSpeed to 316", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 316
+		LogConsole("WalkSpeed: 316", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 318", "Movement", Icons.Lightning, "Set WalkSpeed to 318", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 318
+		LogConsole("WalkSpeed: 318", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 320", "Movement", Icons.Lightning, "Set WalkSpeed to 320", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 320
+		LogConsole("WalkSpeed: 320", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 322", "Movement", Icons.Lightning, "Set WalkSpeed to 322", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 322
+		LogConsole("WalkSpeed: 322", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 324", "Movement", Icons.Lightning, "Set WalkSpeed to 324", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 324
+		LogConsole("WalkSpeed: 324", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 326", "Movement", Icons.Lightning, "Set WalkSpeed to 326", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 326
+		LogConsole("WalkSpeed: 326", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 328", "Movement", Icons.Lightning, "Set WalkSpeed to 328", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 328
+		LogConsole("WalkSpeed: 328", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 330", "Movement", Icons.Lightning, "Set WalkSpeed to 330", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 330
+		LogConsole("WalkSpeed: 330", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 332", "Movement", Icons.Lightning, "Set WalkSpeed to 332", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 332
+		LogConsole("WalkSpeed: 332", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 334", "Movement", Icons.Lightning, "Set WalkSpeed to 334", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 334
+		LogConsole("WalkSpeed: 334", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 336", "Movement", Icons.Lightning, "Set WalkSpeed to 336", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 336
+		LogConsole("WalkSpeed: 336", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 338", "Movement", Icons.Lightning, "Set WalkSpeed to 338", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 338
+		LogConsole("WalkSpeed: 338", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 340", "Movement", Icons.Lightning, "Set WalkSpeed to 340", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 340
+		LogConsole("WalkSpeed: 340", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 342", "Movement", Icons.Lightning, "Set WalkSpeed to 342", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 342
+		LogConsole("WalkSpeed: 342", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 344", "Movement", Icons.Lightning, "Set WalkSpeed to 344", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 344
+		LogConsole("WalkSpeed: 344", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 346", "Movement", Icons.Lightning, "Set WalkSpeed to 346", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 346
+		LogConsole("WalkSpeed: 346", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 348", "Movement", Icons.Lightning, "Set WalkSpeed to 348", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 348
+		LogConsole("WalkSpeed: 348", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 350", "Movement", Icons.Lightning, "Set WalkSpeed to 350", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 350
+		LogConsole("WalkSpeed: 350", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 352", "Movement", Icons.Lightning, "Set WalkSpeed to 352", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 352
+		LogConsole("WalkSpeed: 352", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 354", "Movement", Icons.Lightning, "Set WalkSpeed to 354", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 354
+		LogConsole("WalkSpeed: 354", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 356", "Movement", Icons.Lightning, "Set WalkSpeed to 356", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 356
+		LogConsole("WalkSpeed: 356", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 358", "Movement", Icons.Lightning, "Set WalkSpeed to 358", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 358
+		LogConsole("WalkSpeed: 358", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 360", "Movement", Icons.Lightning, "Set WalkSpeed to 360", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 360
+		LogConsole("WalkSpeed: 360", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 362", "Movement", Icons.Lightning, "Set WalkSpeed to 362", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 362
+		LogConsole("WalkSpeed: 362", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 364", "Movement", Icons.Lightning, "Set WalkSpeed to 364", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 364
+		LogConsole("WalkSpeed: 364", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 366", "Movement", Icons.Lightning, "Set WalkSpeed to 366", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 366
+		LogConsole("WalkSpeed: 366", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 368", "Movement", Icons.Lightning, "Set WalkSpeed to 368", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 368
+		LogConsole("WalkSpeed: 368", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 370", "Movement", Icons.Lightning, "Set WalkSpeed to 370", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 370
+		LogConsole("WalkSpeed: 370", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 372", "Movement", Icons.Lightning, "Set WalkSpeed to 372", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 372
+		LogConsole("WalkSpeed: 372", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 374", "Movement", Icons.Lightning, "Set WalkSpeed to 374", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 374
+		LogConsole("WalkSpeed: 374", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 376", "Movement", Icons.Lightning, "Set WalkSpeed to 376", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 376
+		LogConsole("WalkSpeed: 376", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 378", "Movement", Icons.Lightning, "Set WalkSpeed to 378", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 378
+		LogConsole("WalkSpeed: 378", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 380", "Movement", Icons.Lightning, "Set WalkSpeed to 380", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 380
+		LogConsole("WalkSpeed: 380", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 382", "Movement", Icons.Lightning, "Set WalkSpeed to 382", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 382
+		LogConsole("WalkSpeed: 382", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 384", "Movement", Icons.Lightning, "Set WalkSpeed to 384", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 384
+		LogConsole("WalkSpeed: 384", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 386", "Movement", Icons.Lightning, "Set WalkSpeed to 386", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 386
+		LogConsole("WalkSpeed: 386", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 388", "Movement", Icons.Lightning, "Set WalkSpeed to 388", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 388
+		LogConsole("WalkSpeed: 388", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 390", "Movement", Icons.Lightning, "Set WalkSpeed to 390", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 390
+		LogConsole("WalkSpeed: 390", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 392", "Movement", Icons.Lightning, "Set WalkSpeed to 392", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 392
+		LogConsole("WalkSpeed: 392", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 394", "Movement", Icons.Lightning, "Set WalkSpeed to 394", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 394
+		LogConsole("WalkSpeed: 394", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 396", "Movement", Icons.Lightning, "Set WalkSpeed to 396", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 396
+		LogConsole("WalkSpeed: 396", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 398", "Movement", Icons.Lightning, "Set WalkSpeed to 398", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 398
+		LogConsole("WalkSpeed: 398", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 400", "Movement", Icons.Lightning, "Set WalkSpeed to 400", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 400
+		LogConsole("WalkSpeed: 400", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 402", "Movement", Icons.Lightning, "Set WalkSpeed to 402", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 402
+		LogConsole("WalkSpeed: 402", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 404", "Movement", Icons.Lightning, "Set WalkSpeed to 404", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 404
+		LogConsole("WalkSpeed: 404", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 406", "Movement", Icons.Lightning, "Set WalkSpeed to 406", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 406
+		LogConsole("WalkSpeed: 406", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 408", "Movement", Icons.Lightning, "Set WalkSpeed to 408", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 408
+		LogConsole("WalkSpeed: 408", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 410", "Movement", Icons.Lightning, "Set WalkSpeed to 410", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 410
+		LogConsole("WalkSpeed: 410", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 412", "Movement", Icons.Lightning, "Set WalkSpeed to 412", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 412
+		LogConsole("WalkSpeed: 412", Theme.GoldYellow)
+	end
+end)
+AddCommand(";speed 414", "Movement", Icons.Lightning, "Set WalkSpeed to 414", Theme.GoldYellow, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		char:FindFirstChildOfClass("Humanoid").WalkSpeed = 414
+		LogConsole("WalkSpeed: 414", Theme.GoldYellow)
+	end
+end)
+AddCommand(";jump 50", "Movement", Icons.Feather, "Set JumpPower to 50", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 50
+		LogConsole("JumpPower: 50", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 52", "Movement", Icons.Feather, "Set JumpPower to 52", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 52
+		LogConsole("JumpPower: 52", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 54", "Movement", Icons.Feather, "Set JumpPower to 54", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 54
+		LogConsole("JumpPower: 54", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 56", "Movement", Icons.Feather, "Set JumpPower to 56", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 56
+		LogConsole("JumpPower: 56", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 58", "Movement", Icons.Feather, "Set JumpPower to 58", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 58
+		LogConsole("JumpPower: 58", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 60", "Movement", Icons.Feather, "Set JumpPower to 60", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 60
+		LogConsole("JumpPower: 60", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 62", "Movement", Icons.Feather, "Set JumpPower to 62", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 62
+		LogConsole("JumpPower: 62", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 64", "Movement", Icons.Feather, "Set JumpPower to 64", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 64
+		LogConsole("JumpPower: 64", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 66", "Movement", Icons.Feather, "Set JumpPower to 66", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 66
+		LogConsole("JumpPower: 66", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 68", "Movement", Icons.Feather, "Set JumpPower to 68", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 68
+		LogConsole("JumpPower: 68", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 70", "Movement", Icons.Feather, "Set JumpPower to 70", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 70
+		LogConsole("JumpPower: 70", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 72", "Movement", Icons.Feather, "Set JumpPower to 72", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 72
+		LogConsole("JumpPower: 72", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 74", "Movement", Icons.Feather, "Set JumpPower to 74", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 74
+		LogConsole("JumpPower: 74", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 76", "Movement", Icons.Feather, "Set JumpPower to 76", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 76
+		LogConsole("JumpPower: 76", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 78", "Movement", Icons.Feather, "Set JumpPower to 78", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 78
+		LogConsole("JumpPower: 78", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 80", "Movement", Icons.Feather, "Set JumpPower to 80", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 80
+		LogConsole("JumpPower: 80", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 82", "Movement", Icons.Feather, "Set JumpPower to 82", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 82
+		LogConsole("JumpPower: 82", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 84", "Movement", Icons.Feather, "Set JumpPower to 84", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 84
+		LogConsole("JumpPower: 84", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 86", "Movement", Icons.Feather, "Set JumpPower to 86", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 86
+		LogConsole("JumpPower: 86", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 88", "Movement", Icons.Feather, "Set JumpPower to 88", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 88
+		LogConsole("JumpPower: 88", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 90", "Movement", Icons.Feather, "Set JumpPower to 90", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 90
+		LogConsole("JumpPower: 90", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 92", "Movement", Icons.Feather, "Set JumpPower to 92", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 92
+		LogConsole("JumpPower: 92", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 94", "Movement", Icons.Feather, "Set JumpPower to 94", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 94
+		LogConsole("JumpPower: 94", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 96", "Movement", Icons.Feather, "Set JumpPower to 96", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 96
+		LogConsole("JumpPower: 96", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 98", "Movement", Icons.Feather, "Set JumpPower to 98", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 98
+		LogConsole("JumpPower: 98", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 100", "Movement", Icons.Feather, "Set JumpPower to 100", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 100
+		LogConsole("JumpPower: 100", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 102", "Movement", Icons.Feather, "Set JumpPower to 102", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 102
+		LogConsole("JumpPower: 102", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 104", "Movement", Icons.Feather, "Set JumpPower to 104", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 104
+		LogConsole("JumpPower: 104", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 106", "Movement", Icons.Feather, "Set JumpPower to 106", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 106
+		LogConsole("JumpPower: 106", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 108", "Movement", Icons.Feather, "Set JumpPower to 108", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 108
+		LogConsole("JumpPower: 108", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 110", "Movement", Icons.Feather, "Set JumpPower to 110", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 110
+		LogConsole("JumpPower: 110", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 112", "Movement", Icons.Feather, "Set JumpPower to 112", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 112
+		LogConsole("JumpPower: 112", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 114", "Movement", Icons.Feather, "Set JumpPower to 114", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 114
+		LogConsole("JumpPower: 114", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 116", "Movement", Icons.Feather, "Set JumpPower to 116", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 116
+		LogConsole("JumpPower: 116", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 118", "Movement", Icons.Feather, "Set JumpPower to 118", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 118
+		LogConsole("JumpPower: 118", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 120", "Movement", Icons.Feather, "Set JumpPower to 120", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 120
+		LogConsole("JumpPower: 120", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 122", "Movement", Icons.Feather, "Set JumpPower to 122", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 122
+		LogConsole("JumpPower: 122", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 124", "Movement", Icons.Feather, "Set JumpPower to 124", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 124
+		LogConsole("JumpPower: 124", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 126", "Movement", Icons.Feather, "Set JumpPower to 126", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 126
+		LogConsole("JumpPower: 126", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 128", "Movement", Icons.Feather, "Set JumpPower to 128", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 128
+		LogConsole("JumpPower: 128", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 130", "Movement", Icons.Feather, "Set JumpPower to 130", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 130
+		LogConsole("JumpPower: 130", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 132", "Movement", Icons.Feather, "Set JumpPower to 132", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 132
+		LogConsole("JumpPower: 132", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 134", "Movement", Icons.Feather, "Set JumpPower to 134", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 134
+		LogConsole("JumpPower: 134", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 136", "Movement", Icons.Feather, "Set JumpPower to 136", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 136
+		LogConsole("JumpPower: 136", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 138", "Movement", Icons.Feather, "Set JumpPower to 138", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 138
+		LogConsole("JumpPower: 138", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 140", "Movement", Icons.Feather, "Set JumpPower to 140", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 140
+		LogConsole("JumpPower: 140", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 142", "Movement", Icons.Feather, "Set JumpPower to 142", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 142
+		LogConsole("JumpPower: 142", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 144", "Movement", Icons.Feather, "Set JumpPower to 144", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 144
+		LogConsole("JumpPower: 144", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 146", "Movement", Icons.Feather, "Set JumpPower to 146", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 146
+		LogConsole("JumpPower: 146", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 148", "Movement", Icons.Feather, "Set JumpPower to 148", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 148
+		LogConsole("JumpPower: 148", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 150", "Movement", Icons.Feather, "Set JumpPower to 150", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 150
+		LogConsole("JumpPower: 150", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 152", "Movement", Icons.Feather, "Set JumpPower to 152", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 152
+		LogConsole("JumpPower: 152", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 154", "Movement", Icons.Feather, "Set JumpPower to 154", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 154
+		LogConsole("JumpPower: 154", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 156", "Movement", Icons.Feather, "Set JumpPower to 156", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 156
+		LogConsole("JumpPower: 156", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 158", "Movement", Icons.Feather, "Set JumpPower to 158", Theme.GrassGreen, function()
+	local char = GetTargetChar()
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		hum.UseJumpPower = true
+		hum.JumpPower = 158
+		LogConsole("JumpPower: 158", Theme.GrassGreen)
+	end
+end)
+AddCommand(";jump 160", "Movement", Icons.Feather, "Set JumpPower to …
