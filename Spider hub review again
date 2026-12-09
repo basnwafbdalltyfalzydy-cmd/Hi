@@ -1,5 +1,5 @@
--- ALI SP FULL UI (Standalone LocalScript)
--- Full features transferred cleanly, "Game" section removed, "Touch Fling" in CHARACTER, Icons from Icons.txt
+-- ALI SP UI (Refined to match reference visual style, compact size, and red glow)
+-- "Game" removed, "Touch Fling" in CHARACTER, Icons from Icons.txt
 
 if game:GetService("CoreGui"):FindFirstChild("ALI_SP_GUI") then
 	game:GetService("CoreGui"):FindFirstChild("ALI_SP_GUI"):Destroy()
@@ -18,10 +18,9 @@ local plr = Players.LocalPlayer
 local mouse = plr:GetMouse()
 local httprequest = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
 
--- Icons table from Icons.txt
+-- Icons from Icons.txt
 local Icons = {
 	user = "rbxassetid://10747373176",
-	users = "rbxassetid://10747373426",
 	activity = "rbxassetid://10709752035",
 	target = "rbxassetid://10734977012",
 	sparkles = "rbxassetid://10734966248",
@@ -37,7 +36,6 @@ local Icons = {
 	sun = "rbxassetid://10734974297",
 	moon = "rbxassetid://10734897102",
 	terminal = "rbxassetid://10734982144",
-	send = "rbxassetid://10734943902",
 	x = "rbxassetid://10747384394",
 	menu = "rbxassetid://10734887784",
 	bomb = "rbxassetid://10709781460",
@@ -50,21 +48,20 @@ local Icons = {
 	stopcircle = "rbxassetid://10734972621"
 }
 
--- Theme Palette (ALI SP Red / Dark Carbon)
 local Theme = {
-	BgDark = Color3.fromRGB(16, 16, 18),
-	PanelDark = Color3.fromRGB(22, 22, 25),
-	CardDark = Color3.fromRGB(19, 19, 22),
-	RedPrimary = Color3.fromRGB(225, 28, 36),
-	RedBright = Color3.fromRGB(255, 48, 56),
-	RedDim = Color3.fromRGB(95, 12, 16),
-	TextWhite = Color3.fromRGB(240, 240, 242),
-	TextMuted = Color3.fromRGB(165, 165, 172),
-	ToggleOff = Color3.fromRGB(215, 30, 38),
+	BgDark = Color3.fromRGB(14, 14, 16),
+	PanelDark = Color3.fromRGB(20, 20, 23),
+	CardDark = Color3.fromRGB(17, 17, 20),
+	RedBorder = Color3.fromRGB(235, 28, 34),
+	RedGlow = Color3.fromRGB(255, 38, 44),
+	RedActive = Color3.fromRGB(92, 10, 14),
+	TextWhite = Color3.fromRGB(238, 238, 240),
+	TextMuted = Color3.fromRGB(160, 160, 168),
+	ToggleOff = Color3.fromRGB(220, 28, 36),
 	ToggleOn = Color3.fromRGB(35, 215, 95)
 }
 
--- State & Variables
+-- State
 local TargetedPlayer = nil
 local FlySpeed = 50
 local SavedCheckpoint = nil
@@ -110,12 +107,8 @@ local function GetPing()
 	return (ok and type(val) == "number") and val or 0.1
 end
 
-local function GetCharacter(p)
-	return p and p.Character
-end
-
 local function GetRoot(p)
-	local char = GetCharacter(p)
+	local char = p and p.Character
 	return char and char:FindFirstChild("HumanoidRootPart")
 end
 
@@ -228,11 +221,7 @@ end
 
 local function ToggleVoidProtection(state)
 	pcall(function()
-		if state then
-			workspace.FallenPartsDestroyHeight = 0 / 0
-		else
-			workspace.FallenPartsDestroyHeight = -500
-		end
+		workspace.FallenPartsDestroyHeight = state and (0 / 0) or -500
 	end)
 end
 
@@ -334,7 +323,6 @@ local function SendChatMessage(msg)
 	end)
 end
 
--- Touch Fling Loop (Transferred from Game)
 local function RunTouchFlingLoop()
 	task.spawn(function()
 		while TouchFlingActive do
@@ -354,7 +342,7 @@ local function RunTouchFlingLoop()
 	end)
 end
 
--- GUI Construction
+-- GUI Setup
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "ALI_SP_GUI"
 ScreenGui.ResetOnSpawn = false
@@ -370,81 +358,71 @@ end
 
 local function AddStroke(inst, color, thickness, transparency)
 	local s = Instance.new("UIStroke")
-	s.Color = color or Theme.RedPrimary
-	s.Thickness = thickness or 1.5
+	s.Color = color or Theme.RedBorder
+	s.Thickness = thickness or 1.4
 	s.Transparency = transparency or 0
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = inst
 	return s
 end
 
--- Toggle Button (Open / Close Menu)
+-- Compact Toggle Button (Top-Left, matching reference style)
 local OpenCloseBtn = Instance.new("ImageButton")
 OpenCloseBtn.Name = "OpenCloseToggle"
 OpenCloseBtn.Parent = ScreenGui
-OpenCloseBtn.Position = UDim2.new(0, 14, 0, 72)
-OpenCloseBtn.Size = UDim2.new(0, 42, 0, 42)
+OpenCloseBtn.Position = UDim2.new(0, 24, 0, 105)
+OpenCloseBtn.Size = UDim2.new(0, 44, 0, 44)
 OpenCloseBtn.BackgroundColor3 = Theme.BgDark
 OpenCloseBtn.Image = Icons.menu
-OpenCloseBtn.ImageColor3 = Theme.RedBright
+OpenCloseBtn.ImageColor3 = Theme.RedGlow
 OpenCloseBtn.Active = true
 OpenCloseBtn.Draggable = true
 AddCorner(OpenCloseBtn, 8)
-AddStroke(OpenCloseBtn, Theme.RedPrimary, 2, 0.05)
+AddStroke(OpenCloseBtn, Theme.RedGlow, 1.8, 0)
 
--- Main Menu Frame ("ALI SP")
+-- Compact Main Frame ("ALI SP")
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainWindow"
 MainFrame.Parent = ScreenGui
 MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-MainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
-MainFrame.Size = UDim2.new(0, 520, 0, 325)
+MainFrame.Position = UDim2.new(0.53, 0, 0.54, 0)
+MainFrame.Size = UDim2.new(0, 440, 0, 255)
 MainFrame.BackgroundColor3 = Theme.BgDark
 MainFrame.Active = true
 MainFrame.Draggable = true
 MainFrame.ClipsDescendants = true
-AddCorner(MainFrame, 8)
-AddStroke(MainFrame, Theme.RedPrimary, 2.2, 0)
+AddCorner(MainFrame, 7)
+AddStroke(MainFrame, Theme.RedGlow, 2, 0)
 
-local InnerFrame = Instance.new("Frame")
-InnerFrame.Name = "InnerBorder"
-InnerFrame.Parent = MainFrame
-InnerFrame.Position = UDim2.new(0, 6, 0, 34)
-InnerFrame.Size = UDim2.new(1, -12, 1, -40)
-InnerFrame.BackgroundColor3 = Theme.PanelDark
-InnerFrame.BackgroundTransparency = 0.25
-AddCorner(InnerFrame, 6)
-AddStroke(InnerFrame, Theme.RedPrimary, 1.2, 0.35)
-
--- Top Header Bar
+-- Header ("ALI SP" + Close "X")
 local HeaderBar = Instance.new("Frame")
 HeaderBar.Name = "HeaderBar"
 HeaderBar.Parent = MainFrame
-HeaderBar.Position = UDim2.new(0, 6, 0, 4)
-HeaderBar.Size = UDim2.new(1, -12, 0, 26)
+HeaderBar.Position = UDim2.new(0, 8, 0, 4)
+HeaderBar.Size = UDim2.new(1, -16, 0, 24)
 HeaderBar.BackgroundTransparency = 1
 
 local TitleLabel = Instance.new("TextLabel")
 TitleLabel.Name = "TitleLabel"
 TitleLabel.Parent = HeaderBar
-TitleLabel.Position = UDim2.new(0, 6, 0, 0)
-TitleLabel.Size = UDim2.new(0, 220, 1, 0)
+TitleLabel.Position = UDim2.new(0, 4, 0, 0)
+TitleLabel.Size = UDim2.new(0, 160, 1, 0)
 TitleLabel.BackgroundTransparency = 1
 TitleLabel.Font = Enum.Font.GothamBold
 TitleLabel.Text = "ALI SP"
-TitleLabel.TextColor3 = Theme.RedBright
-TitleLabel.TextSize = 15
+TitleLabel.TextColor3 = Theme.RedGlow
+TitleLabel.TextSize = 14
 TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
 
 local CloseBtn = Instance.new("ImageButton")
 CloseBtn.Name = "CloseButton"
 CloseBtn.Parent = HeaderBar
 CloseBtn.AnchorPoint = Vector2.new(1, 0.5)
-CloseBtn.Position = UDim2.new(1, -4, 0.5, 0)
-CloseBtn.Size = UDim2.new(0, 20, 0, 20)
+CloseBtn.Position = UDim2.new(1, -2, 0.5, 0)
+CloseBtn.Size = UDim2.new(0, 18, 0, 18)
 CloseBtn.BackgroundTransparency = 1
 CloseBtn.Image = Icons.x
-CloseBtn.ImageColor3 = Theme.RedBright
+CloseBtn.ImageColor3 = Theme.RedGlow
 
 CloseBtn.MouseButton1Click:Connect(function()
 	MainFrame.Visible = false
@@ -460,27 +438,37 @@ UserInputService.InputBegan:Connect(function(input, gp)
 	end
 end)
 
--- Left Sidebar (No "Game" section)
+-- Inner Container (Double-border red framing like reference)
+local InnerFrame = Instance.new("Frame")
+InnerFrame.Name = "InnerBorder"
+InnerFrame.Parent = MainFrame
+InnerFrame.Position = UDim2.new(0, 8, 0, 30)
+InnerFrame.Size = UDim2.new(1, -16, 1, -38)
+InnerFrame.BackgroundColor3 = Theme.PanelDark
+InnerFrame.BackgroundTransparency = 0.2
+AddCorner(InnerFrame, 6)
+AddStroke(InnerFrame, Theme.RedBorder, 1.3, 0.25)
+
 local Sidebar = Instance.new("Frame")
 Sidebar.Name = "Sidebar"
 Sidebar.Parent = InnerFrame
-Sidebar.Position = UDim2.new(0, 8, 0, 8)
-Sidebar.Size = UDim2.new(0, 134, 1, -16)
+Sidebar.Position = UDim2.new(0, 6, 0, 6)
+Sidebar.Size = UDim2.new(0, 114, 1, -12)
 Sidebar.BackgroundTransparency = 1
 
 local SidebarLayout = Instance.new("UIListLayout")
 SidebarLayout.Parent = Sidebar
-SidebarLayout.Padding = UDim.new(0, 6)
+SidebarLayout.Padding = UDim.new(0, 5)
 SidebarLayout.SortOrder = Enum.SortOrder.LayoutOrder
 
 local ContentHolder = Instance.new("Frame")
 ContentHolder.Name = "ContentHolder"
 ContentHolder.Parent = InnerFrame
-ContentHolder.Position = UDim2.new(0, 150, 0, 8)
-ContentHolder.Size = UDim2.new(1, -158, 1, -16)
+ContentHolder.Position = UDim2.new(0, 126, 0, 6)
+ContentHolder.Size = UDim2.new(1, -132, 1, -12)
 ContentHolder.BackgroundColor3 = Theme.CardDark
 AddCorner(ContentHolder, 6)
-AddStroke(ContentHolder, Theme.RedPrimary, 1.3, 0.25)
+AddStroke(ContentHolder, Theme.RedBorder, 1.4, 0.15)
 
 local Pages = {}
 local SidebarButtons = {}
@@ -489,12 +477,12 @@ local function CreatePage(name, useGrid)
 	local page = Instance.new("ScrollingFrame")
 	page.Name = name .. "_Page"
 	page.Parent = ContentHolder
-	page.Size = UDim2.new(1, -10, 1, -10)
-	page.Position = UDim2.new(0, 5, 0, 5)
+	page.Size = UDim2.new(1, -8, 1, -8)
+	page.Position = UDim2.new(0, 4, 0, 4)
 	page.BackgroundTransparency = 1
 	page.BorderSizePixel = 0
-	page.ScrollBarThickness = 4
-	page.ScrollBarImageColor3 = Theme.RedPrimary
+	page.ScrollBarThickness = 3
+	page.ScrollBarImageColor3 = Theme.RedGlow
 	page.Visible = false
 	page.CanvasSize = UDim2.new(0, 0, 0, 0)
 
@@ -502,8 +490,8 @@ local function CreatePage(name, useGrid)
 		page.AutomaticCanvasSize = Enum.AutomaticSize.Y
 		local grid = Instance.new("UIGridLayout")
 		grid.Parent = page
-		grid.CellSize = UDim2.new(0.485, 0, 0, 32)
-		grid.CellPadding = UDim2.new(0.03, 0, 0, 8)
+		grid.CellSize = UDim2.new(0.485, 0, 0, 28)
+		grid.CellPadding = UDim2.new(0.03, 0, 0, 6)
 		grid.SortOrder = Enum.SortOrder.LayoutOrder
 	end
 
@@ -511,77 +499,77 @@ local function CreatePage(name, useGrid)
 	return page
 end
 
--- PROFILE PAGE
+-- PROFILE PAGE (Matches reference layout cleanly)
 local ProfilePage = CreatePage("PROFILE", false)
 do
 	local AvatarBox = Instance.new("ImageLabel")
 	AvatarBox.Parent = ProfilePage
-	AvatarBox.Position = UDim2.new(0, 14, 0, 18)
-	AvatarBox.Size = UDim2.new(0, 92, 0, 92)
+	AvatarBox.Position = UDim2.new(0, 12, 0, 14)
+	AvatarBox.Size = UDim2.new(0, 78, 0, 78)
 	AvatarBox.BackgroundColor3 = Theme.BgDark
 	AvatarBox.Image = Players:GetUserThumbnailAsync(plr.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size420x420)
-	AddCorner(AvatarBox, 8)
-	AddStroke(AvatarBox, Theme.RedPrimary, 1.4, 0.2)
+	AddCorner(AvatarBox, 6)
+	AddStroke(AvatarBox, Theme.RedBorder, 1.3, 0.2)
 
 	local RoleTitle = Instance.new("TextLabel")
 	RoleTitle.Parent = ProfilePage
-	RoleTitle.Position = UDim2.new(0, 118, 0, 22)
-	RoleTitle.Size = UDim2.new(1, -126, 0, 24)
+	RoleTitle.Position = UDim2.new(0, 100, 0, 20)
+	RoleTitle.Size = UDim2.new(1, -108, 0, 20)
 	RoleTitle.BackgroundTransparency = 1
 	RoleTitle.Font = Enum.Font.GothamBold
 	RoleTitle.Text = "USER PROFILE"
-	RoleTitle.TextColor3 = Theme.RedBright
-	RoleTitle.TextSize = 15
+	RoleTitle.TextColor3 = Theme.RedGlow
+	RoleTitle.TextSize = 13
 	RoleTitle.TextXAlignment = Enum.TextXAlignment.Left
 
 	local HandleLabel = Instance.new("TextLabel")
 	HandleLabel.Parent = ProfilePage
-	HandleLabel.Position = UDim2.new(0, 118, 0, 48)
-	HandleLabel.Size = UDim2.new(1, -126, 0, 20)
+	HandleLabel.Position = UDim2.new(0, 100, 0, 42)
+	HandleLabel.Size = UDim2.new(1, -108, 0, 18)
 	HandleLabel.BackgroundTransparency = 1
 	HandleLabel.Font = Enum.Font.GothamMedium
 	HandleLabel.Text = "@" .. plr.Name
 	HandleLabel.TextColor3 = Theme.TextWhite
-	HandleLabel.TextSize = 13
+	HandleLabel.TextSize = 12
 	HandleLabel.TextXAlignment = Enum.TextXAlignment.Left
 
-	local DisplayLabel = Instance.new("TextLabel")
-	DisplayLabel.Parent = ProfilePage
-	DisplayLabel.Position = UDim2.new(0, 118, 0, 70)
-	DisplayLabel.Size = UDim2.new(1, -126, 0, 20)
-	DisplayLabel.BackgroundTransparency = 1
-	DisplayLabel.Font = Enum.Font.Gotham
-	DisplayLabel.Text = "Display: " .. plr.DisplayName .. " | ID: " .. tostring(plr.UserId)
-	DisplayLabel.TextColor3 = Theme.TextMuted
-	DisplayLabel.TextSize = 11
-	DisplayLabel.TextXAlignment = Enum.TextXAlignment.Left
+	local SubLabel = Instance.new("TextLabel")
+	SubLabel.Parent = ProfilePage
+	SubLabel.Position = UDim2.new(0, 100, 0, 62)
+	SubLabel.Size = UDim2.new(1, -108, 0, 16)
+	SubLabel.BackgroundTransparency = 1
+	SubLabel.Font = Enum.Font.Gotham
+	SubLabel.Text = plr.DisplayName .. " (" .. tostring(plr.UserId) .. ")"
+	SubLabel.TextColor3 = Theme.TextMuted
+	SubLabel.TextSize = 10
+	SubLabel.TextXAlignment = Enum.TextXAlignment.Left
 
-	local StatusBar = Instance.new("Frame")
-	StatusBar.Parent = ProfilePage
-	StatusBar.Position = UDim2.new(0, 10, 1, -56)
-	StatusBar.Size = UDim2.new(1, -20, 0, 44)
-	StatusBar.BackgroundColor3 = Theme.BgDark
-	AddCorner(StatusBar, 6)
-	AddStroke(StatusBar, Theme.RedPrimary, 1.3, 0.25)
+	local BottomBox = Instance.new("Frame")
+	BottomBox.Parent = ProfilePage
+	BottomBox.Position = UDim2.new(0, 8, 1, -40)
+	BottomBox.Size = UDim2.new(1, -16, 0, 32)
+	BottomBox.BackgroundColor3 = Theme.BgDark
+	AddCorner(BottomBox, 5)
+	AddStroke(BottomBox, Theme.RedBorder, 1.2, 0.25)
 
-	local StatusIcon = Instance.new("ImageLabel")
-	StatusIcon.Parent = StatusBar
-	StatusIcon.Position = UDim2.new(0, 10, 0.5, -9)
-	StatusIcon.Size = UDim2.new(0, 18, 0, 18)
-	StatusIcon.BackgroundTransparency = 1
-	StatusIcon.Image = Icons.shieldcheck
-	StatusIcon.ImageColor3 = Theme.RedBright
+	local BottomIcon = Instance.new("ImageLabel")
+	BottomIcon.Parent = BottomBox
+	BottomIcon.Position = UDim2.new(0, 8, 0.5, -7)
+	BottomIcon.Size = UDim2.new(0, 14, 0, 14)
+	BottomIcon.BackgroundTransparency = 1
+	BottomIcon.Image = Icons.shieldcheck
+	BottomIcon.ImageColor3 = Theme.RedGlow
 
-	local StatusText = Instance.new("TextLabel")
-	StatusText.Parent = StatusBar
-	StatusText.Position = UDim2.new(0, 34, 0, 0)
-	StatusText.Size = UDim2.new(1, -42, 1, 0)
-	StatusText.BackgroundTransparency = 1
-	StatusText.Font = Enum.Font.GothamMedium
-	StatusText.Text = "ALI SP Full Ready | [B] Toggle Menu"
-	StatusText.TextColor3 = Theme.TextMuted
-	StatusText.TextSize = 12
-	StatusText.TextXAlignment = Enum.TextXAlignment.Left
+	local BottomText = Instance.new("TextLabel")
+	BottomText.Parent = BottomBox
+	BottomText.Position = UDim2.new(0, 28, 0, 0)
+	BottomText.Size = UDim2.new(1, -34, 1, 0)
+	BottomText.BackgroundTransparency = 1
+	BottomText.Font = Enum.Font.GothamMedium
+	BottomText.Text = "ALI SP Ready | [B] Toggle"
+	BottomText.TextColor3 = Theme.TextMuted
+	BottomText.TextSize = 11
+	BottomText.TextXAlignment = Enum.TextXAlignment.Left
 end
 
 local CharacterPage = CreatePage("CHARACTER", true)
@@ -595,11 +583,11 @@ local function SelectTab(name)
 	end
 	for tabName, btn in pairs(SidebarButtons) do
 		local active = (tabName == name)
-		btn.BackgroundColor3 = active and Theme.RedDim or Theme.CardDark
+		btn.BackgroundColor3 = active and Theme.RedActive or Theme.CardDark
 		local stroke = btn:FindFirstChildOfClass("UIStroke")
 		if stroke then
-			stroke.Color = active and Theme.RedBright or Theme.RedPrimary
-			stroke.Transparency = active and 0 or 0.35
+			stroke.Color = active and Theme.RedGlow or Theme.RedBorder
+			stroke.Transparency = active and 0 or 0.3
 		end
 	end
 end
@@ -609,30 +597,30 @@ local function AddSidebarTab(name, iconId, order)
 	btn.Name = name .. "_Tab"
 	btn.Parent = Sidebar
 	btn.LayoutOrder = order
-	btn.Size = UDim2.new(1, 0, 0, 42)
+	btn.Size = UDim2.new(1, 0, 0, 34)
 	btn.BackgroundColor3 = Theme.CardDark
 	btn.Text = ""
 	btn.AutoButtonColor = false
-	AddCorner(btn, 6)
-	AddStroke(btn, Theme.RedPrimary, 1.4, 0.3)
+	AddCorner(btn, 5)
+	AddStroke(btn, Theme.RedBorder, 1.3, 0.25)
 
 	local icon = Instance.new("ImageLabel")
 	icon.Parent = btn
-	icon.Position = UDim2.new(0, 10, 0.5, -9)
-	icon.Size = UDim2.new(0, 18, 0, 18)
+	icon.Position = UDim2.new(0, 8, 0.5, -8)
+	icon.Size = UDim2.new(0, 16, 0, 16)
 	icon.BackgroundTransparency = 1
 	icon.Image = iconId
-	icon.ImageColor3 = Theme.RedBright
+	icon.ImageColor3 = Theme.RedGlow
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Parent = btn
-	lbl.Position = UDim2.new(0, 34, 0, 0)
-	lbl.Size = UDim2.new(1, -38, 1, 0)
+	lbl.Position = UDim2.new(0, 28, 0, 0)
+	lbl.Size = UDim2.new(1, -32, 1, 0)
 	lbl.BackgroundTransparency = 1
 	lbl.Font = Enum.Font.GothamBold
 	lbl.Text = name
 	lbl.TextColor3 = Theme.TextWhite
-	lbl.TextSize = 11
+	lbl.TextSize = 10
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 
 	SidebarButtons[name] = btn
@@ -655,26 +643,26 @@ local function MakeButton(parent, labelText, iconId, isToggle, order, callback)
 	btn.BackgroundColor3 = Theme.PanelDark
 	btn.Text = ""
 	btn.AutoButtonColor = false
-	AddCorner(btn, 6)
-	AddStroke(btn, Theme.RedPrimary, 1.3, 0.3)
+	AddCorner(btn, 5)
+	AddStroke(btn, Theme.RedBorder, 1.2, 0.25)
 
 	local icon = Instance.new("ImageLabel")
 	icon.Parent = btn
-	icon.Position = UDim2.new(0, 8, 0.5, -8)
-	icon.Size = UDim2.new(0, 16, 0, 16)
+	icon.Position = UDim2.new(0, 7, 0.5, -7)
+	icon.Size = UDim2.new(0, 14, 0, 14)
 	icon.BackgroundTransparency = 1
 	icon.Image = iconId or Icons.play
-	icon.ImageColor3 = Theme.RedBright
+	icon.ImageColor3 = Theme.RedGlow
 
 	local txt = Instance.new("TextLabel")
 	txt.Parent = btn
-	txt.Position = UDim2.new(0, 28, 0, 0)
-	txt.Size = UDim2.new(1, isToggle and -62 or -34, 1, 0)
+	txt.Position = UDim2.new(0, 25, 0, 0)
+	txt.Size = UDim2.new(1, isToggle and -56 or -30, 1, 0)
 	txt.BackgroundTransparency = 1
 	txt.Font = Enum.Font.GothamBold
 	txt.Text = labelText
 	txt.TextColor3 = Theme.TextWhite
-	txt.TextSize = 11
+	txt.TextSize = 10
 	txt.TextXAlignment = Enum.TextXAlignment.Left
 	txt.TextTruncate = Enum.TextTruncate.AtEnd
 
@@ -686,15 +674,15 @@ local function MakeButton(parent, labelText, iconId, isToggle, order, callback)
 		indicator.Name = "ToggleDot"
 		indicator.Parent = btn
 		indicator.AnchorPoint = Vector2.new(1, 0.5)
-		indicator.Position = UDim2.new(1, -8, 0.5, 0)
-		indicator.Size = UDim2.new(0, 22, 0, 12)
+		indicator.Position = UDim2.new(1, -7, 0.5, 0)
+		indicator.Size = UDim2.new(0, 20, 0, 11)
 		indicator.BackgroundColor3 = Theme.ToggleOff
 		AddCorner(indicator, 6)
 
 		local knob = Instance.new("Frame")
 		knob.Parent = indicator
-		knob.Position = UDim2.new(0, 2, 0.5, -4)
-		knob.Size = UDim2.new(0, 8, 0, 8)
+		knob.Position = UDim2.new(0, 2, 0.5, -3.5)
+		knob.Size = UDim2.new(0, 7, 0, 7)
 		knob.BackgroundColor3 = Theme.TextWhite
 		AddCorner(knob, 4)
 	end
@@ -705,7 +693,7 @@ local function MakeButton(parent, labelText, iconId, isToggle, order, callback)
 			indicator.BackgroundColor3 = state and Theme.ToggleOn or Theme.ToggleOff
 			local knob = indicator:FindFirstChildOfClass("Frame")
 			if knob then
-				knob.Position = state and UDim2.new(1, -10, 0.5, -4) or UDim2.new(0, 2, 0.5, -4)
+				knob.Position = state and UDim2.new(1, -9, 0.5, -3.5) or UDim2.new(0, 2, 0.5, -3.5)
 			end
 		end
 	end
@@ -732,27 +720,25 @@ local function MakeInput(parent, placeholder, order)
 	box.PlaceholderColor3 = Theme.TextMuted
 	box.Text = ""
 	box.TextColor3 = Theme.TextWhite
-	box.TextSize = 11
+	box.TextSize = 10
 	box.ClearTextOnFocus = false
-	AddCorner(box, 6)
-	AddStroke(box, Theme.RedPrimary, 1.2, 0.35)
+	AddCorner(box, 5)
+	AddStroke(box, Theme.RedBorder, 1.1, 0.3)
 	return box
 end
 
--- ==========================================
--- 1. CHARACTER SECTION (Includes Touch Fling)
--- ==========================================
-local speedBox = MakeInput(CharacterPage, "WalkSpeed [1-99999]", 1)
+-- CHARACTER PAGE (Includes Touch Fling)
+local speedBox = MakeInput(CharacterPage, "Speed [1-99999]", 1)
 MakeButton(CharacterPage, "Walk Speed", Icons.activity, false, 2, function()
 	pcall(function()
 		local n = tonumber(speedBox.Text:gsub("%D", "")) or 16
 		local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
 		if hum then hum.WalkSpeed = n end
-		Notify("ALI SP", "Walk speed updated (" .. n .. ")", 3)
+		Notify("ALI SP", "WalkSpeed = " .. n, 3)
 	end)
 end)
 
-local jumpBox = MakeInput(CharacterPage, "JumpPower [1-99999]", 3)
+local jumpBox = MakeInput(CharacterPage, "Jump [1-99999]", 3)
 MakeButton(CharacterPage, "Jump Power", Icons.arrowup, false, 4, function()
 	pcall(function()
 		local n = tonumber(jumpBox.Text:gsub("%D", "")) or 50
@@ -761,15 +747,14 @@ MakeButton(CharacterPage, "Jump Power", Icons.arrowup, false, 4, function()
 			hum.UseJumpPower = true
 			hum.JumpPower = n
 		end
-		Notify("ALI SP", "Jump power updated (" .. n .. ")", 3)
+		Notify("ALI SP", "JumpPower = " .. n, 3)
 	end)
 end)
 
 local flyBox = MakeInput(CharacterPage, "FlySpeed [1-99999]", 5)
 MakeButton(CharacterPage, "Fly Speed", Icons.rocket, false, 6, function()
-	local n = tonumber(flyBox.Text:gsub("%D", "")) or 50
-	FlySpeed = n
-	Notify("ALI SP", "Fly speed updated (" .. FlySpeed .. ")", 3)
+	FlySpeed = tonumber(flyBox.Text:gsub("%D", "")) or 50
+	Notify("ALI SP", "FlySpeed = " .. FlySpeed, 3)
 end)
 
 local flying = false
@@ -821,7 +806,6 @@ _, setFlyState = MakeButton(CharacterPage, "Fly", Icons.rocket, true, 7, functio
 	end)
 end)
 
--- Touch Fling (Transferred from Game)
 local setTouchFlingState
 _, setTouchFlingState = MakeButton(CharacterPage, "Touch Fling", Icons.flame, true, 8, function(state)
 	TouchFlingActive = state
@@ -834,9 +818,9 @@ _, setTouchFlingState = MakeButton(CharacterPage, "Touch Fling", Icons.flame, tr
 			TeleportTO(fixpos.X, fixpos.Y, fixpos.Z, "pos", "safe")
 			ToggleVoidProtection(false)
 		end
-		Notify("ALI SP", "Touch Fling Enabled", 3)
+		Notify("ALI SP", "Touch Fling ON", 3)
 	else
-		Notify("ALI SP", "Touch Fling Disabled", 3)
+		Notify("ALI SP", "Touch Fling OFF", 3)
 	end
 end)
 
@@ -844,13 +828,13 @@ MakeButton(CharacterPage, "Save Checkpoint", Icons.check, false, 9, function()
 	local r = GetRoot(plr)
 	if r then
 		SavedCheckpoint = r.Position
-		Notify("ALI SP", "Checkpoint saved.", 3)
+		Notify("ALI SP", "Checkpoint saved", 3)
 	end
 end)
 
 MakeButton(CharacterPage, "Clear Checkpoint", Icons.x, false, 10, function()
 	SavedCheckpoint = nil
-	Notify("ALI SP", "Checkpoint cleared.", 3)
+	Notify("ALI SP", "Checkpoint cleared", 3)
 end)
 
 MakeButton(CharacterPage, "Respawn", Icons.refreshcw, false, 11, function()
@@ -865,24 +849,22 @@ MakeButton(CharacterPage, "Respawn", Icons.refreshcw, false, 11, function()
 	end
 end)
 
--- ==========================================
--- 2. TARGET SECTION (All Target Actions)
--- ==========================================
+-- TARGET PAGE
 local targetBox = MakeInput(TargetPage, "@target...", 1)
 targetBox.FocusLost:Connect(function()
 	local found = GetPlayer(targetBox.Text)
 	if found and not table.find(ForceWhitelist, found.UserId) then
 		TargetedPlayer = found.Name
 		targetBox.Text = found.Name
-		Notify("ALI SP", "Target: @" .. found.Name .. " (" .. found.DisplayName .. ")", 4)
+		Notify("ALI SP", "Target: @" .. found.Name, 3)
 	else
 		TargetedPlayer = nil
 		targetBox.Text = ""
-		Notify("ALI SP", "Invalid or whitelisted target.", 3)
+		Notify("ALI SP", "Target not found", 3)
 	end
 end)
 
-MakeButton(TargetPage, "Click Target Tool", Icons.mousepointerclick, false, 2, function()
+MakeButton(TargetPage, "Click Target", Icons.mousepointerclick, false, 2, function()
 	local tool = Instance.new("Tool")
 	tool.Name = "ClickTarget"
 	tool.RequiresHandle = false
@@ -920,9 +902,7 @@ MakeButton(TargetPage, "View", Icons.eye, true, 4, function(state)
 			pcall(function()
 				local t = TargetedPlayer and Players:FindFirstChild(TargetedPlayer)
 				local hum = t and t.Character and t.Character:FindFirstChildOfClass("Humanoid")
-				if hum then
-					workspace.CurrentCamera.CameraSubject = hum
-				end
+				if hum then workspace.CurrentCamera.CameraSubject = hum end
 			end)
 			task.wait(0.25)
 		end
@@ -998,10 +978,10 @@ MakeButton(TargetPage, "Whitelist", Icons.shieldcheck, false, 8, function()
 		local idx = table.find(ScriptWhitelist, uid)
 		if idx then
 			table.remove(ScriptWhitelist, idx)
-			Notify("ALI SP", TargetedPlayer .. " removed from whitelist.", 3)
+			Notify("ALI SP", TargetedPlayer .. " removed", 3)
 		else
 			table.insert(ScriptWhitelist, uid)
-			Notify("ALI SP", TargetedPlayer .. " added to whitelist.", 3)
+			Notify("ALI SP", TargetedPlayer .. " whitelisted", 3)
 		end
 	end
 end)
@@ -1107,9 +1087,7 @@ MakeButton(TargetPage, "Drag", Icons.sparkles, true, 14, function(state)
 	end
 end)
 
--- ==========================================
--- 3. ANIMS SECTION (All 21 Animation Packs)
--- ==========================================
+-- ANIMS PAGE
 local AnimBundles = {
 	{ name = "Vampire", idle1 = 1083445855, idle2 = 1083450166, walk = 1083473930, run = 1083462077, jump = 1083455352, climb = 1083439238, fall = 1083443587 },
 	{ name = "Hero", idle1 = 616111295, idle2 = 616113536, walk = 616122287, run = 616117076, jump = 616115533, climb = 616104706, fall = 616108001 },
@@ -1140,13 +1118,11 @@ for idx, bundle in ipairs(AnimBundles) do
 	end)
 end
 
-MakeButton(AnimsPage, "Stop Animation", Icons.stopcircle, false, #AnimBundles + 1, function()
+MakeButton(AnimsPage, "Stop Anim", Icons.stopcircle, false, #AnimBundles + 1, function()
 	StopAnim()
 end)
 
--- ==========================================
--- 4. MISC SECTION (All Misc Tools)
--- ==========================================
+-- MISC PAGE
 MakeButton(MiscPage, "Anti Ragdoll", Icons.shield, true, 1, function(state)
 	ToggleRagdoll(state)
 	if state then
@@ -1260,7 +1236,7 @@ MakeButton(MiscPage, "Day", Icons.sun, false, 5, function()
 	if not ShadersEnabled then
 		Lighting.ClockTime = 14
 	else
-		Notify("ALI SP", "Please turn off shaders first.", 4)
+		Notify("ALI SP", "Turn off shaders first", 3)
 	end
 end)
 
@@ -1268,7 +1244,7 @@ MakeButton(MiscPage, "Night", Icons.moon, false, 6, function()
 	if not ShadersEnabled then
 		Lighting.ClockTime = 19
 	else
-		Notify("ALI SP", "Please turn off shaders first.", 4)
+		Notify("ALI SP", "Turn off shaders first", 3)
 	end
 end)
 
@@ -1307,7 +1283,7 @@ end)
 MakeButton(MiscPage, "Free Emotes", Icons.smile, false, 10, function()
 	if not FreeEmotesEnabled then
 		FreeEmotesEnabled = true
-		Notify("ALI SP", "Loading free emotes...", 4)
+		Notify("ALI SP", "Loading free emotes...", 3)
 		pcall(function()
 			loadstring(game:HttpGet("https://raw.githubusercontent.com/H20CalibreYT/SystemBroken/main/AllEmotes"))()
 		end)
@@ -1320,7 +1296,7 @@ end)
 
 MakeButton(MiscPage, "Server Hop", Icons.refreshcw, false, 12, function()
 	if not httprequest then
-		Notify("ALI SP", "HTTP request not supported.", 4)
+		Notify("ALI SP", "HTTP not supported", 3)
 		return
 	end
 	pcall(function()
@@ -1341,7 +1317,7 @@ MakeButton(MiscPage, "Server Hop", Icons.refreshcw, false, 12, function()
 	end)
 end)
 
-local chatInput = MakeInput(MiscPage, "Send chat message...", 13)
+local chatInput = MakeInput(MiscPage, "Send chat...", 13)
 chatInput.FocusLost:Connect(function()
 	if chatInput.Text ~= "" then
 		SendChatMessage(chatInput.Text)
@@ -1349,12 +1325,11 @@ chatInput.FocusLost:Connect(function()
 	end
 end)
 
--- Respawn Handling & Cleanup
 Players.PlayerRemoving:Connect(function(player)
 	if player.Name == TargetedPlayer then
 		TargetedPlayer = nil
 		targetBox.Text = ""
-		Notify("ALI SP", "Targeted player left.", 4)
+		Notify("ALI SP", "Target left", 3)
 	end
 end)
 
@@ -1374,4 +1349,4 @@ plr.CharacterAdded:Connect(function(char)
 end)
 
 SelectTab("PROFILE")
-Notify("ALI SP", "Full GUI loaded successfully.", 3)
+Notify("ALI SP", "Ready.", 3)
