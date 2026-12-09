@@ -1,0 +1,1377 @@
+-- ALI SP FULL UI (Standalone LocalScript)
+-- Full features transferred cleanly, "Game" section removed, "Touch Fling" in CHARACTER, Icons from Icons.txt
+
+if game:GetService("CoreGui"):FindFirstChild("ALI_SP_GUI") then
+	game:GetService("CoreGui"):FindFirstChild("ALI_SP_GUI"):Destroy()
+end
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local HttpService = game:GetService("HttpService")
+local TeleportService = game:GetService("TeleportService")
+local StarterGui = game:GetService("StarterGui")
+local VirtualUser = game:GetService("VirtualUser")
+
+local plr = Players.LocalPlayer
+local mouse = plr:GetMouse()
+local httprequest = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
+
+-- Icons table from Icons.txt
+local Icons = {
+	user = "rbxassetid://10747373176",
+	users = "rbxassetid://10747373426",
+	activity = "rbxassetid://10709752035",
+	target = "rbxassetid://10734977012",
+	sparkles = "rbxassetid://10734966248",
+	settings = "rbxassetid://10734950309",
+	flame = "rbxassetid://10723376114",
+	shield = "rbxassetid://10734951847",
+	shieldcheck = "rbxassetid://10734951367",
+	play = "rbxassetid://10734923549",
+	eye = "rbxassetid://10723346959",
+	crosshair = "rbxassetid://10709818534",
+	navigation = "rbxassetid://10734906744",
+	refreshcw = "rbxassetid://10734933222",
+	sun = "rbxassetid://10734974297",
+	moon = "rbxassetid://10734897102",
+	terminal = "rbxassetid://10734982144",
+	send = "rbxassetid://10734943902",
+	x = "rbxassetid://10747384394",
+	menu = "rbxassetid://10734887784",
+	bomb = "rbxassetid://10709781460",
+	rocket = "rbxassetid://10734934585",
+	smile = "rbxassetid://10734964441",
+	check = "rbxassetid://10709790644",
+	arrowup = "rbxassetid://10709768939",
+	zap = "rbxassetid://10723345749",
+	mousepointerclick = "rbxassetid://10734898355",
+	stopcircle = "rbxassetid://10734972621"
+}
+
+-- Theme Palette (ALI SP Red / Dark Carbon)
+local Theme = {
+	BgDark = Color3.fromRGB(16, 16, 18),
+	PanelDark = Color3.fromRGB(22, 22, 25),
+	CardDark = Color3.fromRGB(19, 19, 22),
+	RedPrimary = Color3.fromRGB(225, 28, 36),
+	RedBright = Color3.fromRGB(255, 48, 56),
+	RedDim = Color3.fromRGB(95, 12, 16),
+	TextWhite = Color3.fromRGB(240, 240, 242),
+	TextMuted = Color3.fromRGB(165, 165, 172),
+	ToggleOff = Color3.fromRGB(215, 30, 38),
+	ToggleOn = Color3.fromRGB(35, 215, 95)
+}
+
+-- State & Variables
+local TargetedPlayer = nil
+local FlySpeed = 50
+local SavedCheckpoint = nil
+local ScriptWhitelist = {}
+local ForceWhitelist = {}
+local TouchFlingActive = false
+local FreeEmotesEnabled = false
+local AntiRagdollConn = nil
+local AntiAFKConn = nil
+local AntiChatSpyActive = false
+local ShadersEnabled = false
+local SavedSkyChildren = {}
+
+local Velocity_Asset = Instance.new("BodyAngularVelocity")
+Velocity_Asset.Name = "BreakVelocity"
+Velocity_Asset.AngularVelocity = Vector3.zero
+Velocity_Asset.MaxTorque = Vector3.new(50000, 50000, 50000)
+Velocity_Asset.P = 1250
+
+local function Notify(title, text, dur)
+	pcall(function()
+		StarterGui:SetCore("SendNotification", {
+			Title = title or "ALI SP",
+			Text = text or "",
+			Duration = dur or 4
+		})
+	end)
+end
+
+local function RandomChar()
+	local length = math.random(1, 5)
+	local array = {}
+	for i = 1, length do
+		array[i] = string.char(math.random(32, 126))
+	end
+	return table.concat(array)
+end
+
+local function GetPing()
+	local ok, val = pcall(function()
+		return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() / 1000
+	end)
+	return (ok and type(val) == "number") and val or 0.1
+end
+
+local function GetCharacter(p)
+	return p and p.Character
+end
+
+local function GetRoot(p)
+	local char = GetCharacter(p)
+	return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+local function GetPlayer(queryText)
+	if not queryText or queryText == "" then return nil end
+	local q = queryText:lower():gsub("^@", "")
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Name:lower():find(q, 1, true) or p.DisplayName:lower():find(q, 1, true) then
+			return p
+		end
+	end
+	return nil
+end
+
+local function TeleportTO(posX, posY, posZ, targetMode, method)
+	pcall(function()
+		local root = GetRoot(plr)
+		if not root then return end
+		if method == "safe" then
+			task.spawn(function()
+				for _ = 1, 25 do
+					task.wait()
+					local r = GetRoot(plr)
+					if not r then break end
+					r.AssemblyLinearVelocity = Vector3.zero
+					r.AssemblyAngularVelocity = Vector3.zero
+					if targetMode == "pos" then
+						r.CFrame = CFrame.new(posX, posY, posZ)
+					elseif typeof(targetMode) == "Instance" and targetMode:IsA("Player") then
+						local tR = GetRoot(targetMode)
+						if tR then
+							r.CFrame = CFrame.new(tR.Position) + Vector3.new(0, 2, 0)
+						end
+					end
+				end
+			end)
+		else
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+			if targetMode == "pos" then
+				root.CFrame = CFrame.new(posX, posY, posZ)
+			elseif typeof(targetMode) == "Instance" and targetMode:IsA("Player") then
+				local tR = GetRoot(targetMode)
+				if tR then
+					root.CFrame = CFrame.new(tR.Position) + Vector3.new(0, 2, 0)
+				end
+			end
+		end
+	end)
+end
+
+local function PredictionTP(player, method)
+	pcall(function()
+		local root = GetRoot(plr)
+		local tRoot = GetRoot(player)
+		if not root or not tRoot then return end
+		local pos = tRoot.Position
+		local vel = tRoot.AssemblyLinearVelocity
+		local ping = GetPing()
+		local pred = CFrame.new(
+			pos.X + vel.X * (ping * 3.5),
+			pos.Y + vel.Y * (ping * 2),
+			pos.Z + vel.Z * (ping * 3.5)
+		)
+		root.CFrame = pred
+		if method == "safe" then
+			task.wait()
+			root.CFrame = CFrame.new(pos)
+			task.wait()
+			root.CFrame = pred
+		end
+	end)
+end
+
+local function GetPush()
+	local TempPush = nil
+	pcall(function()
+		if plr.Backpack and plr.Backpack:FindFirstChild("Push") then
+			local pTool = plr.Backpack.Push
+			if plr.Character then pTool.Parent = plr.Character end
+			TempPush = pTool
+		end
+		for _, v in ipairs(Players:GetPlayers()) do
+			if v.Character and v.Character:FindFirstChild("Push") then
+				TempPush = v.Character.Push
+			end
+		end
+	end)
+	return TempPush
+end
+
+local function Push(Target)
+	pcall(function()
+		local pushObj = GetPush()
+		if pushObj and pushObj:FindFirstChild("PushTool") and Target and Target.Character then
+			pushObj.PushTool:FireServer(Target.Character)
+		end
+		if plr.Character and plr.Character:FindFirstChild("Push") and plr.Backpack then
+			plr.Character.Push.Parent = plr.Backpack
+		end
+		for _, toolName in ipairs({ "ModdedPush", "ClickTarget", "potion" }) do
+			if plr.Character and plr.Character:FindFirstChild(toolName) and plr.Backpack then
+				local t = plr.Character[toolName]
+				t.Parent = plr.Backpack
+				t.Parent = plr.Character
+			end
+		end
+	end)
+end
+
+local function ToggleVoidProtection(state)
+	pcall(function()
+		if state then
+			workspace.FallenPartsDestroyHeight = 0 / 0
+		else
+			workspace.FallenPartsDestroyHeight = -500
+		end
+	end)
+end
+
+local function ToggleRagdoll(bool)
+	pcall(function()
+		local char = plr.Character
+		if not char then return end
+		for _, name in ipairs({ "Falling down", "Swimming", "StartRagdoll", "Pushed", "RagdollMe" }) do
+			local obj = char:FindFirstChild(name)
+			if obj and (obj:IsA("Script") or obj:IsA("LocalScript") or obj:FindFirstChild("Disabled") ~= nil) then
+				obj.Disabled = bool
+			end
+		end
+	end)
+end
+
+local function PlayAnim(id, timePos, speed)
+	pcall(function()
+		local char = plr.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local animScript = char and char:FindFirstChild("Animate")
+		if not hum then return end
+		if animScript then animScript.Disabled = false end
+		for _, track in ipairs(hum:GetPlayingAnimationTracks()) do
+			track:Stop()
+		end
+		if animScript then animScript.Disabled = true end
+		local anim = Instance.new("Animation")
+		anim.AnimationId = "rbxassetid://" .. tostring(id)
+		local loaded = hum:LoadAnimation(anim)
+		loaded:Play()
+		if timePos then loaded.TimePosition = timePos end
+		if speed then loaded:AdjustSpeed(speed) end
+	end)
+end
+
+local function StopAnim()
+	pcall(function()
+		local char = plr.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local animScript = char and char:FindFirstChild("Animate")
+		if animScript then animScript.Disabled = false end
+		if hum then
+			for _, track in ipairs(hum:GetPlayingAnimationTracks()) do
+				track:Stop()
+			end
+		end
+	end)
+end
+
+local function ApplyCharacterBundle(bundle)
+	pcall(function()
+		local char = plr.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local animate = char and char:FindFirstChild("Animate")
+		if not char or not hum or not animate then return end
+		animate.Disabled = true
+		StopAnim()
+		if animate:FindFirstChild("idle") then
+			if animate.idle:FindFirstChild("Animation1") then animate.idle.Animation1.AnimationId = "rbxassetid://" .. bundle.idle1 end
+			if animate.idle:FindFirstChild("Animation2") then animate.idle.Animation2.AnimationId = "rbxassetid://" .. bundle.idle2 end
+		end
+		if animate:FindFirstChild("walk") and animate.walk:FindFirstChild("WalkAnim") then
+			animate.walk.WalkAnim.AnimationId = "rbxassetid://" .. bundle.walk
+		end
+		if animate:FindFirstChild("run") and animate.run:FindFirstChild("RunAnim") then
+			animate.run.RunAnim.AnimationId = "rbxassetid://" .. bundle.run
+		end
+		if animate:FindFirstChild("jump") and animate.jump:FindFirstChild("JumpAnim") then
+			animate.jump.JumpAnim.AnimationId = "rbxassetid://" .. bundle.jump
+		end
+		if animate:FindFirstChild("climb") and animate.climb:FindFirstChild("ClimbAnim") then
+			animate.climb.ClimbAnim.AnimationId = "rbxassetid://" .. bundle.climb
+		end
+		if animate:FindFirstChild("fall") and animate.fall:FindFirstChild("FallAnim") then
+			animate.fall.FallAnim.AnimationId = "rbxassetid://" .. bundle.fall
+		end
+		hum:ChangeState(Enum.HumanoidStateType.Landed)
+		animate.Disabled = false
+	end)
+end
+
+local function SendChatMessage(msg)
+	if not msg or msg == "" then return end
+	pcall(function()
+		local textChatService = game:GetService("TextChatService")
+		if textChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+			local channels = textChatService:FindFirstChild("TextChannels")
+			local general = channels and (channels:FindFirstChild("RBXGeneral") or channels:GetChildren()[1])
+			if general and general.SendAsync then
+				general:SendAsync(msg)
+				return
+			end
+		end
+		local legacyEvents = game:GetService("ReplicatedStorage"):FindFirstChild("DefaultChatSystemChatEvents")
+		if legacyEvents and legacyEvents:FindFirstChild("SayMessageRequest") then
+			legacyEvents.SayMessageRequest:FireServer(msg, "All")
+		end
+	end)
+end
+
+-- Touch Fling Loop (Transferred from Game)
+local function RunTouchFlingLoop()
+	task.spawn(function()
+		while TouchFlingActive do
+			pcall(function()
+				local root = GetRoot(plr)
+				if root then
+					local savedVel = root.AssemblyLinearVelocity
+					root.AssemblyLinearVelocity = Vector3.new(math.random(-150, 150), -25000, math.random(-150, 150))
+					RunService.RenderStepped:Wait()
+					if root then
+						root.AssemblyLinearVelocity = savedVel
+					end
+				end
+			end)
+			RunService.Heartbeat:Wait()
+		end
+	end)
+end
+
+-- GUI Construction
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "ALI_SP_GUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = game:GetService("CoreGui")
+
+local function AddCorner(inst, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius or 6)
+	c.Parent = inst
+	return c
+end
+
+local function AddStroke(inst, color, thickness, transparency)
+	local s = Instance.new("UIStroke")
+	s.Color = color or Theme.RedPrimary
+	s.Thickness = thickness or 1.5
+	s.Transparency = transparency or 0
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = inst
+	return s
+end
+
+-- Toggle Button (Open / Close Menu)
+local OpenCloseBtn = Instance.new("ImageButton")
+OpenCloseBtn.Name = "OpenCloseToggle"
+OpenCloseBtn.Parent = ScreenGui
+OpenCloseBtn.Position = UDim2.new(0, 14, 0, 72)
+OpenCloseBtn.Size = UDim2.new(0, 42, 0, 42)
+OpenCloseBtn.BackgroundColor3 = Theme.BgDark
+OpenCloseBtn.Image = Icons.menu
+OpenCloseBtn.ImageColor3 = Theme.RedBright
+OpenCloseBtn.Active = true
+OpenCloseBtn.Draggable = true
+AddCorner(OpenCloseBtn, 8)
+AddStroke(OpenCloseBtn, Theme.RedPrimary, 2, 0.05)
+
+-- Main Menu Frame ("ALI SP")
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainWindow"
+MainFrame.Parent = ScreenGui
+MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+MainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+MainFrame.Size = UDim2.new(0, 520, 0, 325)
+MainFrame.BackgroundColor3 = Theme.BgDark
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.ClipsDescendants = true
+AddCorner(MainFrame, 8)
+AddStroke(MainFrame, Theme.RedPrimary, 2.2, 0)
+
+local InnerFrame = Instance.new("Frame")
+InnerFrame.Name = "InnerBorder"
+InnerFrame.Parent = MainFrame
+InnerFrame.Position = UDim2.new(0, 6, 0, 34)
+InnerFrame.Size = UDim2.new(1, -12, 1, -40)
+InnerFrame.BackgroundColor3 = Theme.PanelDark
+InnerFrame.BackgroundTransparency = 0.25
+AddCorner(InnerFrame, 6)
+AddStroke(InnerFrame, Theme.RedPrimary, 1.2, 0.35)
+
+-- Top Header Bar
+local HeaderBar = Instance.new("Frame")
+HeaderBar.Name = "HeaderBar"
+HeaderBar.Parent = MainFrame
+HeaderBar.Position = UDim2.new(0, 6, 0, 4)
+HeaderBar.Size = UDim2.new(1, -12, 0, 26)
+HeaderBar.BackgroundTransparency = 1
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Name = "TitleLabel"
+TitleLabel.Parent = HeaderBar
+TitleLabel.Position = UDim2.new(0, 6, 0, 0)
+TitleLabel.Size = UDim2.new(0, 220, 1, 0)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.Text = "ALI SP"
+TitleLabel.TextColor3 = Theme.RedBright
+TitleLabel.TextSize = 15
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local CloseBtn = Instance.new("ImageButton")
+CloseBtn.Name = "CloseButton"
+CloseBtn.Parent = HeaderBar
+CloseBtn.AnchorPoint = Vector2.new(1, 0.5)
+CloseBtn.Position = UDim2.new(1, -4, 0.5, 0)
+CloseBtn.Size = UDim2.new(0, 20, 0, 20)
+CloseBtn.BackgroundTransparency = 1
+CloseBtn.Image = Icons.x
+CloseBtn.ImageColor3 = Theme.RedBright
+
+CloseBtn.MouseButton1Click:Connect(function()
+	MainFrame.Visible = false
+end)
+
+OpenCloseBtn.MouseButton1Click:Connect(function()
+	MainFrame.Visible = not MainFrame.Visible
+end)
+
+UserInputService.InputBegan:Connect(function(input, gp)
+	if not gp and input.KeyCode == Enum.KeyCode.B then
+		MainFrame.Visible = not MainFrame.Visible
+	end
+end)
+
+-- Left Sidebar (No "Game" section)
+local Sidebar = Instance.new("Frame")
+Sidebar.Name = "Sidebar"
+Sidebar.Parent = InnerFrame
+Sidebar.Position = UDim2.new(0, 8, 0, 8)
+Sidebar.Size = UDim2.new(0, 134, 1, -16)
+Sidebar.BackgroundTransparency = 1
+
+local SidebarLayout = Instance.new("UIListLayout")
+SidebarLayout.Parent = Sidebar
+SidebarLayout.Padding = UDim.new(0, 6)
+SidebarLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+local ContentHolder = Instance.new("Frame")
+ContentHolder.Name = "ContentHolder"
+ContentHolder.Parent = InnerFrame
+ContentHolder.Position = UDim2.new(0, 150, 0, 8)
+ContentHolder.Size = UDim2.new(1, -158, 1, -16)
+ContentHolder.BackgroundColor3 = Theme.CardDark
+AddCorner(ContentHolder, 6)
+AddStroke(ContentHolder, Theme.RedPrimary, 1.3, 0.25)
+
+local Pages = {}
+local SidebarButtons = {}
+
+local function CreatePage(name, useGrid)
+	local page = Instance.new("ScrollingFrame")
+	page.Name = name .. "_Page"
+	page.Parent = ContentHolder
+	page.Size = UDim2.new(1, -10, 1, -10)
+	page.Position = UDim2.new(0, 5, 0, 5)
+	page.BackgroundTransparency = 1
+	page.BorderSizePixel = 0
+	page.ScrollBarThickness = 4
+	page.ScrollBarImageColor3 = Theme.RedPrimary
+	page.Visible = false
+	page.CanvasSize = UDim2.new(0, 0, 0, 0)
+
+	if useGrid ~= false then
+		page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		local grid = Instance.new("UIGridLayout")
+		grid.Parent = page
+		grid.CellSize = UDim2.new(0.485, 0, 0, 32)
+		grid.CellPadding = UDim2.new(0.03, 0, 0, 8)
+		grid.SortOrder = Enum.SortOrder.LayoutOrder
+	end
+
+	Pages[name] = page
+	return page
+end
+
+-- PROFILE PAGE
+local ProfilePage = CreatePage("PROFILE", false)
+do
+	local AvatarBox = Instance.new("ImageLabel")
+	AvatarBox.Parent = ProfilePage
+	AvatarBox.Position = UDim2.new(0, 14, 0, 18)
+	AvatarBox.Size = UDim2.new(0, 92, 0, 92)
+	AvatarBox.BackgroundColor3 = Theme.BgDark
+	AvatarBox.Image = Players:GetUserThumbnailAsync(plr.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size420x420)
+	AddCorner(AvatarBox, 8)
+	AddStroke(AvatarBox, Theme.RedPrimary, 1.4, 0.2)
+
+	local RoleTitle = Instance.new("TextLabel")
+	RoleTitle.Parent = ProfilePage
+	RoleTitle.Position = UDim2.new(0, 118, 0, 22)
+	RoleTitle.Size = UDim2.new(1, -126, 0, 24)
+	RoleTitle.BackgroundTransparency = 1
+	RoleTitle.Font = Enum.Font.GothamBold
+	RoleTitle.Text = "USER PROFILE"
+	RoleTitle.TextColor3 = Theme.RedBright
+	RoleTitle.TextSize = 15
+	RoleTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+	local HandleLabel = Instance.new("TextLabel")
+	HandleLabel.Parent = ProfilePage
+	HandleLabel.Position = UDim2.new(0, 118, 0, 48)
+	HandleLabel.Size = UDim2.new(1, -126, 0, 20)
+	HandleLabel.BackgroundTransparency = 1
+	HandleLabel.Font = Enum.Font.GothamMedium
+	HandleLabel.Text = "@" .. plr.Name
+	HandleLabel.TextColor3 = Theme.TextWhite
+	HandleLabel.TextSize = 13
+	HandleLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+	local DisplayLabel = Instance.new("TextLabel")
+	DisplayLabel.Parent = ProfilePage
+	DisplayLabel.Position = UDim2.new(0, 118, 0, 70)
+	DisplayLabel.Size = UDim2.new(1, -126, 0, 20)
+	DisplayLabel.BackgroundTransparency = 1
+	DisplayLabel.Font = Enum.Font.Gotham
+	DisplayLabel.Text = "Display: " .. plr.DisplayName .. " | ID: " .. tostring(plr.UserId)
+	DisplayLabel.TextColor3 = Theme.TextMuted
+	DisplayLabel.TextSize = 11
+	DisplayLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+	local StatusBar = Instance.new("Frame")
+	StatusBar.Parent = ProfilePage
+	StatusBar.Position = UDim2.new(0, 10, 1, -56)
+	StatusBar.Size = UDim2.new(1, -20, 0, 44)
+	StatusBar.BackgroundColor3 = Theme.BgDark
+	AddCorner(StatusBar, 6)
+	AddStroke(StatusBar, Theme.RedPrimary, 1.3, 0.25)
+
+	local StatusIcon = Instance.new("ImageLabel")
+	StatusIcon.Parent = StatusBar
+	StatusIcon.Position = UDim2.new(0, 10, 0.5, -9)
+	StatusIcon.Size = UDim2.new(0, 18, 0, 18)
+	StatusIcon.BackgroundTransparency = 1
+	StatusIcon.Image = Icons.shieldcheck
+	StatusIcon.ImageColor3 = Theme.RedBright
+
+	local StatusText = Instance.new("TextLabel")
+	StatusText.Parent = StatusBar
+	StatusText.Position = UDim2.new(0, 34, 0, 0)
+	StatusText.Size = UDim2.new(1, -42, 1, 0)
+	StatusText.BackgroundTransparency = 1
+	StatusText.Font = Enum.Font.GothamMedium
+	StatusText.Text = "ALI SP Full Ready | [B] Toggle Menu"
+	StatusText.TextColor3 = Theme.TextMuted
+	StatusText.TextSize = 12
+	StatusText.TextXAlignment = Enum.TextXAlignment.Left
+end
+
+local CharacterPage = CreatePage("CHARACTER", true)
+local TargetPage = CreatePage("TARGET", true)
+local AnimsPage = CreatePage("ANIMS", true)
+local MiscPage = CreatePage("MISC", true)
+
+local function SelectTab(name)
+	for tabName, page in pairs(Pages) do
+		page.Visible = (tabName == name)
+	end
+	for tabName, btn in pairs(SidebarButtons) do
+		local active = (tabName == name)
+		btn.BackgroundColor3 = active and Theme.RedDim or Theme.CardDark
+		local stroke = btn:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Color = active and Theme.RedBright or Theme.RedPrimary
+			stroke.Transparency = active and 0 or 0.35
+		end
+	end
+end
+
+local function AddSidebarTab(name, iconId, order)
+	local btn = Instance.new("TextButton")
+	btn.Name = name .. "_Tab"
+	btn.Parent = Sidebar
+	btn.LayoutOrder = order
+	btn.Size = UDim2.new(1, 0, 0, 42)
+	btn.BackgroundColor3 = Theme.CardDark
+	btn.Text = ""
+	btn.AutoButtonColor = false
+	AddCorner(btn, 6)
+	AddStroke(btn, Theme.RedPrimary, 1.4, 0.3)
+
+	local icon = Instance.new("ImageLabel")
+	icon.Parent = btn
+	icon.Position = UDim2.new(0, 10, 0.5, -9)
+	icon.Size = UDim2.new(0, 18, 0, 18)
+	icon.BackgroundTransparency = 1
+	icon.Image = iconId
+	icon.ImageColor3 = Theme.RedBright
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Parent = btn
+	lbl.Position = UDim2.new(0, 34, 0, 0)
+	lbl.Size = UDim2.new(1, -38, 1, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Font = Enum.Font.GothamBold
+	lbl.Text = name
+	lbl.TextColor3 = Theme.TextWhite
+	lbl.TextSize = 11
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+
+	SidebarButtons[name] = btn
+	btn.MouseButton1Click:Connect(function()
+		SelectTab(name)
+	end)
+end
+
+AddSidebarTab("PROFILE", Icons.user, 1)
+AddSidebarTab("CHARACTER", Icons.activity, 2)
+AddSidebarTab("TARGET", Icons.target, 3)
+AddSidebarTab("ANIMS", Icons.sparkles, 4)
+AddSidebarTab("MISC", Icons.settings, 5)
+
+local function MakeButton(parent, labelText, iconId, isToggle, order, callback)
+	local btn = Instance.new("TextButton")
+	btn.Name = labelText:gsub("[^%w_]", "_") .. "_Btn"
+	btn.Parent = parent
+	btn.LayoutOrder = order
+	btn.BackgroundColor3 = Theme.PanelDark
+	btn.Text = ""
+	btn.AutoButtonColor = false
+	AddCorner(btn, 6)
+	AddStroke(btn, Theme.RedPrimary, 1.3, 0.3)
+
+	local icon = Instance.new("ImageLabel")
+	icon.Parent = btn
+	icon.Position = UDim2.new(0, 8, 0.5, -8)
+	icon.Size = UDim2.new(0, 16, 0, 16)
+	icon.BackgroundTransparency = 1
+	icon.Image = iconId or Icons.play
+	icon.ImageColor3 = Theme.RedBright
+
+	local txt = Instance.new("TextLabel")
+	txt.Parent = btn
+	txt.Position = UDim2.new(0, 28, 0, 0)
+	txt.Size = UDim2.new(1, isToggle and -62 or -34, 1, 0)
+	txt.BackgroundTransparency = 1
+	txt.Font = Enum.Font.GothamBold
+	txt.Text = labelText
+	txt.TextColor3 = Theme.TextWhite
+	txt.TextSize = 11
+	txt.TextXAlignment = Enum.TextXAlignment.Left
+	txt.TextTruncate = Enum.TextTruncate.AtEnd
+
+	local indicator
+	local state = false
+
+	if isToggle then
+		indicator = Instance.new("Frame")
+		indicator.Name = "ToggleDot"
+		indicator.Parent = btn
+		indicator.AnchorPoint = Vector2.new(1, 0.5)
+		indicator.Position = UDim2.new(1, -8, 0.5, 0)
+		indicator.Size = UDim2.new(0, 22, 0, 12)
+		indicator.BackgroundColor3 = Theme.ToggleOff
+		AddCorner(indicator, 6)
+
+		local knob = Instance.new("Frame")
+		knob.Parent = indicator
+		knob.Position = UDim2.new(0, 2, 0.5, -4)
+		knob.Size = UDim2.new(0, 8, 0, 8)
+		knob.BackgroundColor3 = Theme.TextWhite
+		AddCorner(knob, 4)
+	end
+
+	local function SetState(newState)
+		state = newState
+		if isToggle and indicator then
+			indicator.BackgroundColor3 = state and Theme.ToggleOn or Theme.ToggleOff
+			local knob = indicator:FindFirstChildOfClass("Frame")
+			if knob then
+				knob.Position = state and UDim2.new(1, -10, 0.5, -4) or UDim2.new(0, 2, 0.5, -4)
+			end
+		end
+	end
+
+	btn.MouseButton1Click:Connect(function()
+		if isToggle then
+			SetState(not state)
+			if callback then callback(state, SetState) end
+		else
+			if callback then callback() end
+		end
+	end)
+
+	return btn, SetState
+end
+
+local function MakeInput(parent, placeholder, order)
+	local box = Instance.new("TextBox")
+	box.Parent = parent
+	box.LayoutOrder = order
+	box.BackgroundColor3 = Theme.BgDark
+	box.Font = Enum.Font.Gotham
+	box.PlaceholderText = placeholder
+	box.PlaceholderColor3 = Theme.TextMuted
+	box.Text = ""
+	box.TextColor3 = Theme.TextWhite
+	box.TextSize = 11
+	box.ClearTextOnFocus = false
+	AddCorner(box, 6)
+	AddStroke(box, Theme.RedPrimary, 1.2, 0.35)
+	return box
+end
+
+-- ==========================================
+-- 1. CHARACTER SECTION (Includes Touch Fling)
+-- ==========================================
+local speedBox = MakeInput(CharacterPage, "WalkSpeed [1-99999]", 1)
+MakeButton(CharacterPage, "Walk Speed", Icons.activity, false, 2, function()
+	pcall(function()
+		local n = tonumber(speedBox.Text:gsub("%D", "")) or 16
+		local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+		if hum then hum.WalkSpeed = n end
+		Notify("ALI SP", "Walk speed updated (" .. n .. ")", 3)
+	end)
+end)
+
+local jumpBox = MakeInput(CharacterPage, "JumpPower [1-99999]", 3)
+MakeButton(CharacterPage, "Jump Power", Icons.arrowup, false, 4, function()
+	pcall(function()
+		local n = tonumber(jumpBox.Text:gsub("%D", "")) or 50
+		local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.UseJumpPower = true
+			hum.JumpPower = n
+		end
+		Notify("ALI SP", "Jump power updated (" .. n .. ")", 3)
+	end)
+end)
+
+local flyBox = MakeInput(CharacterPage, "FlySpeed [1-99999]", 5)
+MakeButton(CharacterPage, "Fly Speed", Icons.rocket, false, 6, function()
+	local n = tonumber(flyBox.Text:gsub("%D", "")) or 50
+	FlySpeed = n
+	Notify("ALI SP", "Fly speed updated (" .. FlySpeed .. ")", 3)
+end)
+
+local flying = false
+local flyRenderConn = nil
+local setFlyState
+_, setFlyState = MakeButton(CharacterPage, "Fly", Icons.rocket, true, 7, function(state)
+	flying = state
+	pcall(function()
+		local char = plr.Character
+		local root = GetRoot(plr)
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not root or not hum then return end
+
+		if flying then
+			hum.PlatformStand = true
+			PlayAnim(10714347256, 4, 0)
+			local bv = Instance.new("BodyVelocity")
+			bv.Name = "ALI_SP_FlyBV"
+			bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+			bv.Velocity = Vector3.zero
+			bv.Parent = root
+
+			local bg = Instance.new("BodyGyro")
+			bg.Name = "ALI_SP_FlyBG"
+			bg.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+			bg.P = 9e4
+			bg.CFrame = root.CFrame
+			bg.Parent = root
+
+			flyRenderConn = RunService.RenderStepped:Connect(function()
+				if not flying or not bv.Parent or not bg.Parent then return end
+				local cam = workspace.CurrentCamera
+				local f = (UserInputService:IsKeyDown(Enum.KeyCode.W) and 1 or 0) + (UserInputService:IsKeyDown(Enum.KeyCode.S) and -1 or 0)
+				local r = (UserInputService:IsKeyDown(Enum.KeyCode.D) and 1 or 0) + (UserInputService:IsKeyDown(Enum.KeyCode.A) and -1 or 0)
+				local vel = Vector3.zero
+				if f ~= 0 or r ~= 0 then
+					vel = (cam.CFrame.LookVector * f + cam.CFrame.RightVector * r).Unit * FlySpeed
+				end
+				bv.Velocity = vel
+				bg.CFrame = CFrame.lookAt(root.Position, root.Position + cam.CFrame.LookVector)
+			end)
+		else
+			if flyRenderConn then flyRenderConn:Disconnect() flyRenderConn = nil end
+			if root:FindFirstChild("ALI_SP_FlyBV") then root.ALI_SP_FlyBV:Destroy() end
+			if root:FindFirstChild("ALI_SP_FlyBG") then root.ALI_SP_FlyBG:Destroy() end
+			hum.PlatformStand = false
+			StopAnim()
+		end
+	end)
+end)
+
+-- Touch Fling (Transferred from Game)
+local setTouchFlingState
+_, setTouchFlingState = MakeButton(CharacterPage, "Touch Fling", Icons.flame, true, 8, function(state)
+	TouchFlingActive = state
+	if TouchFlingActive then
+		local r = GetRoot(plr)
+		if r then
+			local fixpos = r.Position
+			ToggleVoidProtection(true)
+			RunTouchFlingLoop()
+			TeleportTO(fixpos.X, fixpos.Y, fixpos.Z, "pos", "safe")
+			ToggleVoidProtection(false)
+		end
+		Notify("ALI SP", "Touch Fling Enabled", 3)
+	else
+		Notify("ALI SP", "Touch Fling Disabled", 3)
+	end
+end)
+
+MakeButton(CharacterPage, "Save Checkpoint", Icons.check, false, 9, function()
+	local r = GetRoot(plr)
+	if r then
+		SavedCheckpoint = r.Position
+		Notify("ALI SP", "Checkpoint saved.", 3)
+	end
+end)
+
+MakeButton(CharacterPage, "Clear Checkpoint", Icons.x, false, 10, function()
+	SavedCheckpoint = nil
+	Notify("ALI SP", "Checkpoint cleared.", 3)
+end)
+
+MakeButton(CharacterPage, "Respawn", Icons.refreshcw, false, 11, function()
+	local r = GetRoot(plr)
+	local pos = r and r.Position
+	local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+	if hum then hum.Health = 0 end
+	if pos then
+		plr.CharacterAdded:Wait()
+		task.wait(GetPing() + 0.15)
+		TeleportTO(pos.X, pos.Y, pos.Z, "pos", "safe")
+	end
+end)
+
+-- ==========================================
+-- 2. TARGET SECTION (All Target Actions)
+-- ==========================================
+local targetBox = MakeInput(TargetPage, "@target...", 1)
+targetBox.FocusLost:Connect(function()
+	local found = GetPlayer(targetBox.Text)
+	if found and not table.find(ForceWhitelist, found.UserId) then
+		TargetedPlayer = found.Name
+		targetBox.Text = found.Name
+		Notify("ALI SP", "Target: @" .. found.Name .. " (" .. found.DisplayName .. ")", 4)
+	else
+		TargetedPlayer = nil
+		targetBox.Text = ""
+		Notify("ALI SP", "Invalid or whitelisted target.", 3)
+	end
+end)
+
+MakeButton(TargetPage, "Click Target Tool", Icons.mousepointerclick, false, 2, function()
+	local tool = Instance.new("Tool")
+	tool.Name = "ClickTarget"
+	tool.RequiresHandle = false
+	tool.ToolTip = "Select Target"
+	tool.Activated:Connect(function()
+		local hit = mouse.Target
+		local person = nil
+		if hit and hit.Parent then
+			if hit.Parent:IsA("Model") then
+				person = Players:GetPlayerFromCharacter(hit.Parent)
+			elseif hit.Parent:IsA("Accessory") and hit.Parent.Parent then
+				person = Players:GetPlayerFromCharacter(hit.Parent.Parent)
+			end
+		end
+		if person and not table.find(ForceWhitelist, person.UserId) then
+			TargetedPlayer = person.Name
+			targetBox.Text = person.Name
+			Notify("ALI SP", "Selected @" .. person.Name, 3)
+		end
+	end)
+	tool.Parent = plr.Backpack
+end)
+
+MakeButton(TargetPage, "Teleport", Icons.navigation, false, 3, function()
+	if TargetedPlayer and Players:FindFirstChild(TargetedPlayer) then
+		TeleportTO(0, 0, 0, Players[TargetedPlayer], "safe")
+	end
+end)
+
+local viewingTarget = false
+MakeButton(TargetPage, "View", Icons.eye, true, 4, function(state)
+	viewingTarget = state
+	task.spawn(function()
+		while viewingTarget do
+			pcall(function()
+				local t = TargetedPlayer and Players:FindFirstChild(TargetedPlayer)
+				local hum = t and t.Character and t.Character:FindFirstChildOfClass("Humanoid")
+				if hum then
+					workspace.CurrentCamera.CameraSubject = hum
+				end
+			end)
+			task.wait(0.25)
+		end
+		pcall(function()
+			local myHum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+			if myHum then workspace.CurrentCamera.CameraSubject = myHum end
+		end)
+	end)
+end)
+
+local flingTargetActive = false
+MakeButton(TargetPage, "Fling", Icons.flame, true, 5, function(state, setState)
+	if not TargetedPlayer or not Players:FindFirstChild(TargetedPlayer) then
+		setState(false)
+		return
+	end
+	flingTargetActive = state
+	TouchFlingActive = state
+	setTouchFlingState(state)
+	if flingTargetActive then
+		RunTouchFlingLoop()
+		local oldPos = GetRoot(plr) and GetRoot(plr).Position
+		task.spawn(function()
+			while flingTargetActive do
+				local t = Players:FindFirstChild(TargetedPlayer)
+				if not t then break end
+				PredictionTP(t, "safe")
+				task.wait(0.05)
+			end
+			flingTargetActive = false
+			TouchFlingActive = false
+			setTouchFlingState(false)
+			if oldPos then
+				TeleportTO(oldPos.X, oldPos.Y, oldPos.Z, "pos", "safe")
+			end
+		end)
+	end
+end)
+
+local focusTargetActive = false
+MakeButton(TargetPage, "Focus", Icons.crosshair, true, 6, function(state, setState)
+	if not TargetedPlayer or not Players:FindFirstChild(TargetedPlayer) then
+		setState(false)
+		return
+	end
+	focusTargetActive = state
+	task.spawn(function()
+		while focusTargetActive do
+			local t = TargetedPlayer and Players:FindFirstChild(TargetedPlayer)
+			if not t then break end
+			TeleportTO(0, 0, 0, t)
+			Push(t)
+			task.wait(0.2)
+		end
+	end)
+end)
+
+MakeButton(TargetPage, "Push", Icons.zap, false, 7, function()
+	local t = TargetedPlayer and Players:FindFirstChild(TargetedPlayer)
+	if t then
+		local root = GetRoot(plr)
+		local oldCF = root and root.CFrame
+		PredictionTP(t)
+		task.wait(GetPing() + 0.05)
+		Push(t)
+		if root and oldCF then root.CFrame = oldCF end
+	end
+end)
+
+MakeButton(TargetPage, "Whitelist", Icons.shieldcheck, false, 8, function()
+	if TargetedPlayer and Players:FindFirstChild(TargetedPlayer) then
+		local uid = Players[TargetedPlayer].UserId
+		local idx = table.find(ScriptWhitelist, uid)
+		if idx then
+			table.remove(ScriptWhitelist, idx)
+			Notify("ALI SP", TargetedPlayer .. " removed from whitelist.", 3)
+		else
+			table.insert(ScriptWhitelist, uid)
+			Notify("ALI SP", TargetedPlayer .. " added to whitelist.", 3)
+		end
+	end
+end)
+
+local function RunAttachLoop(getFlag, animId, animTime, offsetBuilder)
+	task.spawn(function()
+		if animId then PlayAnim(animId, animTime or 0, 0) end
+		while getFlag() do
+			pcall(function()
+				local t = TargetedPlayer and Players:FindFirstChild(TargetedPlayer)
+				local myRoot = GetRoot(plr)
+				if t and t.Character and myRoot then
+					if not myRoot:FindFirstChild("BreakVelocity") then
+						local vClone = Velocity_Asset:Clone()
+						vClone.Parent = myRoot
+					end
+					local cf = offsetBuilder(t.Character)
+					if cf then
+						myRoot.CFrame = cf
+						myRoot.AssemblyLinearVelocity = Vector3.zero
+					end
+				end
+			end)
+			task.wait()
+		end
+		StopAnim()
+		pcall(function()
+			local myRoot = GetRoot(plr)
+			if myRoot and myRoot:FindFirstChild("BreakVelocity") then
+				myRoot.BreakVelocity:Destroy()
+			end
+		end)
+	end)
+end
+
+local bangActive = false
+MakeButton(TargetPage, "Bang", Icons.sparkles, true, 9, function(state)
+	bangActive = state
+	if bangActive then
+		RunAttachLoop(function() return bangActive end, 5918726674, 0, function(char)
+			local r = char:FindFirstChild("HumanoidRootPart")
+			return r and (r.CFrame * CFrame.new(0, 0, 1.1))
+		end)
+	end
+end)
+
+local headsitActive = false
+MakeButton(TargetPage, "Headsit", Icons.user, true, 10, function(state)
+	headsitActive = state
+	if headsitActive then
+		RunAttachLoop(function() return headsitActive end, nil, 0, function(char)
+			local head = char:FindFirstChild("Head")
+			local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+			if hum then hum.Sit = true end
+			return head and (head.CFrame * CFrame.new(0, 2, 0))
+		end)
+	end
+end)
+
+local standActive = false
+MakeButton(TargetPage, "Stand", Icons.user, true, 11, function(state)
+	standActive = state
+	if standActive then
+		RunAttachLoop(function() return standActive end, 13823324057, 4, function(char)
+			local r = char:FindFirstChild("HumanoidRootPart")
+			return r and (r.CFrame * CFrame.new(-3, 1, 0))
+		end)
+	end
+end)
+
+local backpackActive = false
+MakeButton(TargetPage, "Backpack", Icons.user, true, 12, function(state)
+	backpackActive = state
+	if backpackActive then
+		RunAttachLoop(function() return backpackActive end, nil, 0, function(char)
+			local r = char:FindFirstChild("HumanoidRootPart")
+			local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+			if hum then hum.Sit = true end
+			return r and (r.CFrame * CFrame.new(0, 0, 1.2) * CFrame.Angles(0, -3, 0))
+		end)
+	end
+end)
+
+local doggyActive = false
+MakeButton(TargetPage, "Doggy", Icons.sparkles, true, 13, function(state)
+	doggyActive = state
+	if doggyActive then
+		RunAttachLoop(function() return doggyActive end, 13694096724, 3.4, function(char)
+			local lt = char:FindFirstChild("LowerTorso") or char:FindFirstChild("HumanoidRootPart")
+			return lt and (lt.CFrame * CFrame.new(0, 0.23, 0))
+		end)
+	end
+end)
+
+local dragActive = false
+MakeButton(TargetPage, "Drag", Icons.sparkles, true, 14, function(state)
+	dragActive = state
+	if dragActive then
+		RunAttachLoop(function() return dragActive end, 10714360343, 0.5, function(char)
+			local rh = char:FindFirstChild("RightHand") or char:FindFirstChild("HumanoidRootPart")
+			return rh and (rh.CFrame * CFrame.new(0, -2.5, 1) * CFrame.Angles(-2, -3, 0))
+		end)
+	end
+end)
+
+-- ==========================================
+-- 3. ANIMS SECTION (All 21 Animation Packs)
+-- ==========================================
+local AnimBundles = {
+	{ name = "Vampire", idle1 = 1083445855, idle2 = 1083450166, walk = 1083473930, run = 1083462077, jump = 1083455352, climb = 1083439238, fall = 1083443587 },
+	{ name = "Hero", idle1 = 616111295, idle2 = 616113536, walk = 616122287, run = 616117076, jump = 616115533, climb = 616104706, fall = 616108001 },
+	{ name = "Zombie Classic", idle1 = 616158929, idle2 = 616160636, walk = 616168032, run = 616163682, jump = 616161997, climb = 616156119, fall = 616157476 },
+	{ name = "Mage", idle1 = 707742142, idle2 = 707855907, walk = 707897309, run = 707861613, jump = 707853694, climb = 707826056, fall = 707829716 },
+	{ name = "Ghost", idle1 = 616006778, idle2 = 616008087, walk = 616010382, run = 616013216, jump = 616008936, climb = 616003713, fall = 616005863 },
+	{ name = "Elder", idle1 = 845397899, idle2 = 845400520, walk = 845403856, run = 845386501, jump = 845398858, climb = 845392038, fall = 845396048 },
+	{ name = "Levitation", idle1 = 616006778, idle2 = 616008087, walk = 616013216, run = 616010382, jump = 616008936, climb = 616003713, fall = 616005863 },
+	{ name = "Astronaut", idle1 = 891621366, idle2 = 891633237, walk = 891667138, run = 891636393, jump = 891627522, climb = 891609353, fall = 891617961 },
+	{ name = "Ninja", idle1 = 656117400, idle2 = 656118341, walk = 656121766, run = 656118852, jump = 656117878, climb = 656114359, fall = 656115606 },
+	{ name = "Werewolf", idle1 = 1083195517, idle2 = 1083214717, walk = 1083178339, run = 1083216690, jump = 1083218792, climb = 1083182000, fall = 1083189019 },
+	{ name = "Cartoon", idle1 = 742637544, idle2 = 742638445, walk = 742640026, run = 742638842, jump = 742637942, climb = 742636889, fall = 742637151 },
+	{ name = "Pirate", idle1 = 750781874, idle2 = 750782770, walk = 750785693, run = 750783738, jump = 750782230, climb = 750779899, fall = 750780242 },
+	{ name = "Sneaky", idle1 = 1132473842, idle2 = 1132477671, walk = 1132510133, run = 1132494274, jump = 1132489853, climb = 1132461372, fall = 1132469004 },
+	{ name = "Toy", idle1 = 782841498, idle2 = 782845736, walk = 782843345, run = 782842708, jump = 782847020, climb = 782843869, fall = 782846423 },
+	{ name = "Knight", idle1 = 657595757, idle2 = 657568135, walk = 657552124, run = 657564596, jump = 658409194, climb = 658360781, fall = 657600338 },
+	{ name = "Confident", idle1 = 1069977950, idle2 = 1069987858, walk = 1070017263, run = 1070001516, jump = 1069984524, climb = 1069946257, fall = 1069973677 },
+	{ name = "Popstar", idle1 = 1212900985, idle2 = 1212900985, walk = 1212980338, run = 1212980348, jump = 1212954642, climb = 1213044953, fall = 1212900995 },
+	{ name = "Princess", idle1 = 941003647, idle2 = 941013098, walk = 941028902, run = 941015281, jump = 941008832, climb = 940996062, fall = 941000007 },
+	{ name = "Cowboy", idle1 = 1014390418, idle2 = 1014398616, walk = 1014421541, run = 1014401683, jump = 1014394726, climb = 1014380606, fall = 1014384571 },
+	{ name = "Patrol", idle1 = 1149612882, idle2 = 1150842221, walk = 1151231493, run = 1150967949, jump = 1150944216, climb = 1148811837, fall = 1148863382 },
+	{ name = "FE Zombie", idle1 = 3489171152, idle2 = 3489171152, walk = 3489174223, run = 3489173414, jump = 616161997, climb = 616156119, fall = 616157476 }
+}
+
+for idx, bundle in ipairs(AnimBundles) do
+	MakeButton(AnimsPage, bundle.name, Icons.sparkles, false, idx, function()
+		ApplyCharacterBundle(bundle)
+	end)
+end
+
+MakeButton(AnimsPage, "Stop Animation", Icons.stopcircle, false, #AnimBundles + 1, function()
+	StopAnim()
+end)
+
+-- ==========================================
+-- 4. MISC SECTION (All Misc Tools)
+-- ==========================================
+MakeButton(MiscPage, "Anti Ragdoll", Icons.shield, true, 1, function(state)
+	ToggleRagdoll(state)
+	if state then
+		local root = GetRoot(plr)
+		if root then
+			AntiRagdollConn = root.ChildAdded:Connect(function(obj)
+				if obj.Name == "PushForce" or obj.Name == "BodyVelocity" then
+					pcall(function()
+						obj.MaxForce = Vector3.zero
+						obj.Velocity = Vector3.zero
+					end)
+				end
+			end)
+		end
+	else
+		if AntiRagdollConn then AntiRagdollConn:Disconnect() AntiRagdollConn = nil end
+	end
+end)
+
+MakeButton(MiscPage, "Anti Chat Spy", Icons.shieldcheck, true, 2, function(state)
+	AntiChatSpyActive = state
+	task.spawn(function()
+		while AntiChatSpyActive do
+			SendChatMessage(RandomChar())
+			task.wait(0.25)
+		end
+	end)
+end)
+
+MakeButton(MiscPage, "Anti AFK", Icons.shieldcheck, true, 3, function(state)
+	if state then
+		AntiAFKConn = plr.Idled:Connect(function()
+			pcall(function()
+				VirtualUser:CaptureController()
+				VirtualUser:ClickButton2(Vector2.new())
+			end)
+		end)
+	else
+		if AntiAFKConn then AntiAFKConn:Disconnect() AntiAFKConn = nil end
+	end
+end)
+
+MakeButton(MiscPage, "Shaders", Icons.sparkles, true, 4, function(state)
+	ShadersEnabled = state
+	if ShadersEnabled then
+		SavedSkyChildren = {}
+		for _, child in ipairs(Lighting:GetChildren()) do
+			if child:IsA("PostEffect") or child:IsA("Sky") then
+				child.Parent = nil
+				table.insert(SavedSkyChildren, child)
+			end
+		end
+
+		local sky = Instance.new("Sky")
+		sky.Name = "ALI_SP_ShaderSky"
+		sky.SkyboxBk = "rbxassetid://144933338"
+		sky.SkyboxDn = "rbxassetid://144931530"
+		sky.SkyboxFt = "rbxassetid://144933262"
+		sky.SkyboxLf = "rbxassetid://144933244"
+		sky.SkyboxRt = "rbxassetid://144933299"
+		sky.SkyboxUp = "rbxassetid://144931564"
+		sky.StarCount = 5000
+		sky.SunAngularSize = 5
+		sky.Parent = Lighting
+
+		local bloom = Instance.new("BloomEffect")
+		bloom.Name = "ALI_SP_Bloom"
+		bloom.Intensity = 0.3
+		bloom.Size = 10
+		bloom.Threshold = 0.8
+		bloom.Parent = Lighting
+
+		local blur = Instance.new("BlurEffect")
+		blur.Name = "ALI_SP_Blur"
+		blur.Size = 5
+		blur.Parent = Lighting
+
+		local cc = Instance.new("ColorCorrectionEffect")
+		cc.Name = "ALI_SP_CC"
+		cc.Brightness = 0
+		cc.Contrast = 0.1
+		cc.Saturation = 0.25
+		cc.TintColor = Color3.fromRGB(255, 255, 255)
+		cc.Parent = Lighting
+
+		local sunRays = Instance.new("SunRaysEffect")
+		sunRays.Name = "ALI_SP_SunRays"
+		sunRays.Intensity = 0.1
+		sunRays.Spread = 0.8
+		sunRays.Parent = Lighting
+
+		Lighting.Brightness = 2.25
+		Lighting.ExposureCompensation = 0.1
+		Lighting.ClockTime = 17.55
+	else
+		for _, child in ipairs(Lighting:GetChildren()) do
+			if child.Name:match("^ALI_SP_") then
+				child:Destroy()
+			end
+		end
+		for _, saved in ipairs(SavedSkyChildren) do
+			saved.Parent = Lighting
+		end
+		SavedSkyChildren = {}
+		Lighting.Brightness = 2
+		Lighting.ExposureCompensation = 0
+	end
+end)
+
+MakeButton(MiscPage, "Day", Icons.sun, false, 5, function()
+	if not ShadersEnabled then
+		Lighting.ClockTime = 14
+	else
+		Notify("ALI SP", "Please turn off shaders first.", 4)
+	end
+end)
+
+MakeButton(MiscPage, "Night", Icons.moon, false, 6, function()
+	if not ShadersEnabled then
+		Lighting.ClockTime = 19
+	else
+		Notify("ALI SP", "Please turn off shaders first.", 4)
+	end
+end)
+
+MakeButton(MiscPage, "Infinite Yield", Icons.terminal, false, 7, function()
+	pcall(function()
+		loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
+	end)
+end)
+
+MakeButton(MiscPage, "CMD-X", Icons.terminal, false, 8, function()
+	pcall(function()
+		loadstring(game:HttpGet("https://raw.githubusercontent.com/CMD-X/CMD-X/master/Source", true))()
+	end)
+end)
+
+MakeButton(MiscPage, "Explode", Icons.bomb, false, 9, function()
+	pcall(function()
+		ToggleRagdoll(false)
+		task.wait()
+		local char = plr.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local root = GetRoot(plr)
+		if hum then hum:ChangeState(Enum.HumanoidStateType.Physics) end
+		if root then
+			local bav = Instance.new("BodyAngularVelocity")
+			bav.Name = "Spin"
+			bav.MaxTorque = Vector3.new(0, math.huge, 0)
+			bav.AngularVelocity = Vector3.new(0, 150, 0)
+			bav.Parent = root
+		end
+		task.wait(3)
+		if hum then hum:ChangeState(Enum.HumanoidStateType.Dead) end
+	end)
+end)
+
+MakeButton(MiscPage, "Free Emotes", Icons.smile, false, 10, function()
+	if not FreeEmotesEnabled then
+		FreeEmotesEnabled = true
+		Notify("ALI SP", "Loading free emotes...", 4)
+		pcall(function()
+			loadstring(game:HttpGet("https://raw.githubusercontent.com/H20CalibreYT/SystemBroken/main/AllEmotes"))()
+		end)
+	end
+end)
+
+MakeButton(MiscPage, "Rejoin", Icons.refreshcw, false, 11, function()
+	TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, plr)
+end)
+
+MakeButton(MiscPage, "Server Hop", Icons.refreshcw, false, 12, function()
+	if not httprequest then
+		Notify("ALI SP", "HTTP request not supported.", 4)
+		return
+	end
+	pcall(function()
+		local servers = {}
+		local url = string.format("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Desc&limit=100", game.PlaceId)
+		local req = httprequest({ Url = url })
+		local body = HttpService:JSONDecode(req.Body)
+		if body and body.data then
+			for _, v in ipairs(body.data) do
+				if type(v) == "table" and tonumber(v.playing) and tonumber(v.maxPlayers) and v.playing < v.maxPlayers and v.id ~= game.JobId then
+					table.insert(servers, v.id)
+				end
+			end
+		end
+		if #servers > 0 then
+			TeleportService:TeleportToPlaceInstance(game.PlaceId, servers[math.random(1, #servers)], plr)
+		end
+	end)
+end)
+
+local chatInput = MakeInput(MiscPage, "Send chat message...", 13)
+chatInput.FocusLost:Connect(function()
+	if chatInput.Text ~= "" then
+		SendChatMessage(chatInput.Text)
+		chatInput.Text = ""
+	end
+end)
+
+-- Respawn Handling & Cleanup
+Players.PlayerRemoving:Connect(function(player)
+	if player.Name == TargetedPlayer then
+		TargetedPlayer = nil
+		targetBox.Text = ""
+		Notify("ALI SP", "Targeted player left.", 4)
+	end
+end)
+
+plr.CharacterAdded:Connect(function(char)
+	char:WaitForChild("Humanoid")
+	task.wait(GetPing() + 0.15)
+	if SavedCheckpoint then
+		TeleportTO(SavedCheckpoint.X, SavedCheckpoint.Y, SavedCheckpoint.Z, "pos", "safe")
+	end
+	if flying then
+		flying = false
+		setFlyState(false)
+	end
+	if TouchFlingActive then
+		RunTouchFlingLoop()
+	end
+end)
+
+SelectTab("PROFILE")
+Notify("ALI SP", "Full GUI loaded successfully.", 3)
