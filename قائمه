@@ -1,0 +1,634 @@
+-- BlendHub Main LocalScript (Exact Theme + Welcome + Creator: مطور علاوي + Fixed UI Toggle)
+-- ضعه داخل StarterGui
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local existingGui = playerGui:FindFirstChild("BlendHubUI")
+if existingGui then
+	existingGui:Destroy()
+end
+
+local Icons = {
+	MainTab = "rbxassetid://10723407389", -- home
+	Dev = "rbxassetid://10747373176",     -- user
+	Account = "rbxassetid://10747373426", -- users
+	Esp = "rbxassetid://10723346959",     -- eye
+	Speed = "rbxassetid://10747363465",   -- trendingup
+	Jump = "rbxassetid://10709768939",    -- arrowup
+	Check = "rbxassetid://10709790644",   -- check
+}
+
+local State = {
+	IsOpen = true,
+	IsMinimized = false,
+	ShowAccountDetails = false,
+	PlayerESP = false,
+	StickySpeed = false,
+	SpeedValue = 32,
+	StickyJump = false,
+	JumpValue = 75,
+}
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "BlendHubUI"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.IgnoreGuiInset = true
+screenGui.DisplayOrder = 999
+screenGui.Parent = playerGui
+
+-- رسالة ترحيب مرتبة عند دخول السكربت
+local welcomeBanner = Instance.new("Frame")
+welcomeBanner.Name = "WelcomeBanner"
+welcomeBanner.AnchorPoint = Vector2.new(0.5, 0)
+welcomeBanner.Position = UDim2.new(0.5, 0, 0, 14)
+welcomeBanner.Size = UDim2.fromOffset(250, 34)
+welcomeBanner.BackgroundColor3 = Color3.fromRGB(20, 18, 28)
+welcomeBanner.BorderSizePixel = 0
+welcomeBanner.ZIndex = 30
+welcomeBanner.Parent = screenGui
+
+local welcomeCorner = Instance.new("UICorner")
+welcomeCorner.CornerRadius = UDim.new(0, 8)
+welcomeCorner.Parent = welcomeBanner
+
+local welcomeStroke = Instance.new("UIStroke")
+welcomeStroke.Color = Color3.fromRGB(168, 85, 247)
+welcomeStroke.Thickness = 1
+welcomeStroke.Transparency = 0.35
+welcomeStroke.Parent = welcomeBanner
+
+local welcomeText = Instance.new("TextLabel")
+welcomeText.Size = UDim2.fromScale(1, 1)
+welcomeText.BackgroundTransparency = 1
+welcomeText.Text = "مرحباً بك في BlendHub | مطور علاوي 👾"
+welcomeText.TextColor3 = Color3.fromRGB(248, 246, 255)
+welcomeText.Font = Enum.Font.GothamBold
+welcomeText.TextSize = 12
+welcomeText.ZIndex = 31
+welcomeText.Parent = welcomeBanner
+
+task.delay(3.2, function()
+	if welcomeBanner and welcomeBanner.Parent then
+		local tween = TweenService:Create(welcomeBanner, TweenInfo.new(0.45), { BackgroundTransparency = 1 })
+		local strokeTween = TweenService:Create(welcomeStroke, TweenInfo.new(0.45), { Transparency = 1 })
+		local textTween = TweenService:Create(welcomeText, TweenInfo.new(0.45), { TextTransparency = 1 })
+		tween:Play()
+		strokeTween:Play()
+		textTween:Play()
+		textTween.Completed:Connect(function()
+			if welcomeBanner then
+				welcomeBanner:Destroy()
+			end
+		end)
+	end
+end)
+
+-- زر فتح / إغلاق ثابت لا يتحرك ومحصور داخل حدود الشاشة
+local openToggleBtn = Instance.new("TextButton")
+openToggleBtn.Name = "OpenToggleButton"
+openToggleBtn.AnchorPoint = Vector2.new(0, 0.5)
+openToggleBtn.Position = UDim2.fromOffset(12, 240)
+openToggleBtn.Size = UDim2.fromOffset(42, 38)
+openToggleBtn.BackgroundColor3 = Color3.fromRGB(20, 18, 28)
+openToggleBtn.Text = "UI"
+openToggleBtn.TextColor3 = Color3.fromRGB(240, 225, 255)
+openToggleBtn.Font = Enum.Font.GothamBold
+openToggleBtn.TextSize = 13
+openToggleBtn.AutoButtonColor = false
+openToggleBtn.ZIndex = 20
+openToggleBtn.Parent = screenGui
+
+local openBtnCorner = Instance.new("UICorner")
+openBtnCorner.CornerRadius = UDim.new(0, 8)
+openBtnCorner.Parent = openToggleBtn
+
+local openBtnStroke = Instance.new("UIStroke")
+openBtnStroke.Color = Color3.fromRGB(145, 78, 235)
+openBtnStroke.Thickness = 1.5
+openBtnStroke.Transparency = 0.25
+openBtnStroke.Parent = openToggleBtn
+
+-- الإطار الخارجي المتدرج (بنفسجي - وردي فقط كما في الثيم)
+local outerBorder = Instance.new("Frame")
+outerBorder.Name = "OuterBorder"
+outerBorder.AnchorPoint = Vector2.new(0.5, 0.5)
+outerBorder.Position = UDim2.new(0.5, 0, 0.5, 6)
+outerBorder.Size = UDim2.fromOffset(335, 275)
+outerBorder.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+outerBorder.BorderSizePixel = 0
+outerBorder.Visible = State.IsOpen
+outerBorder.Parent = screenGui
+
+local outerCorner = Instance.new("UICorner")
+outerCorner.CornerRadius = UDim.new(0, 11)
+outerCorner.Parent = outerBorder
+
+local outerGradient = Instance.new("UIGradient")
+outerGradient.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(132, 58, 255)),
+	ColorSequenceKeypoint.new(0.55, Color3.fromRGB(196, 62, 212)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 82, 162)),
+})
+outerGradient.Rotation = 25
+outerGradient.Parent = outerBorder
+
+-- النافذة الداخلية الداكنة
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Position = UDim2.fromOffset(2, 2)
+mainFrame.Size = UDim2.new(1, -4, 1, -4)
+mainFrame.BackgroundColor3 = Color3.fromRGB(16, 15, 22)
+mainFrame.BorderSizePixel = 0
+mainFrame.ClipsDescendants = true
+mainFrame.Parent = outerBorder
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 9)
+mainCorner.Parent = mainFrame
+
+local function fitCompactLayout()
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+
+	local minY = math.max(66, 10)
+	local maxY = math.max(minY + 10, vp.Y - 52)
+	local clampedBtnY = math.clamp(vp.Y * 0.5, minY, maxY)
+	openToggleBtn.Position = UDim2.fromOffset(12, clampedBtnY)
+
+	local w = math.clamp(vp.X * 0.48, 285, 345)
+	local h = State.IsMinimized and 40 or math.clamp(vp.Y * 0.68, 235, 280)
+	outerBorder.Size = UDim2.fromOffset(w, h)
+
+	local halfW = outerBorder.AbsoluteSize.X * 0.5
+	local halfH = outerBorder.AbsoluteSize.Y * 0.5
+	local topSafe = 54
+	local sidePad = 14
+	local bottomPad = 12
+
+	local cx = math.clamp(outerBorder.Position.X.Offset, sidePad + halfW, math.max(sidePad + halfW, vp.X - sidePad - halfW))
+	local cy = math.clamp(outerBorder.Position.Y.Offset, topSafe + halfH, math.max(topSafe + halfH, vp.Y - bottomPad - halfH))
+	outerBorder.Position = UDim2.fromOffset(cx, cy)
+end
+
+-- الشريط العلوي
+local topBar = Instance.new("Frame")
+topBar.Name = "TopBar"
+topBar.Size = UDim2.new(1, 0, 0, 40)
+topBar.BackgroundColor3 = Color3.fromRGB(20, 18, 28)
+topBar.BorderSizePixel = 0
+topBar.ZIndex = 3
+topBar.Parent = mainFrame
+
+local topDivider = Instance.new("Frame")
+topDivider.Size = UDim2.new(1, 0, 0, 1)
+topDivider.Position = UDim2.new(0, 0, 1, -1)
+topDivider.BackgroundColor3 = Color3.fromRGB(68, 46, 98)
+topDivider.BackgroundTransparency = 0.45
+topDivider.BorderSizePixel = 0
+topDivider.Parent = topBar
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Position = UDim2.new(0, 12, 0, 0)
+titleLabel.Size = UDim2.new(0.55, 0, 1, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "BlendHub"
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextSize = 16
+titleLabel.ZIndex = 4
+titleLabel.Parent = topBar
+
+local titleGrad = Instance.new("UIGradient")
+titleGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(198, 168, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 138, 204)),
+})
+titleGrad.Parent = titleLabel
+
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.fromOffset(24, 24)
+minBtn.AnchorPoint = Vector2.new(1, 0.5)
+minBtn.Position = UDim2.new(1, -38, 0.5, 0)
+minBtn.BackgroundTransparency = 1
+minBtn.Text = "_"
+minBtn.TextColor3 = Color3.fromRGB(185, 158, 224)
+minBtn.Font = Enum.Font.GothamBold
+minBtn.TextSize = 15
+minBtn.ZIndex = 4
+minBtn.Parent = topBar
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.fromOffset(24, 24)
+closeBtn.AnchorPoint = Vector2.new(1, 0.5)
+closeBtn.Position = UDim2.new(1, -10, 0.5, 0)
+closeBtn.BackgroundTransparency = 1
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(192, 160, 232)
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextSize = 14
+closeBtn.ZIndex = 4
+closeBtn.Parent = topBar
+
+-- سحب النافذة فقط
+do
+	local dragging = false
+	local dragInput = nil
+	local startMouse = Vector2.zero
+	local startOffset = Vector2.zero
+
+	local function clampOffset(vec)
+		local cam = workspace.CurrentCamera
+		local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+		local halfW = outerBorder.AbsoluteSize.X * 0.5
+		local halfH = outerBorder.AbsoluteSize.Y * 0.5
+		local topSafe = 54
+		local sidePad = 14
+		local bottomPad = 12
+		return Vector2.new(
+			math.clamp(vec.X, sidePad + halfW, math.max(sidePad + halfW, vp.X - sidePad - halfW)),
+			math.clamp(vec.Y, topSafe + halfH, math.max(topSafe + halfH, vp.Y - bottomPad - halfH))
+		)
+	end
+
+	topBar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			startMouse = input.Position
+			startOffset = Vector2.new(outerBorder.Position.X.Offset, outerBorder.Position.Y.Offset)
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+
+	topBar.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and input == dragInput then
+			local delta = input.Position - startMouse
+			local clamped = clampOffset(startOffset + Vector2.new(delta.X, delta.Y))
+			outerBorder.Position = UDim2.fromOffset(clamped.X, clamped.Y)
+		end
+	end)
+end
+
+-- جسم النافذة
+local bodyFrame = Instance.new("Frame")
+bodyFrame.Name = "BodyFrame"
+bodyFrame.Position = UDim2.fromOffset(0, 40)
+bodyFrame.Size = UDim2.new(1, 0, 1, -40)
+bodyFrame.BackgroundColor3 = Color3.fromRGB(16, 15, 22)
+bodyFrame.BorderSizePixel = 0
+bodyFrame.ClipsDescendants = true
+bodyFrame.Parent = mainFrame
+
+-- قائمة جانبية ضيقة لتبويب واحد: الرئيسية
+local sidebar = Instance.new("Frame")
+sidebar.Name = "Sidebar"
+sidebar.Size = UDim2.new(0, 92, 1, 0)
+sidebar.BackgroundColor3 = Color3.fromRGB(18, 17, 25)
+sidebar.BorderSizePixel = 0
+sidebar.Parent = bodyFrame
+
+local sideDivider = Instance.new("Frame")
+sideDivider.Size = UDim2.new(0, 1, 1, 0)
+sideDivider.Position = UDim2.new(1, -1, 0, 0)
+sideDivider.BackgroundColor3 = Color3.fromRGB(68, 46, 98)
+sideDivider.BackgroundTransparency = 0.45
+sideDivider.BorderSizePixel = 0
+sideDivider.Parent = sidebar
+
+local mainTabBtn = Instance.new("TextButton")
+mainTabBtn.Name = "MainTab"
+mainTabBtn.AnchorPoint = Vector2.new(0.5, 0)
+mainTabBtn.Position = UDim2.new(0.5, 0, 0, 12)
+mainTabBtn.Size = UDim2.fromOffset(80, 30)
+mainTabBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+mainTabBtn.Text = ""
+mainTabBtn.AutoButtonColor = false
+mainTabBtn.Parent = sidebar
+
+local mainTabCorner = Instance.new("UICorner")
+mainTabCorner.CornerRadius = UDim.new(0, 7)
+mainTabCorner.Parent = mainTabBtn
+
+local mainTabGrad = Instance.new("UIGradient")
+mainTabGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(118, 56, 245)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 108, 158)),
+})
+mainTabGrad.Parent = mainTabBtn
+
+local mainTabIcon = Instance.new("ImageLabel")
+mainTabIcon.AnchorPoint = Vector2.new(0, 0.5)
+mainTabIcon.Position = UDim2.new(0, 6, 0.5, 0)
+mainTabIcon.Size = UDim2.fromOffset(13, 13)
+mainTabIcon.BackgroundTransparency = 1
+mainTabIcon.Image = Icons.MainTab
+mainTabIcon.ImageColor3 = Color3.fromRGB(255, 255, 255)
+mainTabIcon.Parent = mainTabBtn
+
+local mainTabText = Instance.new("TextLabel")
+mainTabText.Position = UDim2.new(0, 21, 0, 0)
+mainTabText.Size = UDim2.new(1, -22, 1, 0)
+mainTabText.BackgroundTransparency = 1
+mainTabText.Text = "الرئيسية"
+mainTabText.TextColor3 = Color3.fromRGB(255, 255, 255)
+mainTabText.TextXAlignment = Enum.TextXAlignment.Left
+mainTabText.Font = Enum.Font.GothamBold
+mainTabText.TextSize = 11
+mainTabText.Parent = mainTabBtn
+
+-- منطقة المحتوى اليمنى
+local contentScroll = Instance.new("ScrollingFrame")
+contentScroll.Name = "ContentScroll"
+contentScroll.Position = UDim2.fromOffset(96, 6)
+contentScroll.Size = UDim2.new(1, -102, 1, -12)
+contentScroll.BackgroundColor3 = Color3.fromRGB(16, 15, 22)
+contentScroll.BorderSizePixel = 0
+contentScroll.ScrollBarThickness = 2
+contentScroll.ScrollBarImageColor3 = Color3.fromRGB(155, 82, 235)
+contentScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+contentScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+contentScroll.Parent = bodyFrame
+
+local listLayout = Instance.new("UIListLayout")
+listLayout.FillDirection = Enum.FillDirection.Vertical
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Padding = UDim.new(0, 0)
+listLayout.Parent = contentScroll
+
+local function makeRow(order, titleText, iconAsset, badgeText, isToggle, initialState, hasDivider)
+	local row = Instance.new("Frame")
+	row.LayoutOrder = order
+	row.Size = UDim2.new(1, -2, 0, 36)
+	row.BackgroundColor3 = Color3.fromRGB(20, 18, 28)
+	row.BackgroundTransparency = 0.25
+	row.BorderSizePixel = 0
+	row.Parent = contentScroll
+
+	local icon = Instance.new("ImageLabel")
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, 8, 0.5, 0)
+	icon.Size = UDim2.fromOffset(13, 13)
+	icon.BackgroundTransparency = 1
+	icon.Image = iconAsset
+	icon.ImageColor3 = Color3.fromRGB(205, 185, 240)
+	icon.Parent = row
+
+	local label = Instance.new("TextLabel")
+	label.Position = UDim2.new(0, 25, 0, 0)
+	label.Size = UDim2.new(0.46, -25, 1, 0)
+	label.BackgroundTransparency = 1
+	label.Text = titleText
+	label.TextColor3 = Color3.fromRGB(246, 244, 252)
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.TextTruncate = Enum.TextTruncate.None
+	label.Font = Enum.Font.GothamMedium
+	label.TextSize = 12
+	label.Parent = row
+
+	if hasDivider then
+		local divider = Instance.new("Frame")
+		divider.Size = UDim2.new(1, 0, 0, 1)
+		divider.Position = UDim2.new(0, 0, 1, -1)
+		divider.BackgroundColor3 = Color3.fromRGB(68, 46, 98)
+		divider.BackgroundTransparency = 0.55
+		divider.BorderSizePixel = 0
+		divider.Parent = row
+	end
+
+	local rightControl = nil
+	if badgeText then
+		local pill = Instance.new("TextButton")
+		pill.AnchorPoint = Vector2.new(1, 0.5)
+		pill.Position = UDim2.new(1, -8, 0.5, 0)
+		pill.Size = UDim2.new(0.50, 0, 0, 22)
+		pill.BackgroundColor3 = Color3.fromRGB(16, 15, 23)
+		pill.Text = badgeText
+		pill.TextColor3 = Color3.fromRGB(224, 214, 245)
+		pill.Font = Enum.Font.GothamMedium
+		pill.TextSize = 11
+		pill.AutoButtonColor = false
+		pill.Parent = row
+
+		local pillCorner = Instance.new("UICorner")
+		pillCorner.CornerRadius = UDim.new(1, 0)
+		pillCorner.Parent = pill
+
+		local pillStroke = Instance.new("UIStroke")
+		pillStroke.Color = Color3.fromRGB(68, 46, 98)
+		pillStroke.Thickness = 1
+		pillStroke.Transparency = 0.4
+		pillStroke.Parent = pill
+		rightControl = pill
+	elseif isToggle then
+		local box = Instance.new("TextButton")
+		box.AnchorPoint = Vector2.new(1, 0.5)
+		box.Position = UDim2.new(1, -10, 0.5, 0)
+		box.Size = UDim2.fromOffset(18, 18)
+		box.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		box.Text = ""
+		box.AutoButtonColor = false
+		box.Parent = row
+
+		local boxCorner = Instance.new("UICorner")
+		boxCorner.CornerRadius = UDim.new(0, 4)
+		boxCorner.Parent = box
+
+		local boxGrad = Instance.new("UIGradient")
+		boxGrad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(152, 72, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 114, 178)),
+		})
+		boxGrad.Rotation = 45
+		boxGrad.Parent = box
+
+		local mark = Instance.new("ImageLabel")
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.new(0.5, 0, 0.5, 0)
+		mark.Size = UDim2.fromOffset(12, 12)
+		mark.BackgroundTransparency = 1
+		mark.Image = Icons.Check
+		mark.ImageColor3 = Color3.fromRGB(255, 255, 255)
+		mark.Visible = initialState == true
+		mark.Parent = box
+
+		local function setVisual(active)
+			boxGrad.Enabled = active
+			box.BackgroundColor3 = active and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(26, 24, 36)
+			mark.Visible = active
+		end
+		setVisual(initialState == true)
+		rightControl = { button = box, setVisual = setVisual }
+	end
+
+	return row, rightControl
+end
+
+-- 1. مطور علاوي (هو الصانع)
+makeRow(1, "مطور علاوي", Icons.Dev, "مطور علاوي 👾", false, false, true)
+
+-- 2. حساباتي
+local _, accountPill = makeRow(2, "حساباتي", Icons.Account, player.DisplayName, false, false, true)
+accountPill.MouseButton1Click:Connect(function()
+	State.ShowAccountDetails = not State.ShowAccountDetails
+	if State.ShowAccountDetails then
+		accountPill.Text = "@" .. player.Name .. " | " .. tostring(player.UserId)
+	else
+		accountPill.Text = player.DisplayName
+	end
+end)
+
+-- 3. كشف لاعبين
+local _, espCtrl = makeRow(3, "كشف لاعبين", Icons.Esp, nil, true, false, true)
+
+-- 4. سرعة ما تروح
+local _, speedCtrl = makeRow(4, "سرعة ما تروح", Icons.Speed, nil, true, false, true)
+
+-- 5. قفز
+local _, jumpCtrl = makeRow(5, "قفز", Icons.Jump, nil, true, false, false)
+
+-- منطق كشف اللاعبين
+local espFolder = Instance.new("Folder")
+espFolder.Name = "BlendHubESP"
+espFolder.Parent = screenGui
+
+local function clearESP()
+	for _, child in ipairs(espFolder:GetChildren()) do
+		child:Destroy()
+	end
+end
+
+local function updateESP()
+	clearESP()
+	if not State.PlayerESP then return end
+
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= player and other.Character then
+			local hl = Instance.new("Highlight")
+			hl.FillColor = Color3.fromRGB(185, 75, 255)
+			hl.OutlineColor = Color3.fromRGB(255, 110, 180)
+			hl.FillTransparency = 0.55
+			hl.OutlineTransparency = 0.1
+			hl.Adornee = other.Character
+			hl.Parent = espFolder
+
+			local head = other.Character:FindFirstChild("Head")
+			if head then
+				local bill = Instance.new("BillboardGui")
+				bill.Size = UDim2.fromOffset(140, 26)
+				bill.StudsOffset = Vector3.new(0, 2.5, 0)
+				bill.AlwaysOnTop = true
+				bill.Adornee = head
+				bill.Parent = espFolder
+
+				local nameTag = Instance.new("TextLabel")
+				nameTag.Size = UDim2.fromScale(1, 1)
+				nameTag.BackgroundTransparency = 1
+				nameTag.Text = other.DisplayName
+				nameTag.TextColor3 = Color3.fromRGB(255, 220, 255)
+				nameTag.TextStrokeTransparency = 0.3
+				nameTag.Font = Enum.Font.GothamBold
+				nameTag.TextSize = 13
+				nameTag.Parent = bill
+			end
+		end
+	end
+end
+
+espCtrl.button.MouseButton1Click:Connect(function()
+	State.PlayerESP = not State.PlayerESP
+	espCtrl.setVisual(State.PlayerESP)
+	updateESP()
+end)
+
+Players.PlayerAdded:Connect(function(plr)
+	plr.CharacterAdded:Connect(function()
+		if State.PlayerESP then
+			task.wait(0.2)
+			updateESP()
+		end
+	end)
+end)
+
+Players.PlayerRemoving:Connect(function()
+	if State.PlayerESP then
+		updateESP()
+	end
+end)
+
+-- تثبيت السرعة والقفز بحيث ما تروح
+speedCtrl.button.MouseButton1Click:Connect(function()
+	State.StickySpeed = not State.StickySpeed
+	speedCtrl.setVisual(State.StickySpeed)
+	if not State.StickySpeed and player.Character then
+		local hum = player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then hum.WalkSpeed = 16 end
+	end
+end)
+
+jumpCtrl.button.MouseButton1Click:Connect(function()
+	State.StickyJump = not State.StickyJump
+	jumpCtrl.setVisual(State.StickyJump)
+	if not State.StickyJump and player.Character then
+		local hum = player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.UseJumpPower = true
+			hum.JumpPower = 50
+		end
+	end
+end)
+
+RunService.RenderStepped:Connect(function()
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+
+	if State.StickySpeed and hum.WalkSpeed ~= State.SpeedValue then
+		hum.WalkSpeed = State.SpeedValue
+	end
+
+	if State.StickyJump then
+		hum.UseJumpPower = true
+		if hum.JumpPower ~= State.JumpValue then
+			hum.JumpPower = State.JumpValue
+		end
+	end
+end)
+
+-- فتح / إغلاق القائمة عبر زر UI الثابت
+openToggleBtn.MouseButton1Click:Connect(function()
+	State.IsOpen = not State.IsOpen
+	outerBorder.Visible = State.IsOpen
+end)
+
+minBtn.MouseButton1Click:Connect(function()
+	State.IsMinimized = not State.IsMinimized
+	bodyFrame.Visible = not State.IsMinimized
+	fitCompactLayout()
+end)
+
+closeBtn.MouseButton1Click:Connect(function()
+	State.IsOpen = false
+	outerBorder.Visible = false
+end)
+
+fitCompactLayout()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitCompactLayout)
+end
