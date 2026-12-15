@@ -490,3 +490,8 @@ local Main = Window:AddTab({ Name = "Main", Icon = "grid", Color = Color3.fromRG
 -- local Tab2 = Window:AddTab({ Name = "Player", Icon = "user", Color = Color3.fromRGB(60, 90, 220) })
 
 return Window
+
+
+
+--رابط حقها اذا تبي تختصر
+--https://raw.githubusercontent.com/basnwafbdalltyfalzydy-cmd/Hi/refs/heads/main/Best_ui
