@@ -1,0 +1,492 @@
+--[[
+    ClickGUI Mobile  |  واجهة ClickGUI صغيرة مناسبة للجوال
+    - شاشة رئيسية (Home) فيها أزرار مربعة مثل الصورة
+    - شريط جانبي بأيقونات للتنقل بين التبويبات
+    - عناصر: Section / Label / Button / Toggle / Slider
+    - تدعم اللمس والسحب (Touch) + زر Open/Close
+]]
+
+local Players          = game:GetService("Players")
+local UIS              = game:GetService("UserInputService")
+local TweenService     = game:GetService("TweenService")
+local RunService       = game:GetService("RunService")
+
+---------------------------------------------------------------------
+-- الأيقونات (من ملف Icons.txt)
+---------------------------------------------------------------------
+local Icons = {
+    home         = "rbxassetid://10723407389",
+    user         = "rbxassetid://10747373176",
+    globe        = "rbxassetid://10723404337",
+    mappin       = "rbxassetid://10734886004",
+    treepine     = "rbxassetid://10747362748",
+    grid         = "rbxassetid://10723404936",
+    briefcase    = "rbxassetid://10709782662",
+    pencil       = "rbxassetid://10734919691",
+    settings     = "rbxassetid://10734950309",
+    x            = "rbxassetid://10747384394",
+    menu         = "rbxassetid://10734887784",
+    shoppingbag  = "rbxassetid://10734952273",
+    hammer       = "rbxassetid://10723405360",
+}
+
+---------------------------------------------------------------------
+-- الألوان
+---------------------------------------------------------------------
+local Theme = {
+    Main    = Color3.fromRGB(40, 40, 50),
+    Dark    = Color3.fromRGB(32, 32, 38),
+    Row     = Color3.fromRGB(33, 33, 40),
+    Text    = Color3.fromRGB(240, 240, 245),
+    SubText = Color3.fromRGB(150, 150, 165),
+    Accent  = Color3.fromRGB(80, 110, 255),
+    Off     = Color3.fromRGB(70, 70, 82),
+}
+
+---------------------------------------------------------------------
+-- أدوات مساعدة
+---------------------------------------------------------------------
+local function New(class, props, children)
+    local obj = Instance.new(class)
+    for k, v in pairs(props or {}) do
+        obj[k] = v
+    end
+    for _, c in ipairs(children or {}) do
+        c.Parent = obj
+    end
+    return obj
+end
+
+local function Corner(r)
+    return New("UICorner", { CornerRadius = UDim.new(0, r or 6) })
+end
+
+local function Pad(l, t, r, b)
+    return New("UIPadding", {
+        PaddingLeft = UDim.new(0, l or 0), PaddingTop = UDim.new(0, t or 0),
+        PaddingRight = UDim.new(0, r or 0), PaddingBottom = UDim.new(0, b or 0),
+    })
+end
+
+local function Tween(obj, props, t)
+    TweenService:Create(obj, TweenInfo.new(t or 0.15, Enum.EasingStyle.Quad), props):Play()
+end
+
+local function IsPress(input)
+    return input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch
+end
+
+local function IsMove(input)
+    return input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+end
+
+local function MakeDraggable(handle, target)
+    local dragging, startPos, startInput
+    handle.InputBegan:Connect(function(input)
+        if IsPress(input) then
+            dragging, startInput, startPos = true, input.Position, target.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    UIS.InputChanged:Connect(function(input)
+        if dragging and IsMove(input) then
+            local d = input.Position - startInput
+            target.Position = UDim2.new(
+                startPos.X.Scale, startPos.X.Offset + d.X,
+                startPos.Y.Scale, startPos.Y.Offset + d.Y
+            )
+        end
+    end)
+end
+
+---------------------------------------------------------------------
+-- المكتبة
+---------------------------------------------------------------------
+local ClickGUI = {}
+ClickGUI.__index = ClickGUI
+
+local Tab = {}
+Tab.__index = Tab
+
+function ClickGUI.new(cfg)
+    cfg = cfg or {}
+    local self = setmetatable({}, ClickGUI)
+    self.Tabs = {}
+    self.Title = cfg.Title or "ClickGUI"
+    self.Version = cfg.Version or "v1.0"
+
+    local parent
+    pcall(function() parent = gethui and gethui() end)
+    parent = parent or Players.LocalPlayer:WaitForChild("PlayerGui")
+
+    self.Gui = New("ScreenGui", {
+        Name = "ClickGUI_Mobile", ResetOnSpawn = false,
+        ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true,
+        Parent = parent,
+    })
+
+    -- النافذة الرئيسية (حجم صغير للجوال)
+    local W, H = 440, 250
+    self.Main = New("Frame", {
+        Name = "Main", Size = UDim2.fromOffset(W, H),
+        Position = UDim2.new(0.5, -W / 2, 0.5, -H / 2),
+        BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
+        ClipsDescendants = true, Parent = self.Gui,
+    }, {
+        Corner(10),
+        New("UIGradient", {
+            Rotation = 0, -- من اليسار لليمين
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(58, 58, 66)),  -- رصاصي غامق
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0)),     -- أسود كامل
+            }),
+        }),
+    })
+
+    -- الشريط العلوي (للسحب)
+    local top = New("Frame", {
+        Name = "Top", Size = UDim2.new(1, 0, 0, 32),
+        BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6,
+        BorderSizePixel = 0, Parent = self.Main,
+    })
+    MakeDraggable(top, self.Main)
+
+    New("TextLabel", {
+        Text = self.Title, Font = Enum.Font.GothamBold, TextSize = 16,
+        TextColor3 = Theme.Text, BackgroundTransparency = 1,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0, 100, 1, 0),
+        Parent = top,
+    })
+
+    -- شريط الحالة (الإصدار + التاريخ)
+    self.Status = New("TextLabel", {
+        Text = "", Font = Enum.Font.Gotham, TextSize = 11,
+        TextColor3 = Theme.SubText, BackgroundTransparency = 1,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -40, 0, 0),
+        Size = UDim2.new(0, 230, 1, 0), Parent = top,
+    })
+    task.spawn(function()
+        while self.Gui.Parent do
+            self.Status.Text = os.date("%d %b %H:%M") .. " | " .. self.Version
+            task.wait(10)
+        end
+    end)
+
+    -- زر الإغلاق
+    local close = New("ImageButton", {
+        Image = Icons.x, BackgroundTransparency = 1,
+        AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
+        Size = UDim2.fromOffset(20, 20), ImageColor3 = Theme.SubText, Parent = top,
+    })
+    close.Activated:Connect(function() self:Toggle(false) end)
+
+    -- منطقة المحتوى
+    self.Content = New("Frame", {
+        Name = "Content", Position = UDim2.fromOffset(0, 32),
+        Size = UDim2.new(1, 0, 1, -32), BackgroundTransparency = 1, Parent = self.Main,
+    })
+
+    -- الصفحة الرئيسية (شبكة الأزرار)
+    self.Home = New("ScrollingFrame", {
+        Name = "Home", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+        BorderSizePixel = 0, ScrollBarThickness = 2, CanvasSize = UDim2.new(),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = self.Content,
+    }, {
+        Pad(10, 10, 10, 10),
+        New("UIGridLayout", {
+            CellSize = UDim2.fromOffset(96, 92), CellPadding = UDim2.fromOffset(6, 8),
+            HorizontalAlignment = Enum.HorizontalAlignment.Center,
+            SortOrder = Enum.SortOrder.LayoutOrder,
+        }),
+    })
+
+    -- صفحة التبويبات (شريط جانبي + محتوى)
+    self.PageRoot = New("Frame", {
+        Name = "PageRoot", Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1, Visible = false, Parent = self.Content,
+    })
+
+    self.Sidebar = New("ScrollingFrame", {
+        Size = UDim2.new(0, 46, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0),
+        BackgroundTransparency = 0.6, BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = self.PageRoot,
+    }, {
+        Pad(5, 6, 5, 6),
+        New("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+    })
+
+    self.Pages = New("Frame", {
+        Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -46, 1, 0),
+        BackgroundTransparency = 1, Parent = self.PageRoot,
+    })
+
+    -- زر Home في الشريط الجانبي
+    local homeBtn = New("ImageButton", {
+        LayoutOrder = -1, Size = UDim2.fromOffset(36, 36),
+        BackgroundColor3 = Theme.Row, Image = Icons.home,
+        ImageColor3 = Theme.SubText, Parent = self.Sidebar,
+    }, { Corner(6), Pad(7, 7, 7, 7) })
+    homeBtn.Activated:Connect(function() self:ShowHome() end)
+
+    -- زر Open/Close الصغير
+    self.Opener = New("TextButton", {
+        Text = "Open/Close", Font = Enum.Font.GothamBold, TextSize = 11,
+        TextColor3 = Theme.Text, BackgroundColor3 = Theme.Dark,
+        Size = UDim2.fromOffset(74, 26), Position = UDim2.new(0, 10, 0.5, 20),
+        AutoButtonColor = true, Parent = self.Gui,
+    }, { Corner(6) })
+    self.Opener.Activated:Connect(function() self:Toggle() end)
+
+    return self
+end
+
+function ClickGUI:Toggle(state)
+    if state == nil then state = not self.Main.Visible end
+    self.Main.Visible = state
+end
+
+function ClickGUI:ShowHome()
+    self.PageRoot.Visible = false
+    self.Home.Visible = true
+    self.Current = nil
+end
+
+function ClickGUI:SelectTab(tab)
+    self.Home.Visible = false
+    self.PageRoot.Visible = true
+    for _, t in ipairs(self.Tabs) do
+        local on = (t == tab)
+        t.Page.Visible = on
+        Tween(t.SideBtn, { BackgroundColor3 = on and Theme.Accent or Theme.Row })
+        Tween(t.SideBtn, { ImageColor3 = on and Theme.Text or Theme.SubText })
+    end
+    self.Current = tab
+end
+
+function ClickGUI:AddTab(cfg)
+    local tab = setmetatable({ Window = self, Name = cfg.Name }, Tab)
+    local color = cfg.Color or Theme.Accent
+    local icon = Icons[cfg.Icon] or cfg.Icon or Icons.grid
+
+    -- بطاقة في الصفحة الرئيسية
+    local card = New("TextButton", {
+        Text = "", AutoButtonColor = false, BackgroundColor3 = Theme.Row,
+        BackgroundTransparency = 0.3, LayoutOrder = #self.Tabs + 1, Parent = self.Home,
+    }, { Corner(8) })
+
+    local box = New("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8),
+        Size = UDim2.fromOffset(48, 48), BackgroundColor3 = color,
+        BackgroundTransparency = 0.35, Parent = card,
+    }, { Corner(6) })
+    New("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(28, 28), BackgroundTransparency = 1,
+        Image = icon, ImageColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35), Parent = box,
+    })
+    New("TextLabel", {
+        Text = cfg.Name, Font = Enum.Font.GothamBold, TextSize = 13,
+        TextColor3 = Theme.Text, BackgroundTransparency = 1,
+        Position = UDim2.new(0, 0, 1, -24), Size = UDim2.new(1, 0, 0, 20), Parent = card,
+    })
+    card.Activated:Connect(function() self:SelectTab(tab) end)
+
+    -- زر الشريط الجانبي
+    tab.SideBtn = New("ImageButton", {
+        LayoutOrder = #self.Tabs + 1, Size = UDim2.fromOffset(36, 36),
+        BackgroundColor3 = Theme.Row, Image = icon,
+        ImageColor3 = Theme.SubText, Parent = self.Sidebar,
+    }, { Corner(6), Pad(7, 7, 7, 7) })
+    tab.SideBtn.Activated:Connect(function() self:SelectTab(tab) end)
+
+    -- صفحة التبويب
+    tab.Page = New("ScrollingFrame", {
+        Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false,
+        BorderSizePixel = 0, ScrollBarThickness = 2, CanvasSize = UDim2.new(),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = self.Pages,
+    }, {
+        Pad(8, 6, 10, 8),
+        New("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
+    })
+
+    table.insert(self.Tabs, tab)
+    return tab
+end
+
+---------------------------------------------------------------------
+-- عناصر التبويب
+---------------------------------------------------------------------
+local function Row(tab, height)
+    return New("Frame", {
+        Size = UDim2.new(1, 0, 0, height or 34), BackgroundColor3 = Theme.Row,
+        BackgroundTransparency = 0.3, BorderSizePixel = 0, Parent = tab.Page,
+    }, { Corner(6) })
+end
+
+local function RowLabel(row, text)
+    return New("TextLabel", {
+        Text = text, Font = Enum.Font.GothamBold, TextSize = 13,
+        TextColor3 = Theme.Text, BackgroundTransparency = 1,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0.6, 0, 0, 34), Parent = row,
+    })
+end
+
+function Tab:AddSection(text)
+    return New("TextLabel", {
+        Text = text, Font = Enum.Font.GothamBold, TextSize = 14,
+        TextColor3 = Theme.Text, BackgroundTransparency = 1,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Size = UDim2.new(1, 0, 0, 22), Parent = self.Page,
+    })
+end
+
+function Tab:AddLabel(text)
+    local row = Row(self, 30)
+    local l = RowLabel(row, text)
+    l.Size = UDim2.new(1, -20, 1, 0)
+    l.Font = Enum.Font.Gotham
+    return { Set = function(_, t) l.Text = t end }
+end
+
+function Tab:AddButton(cfg)
+    local row = Row(self)
+    RowLabel(row, cfg.Name)
+    local b = New("TextButton", {
+        Text = cfg.ButtonText or "Click", Font = Enum.Font.GothamBold, TextSize = 12,
+        TextColor3 = Theme.Text, BackgroundColor3 = Theme.Off,
+        AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
+        Size = UDim2.fromOffset(64, 24), Parent = row,
+    }, { Corner(5) })
+    b.Activated:Connect(function()
+        Tween(b, { BackgroundColor3 = Theme.Accent }, 0.08)
+        task.delay(0.12, function() Tween(b, { BackgroundColor3 = Theme.Off }, 0.15) end)
+        if cfg.Callback then task.spawn(cfg.Callback) end
+    end)
+end
+
+function Tab:AddToggle(cfg)
+    local state = cfg.Default or false
+    local row = Row(self)
+    RowLabel(row, cfg.Name)
+
+    local pill = New("TextButton", {
+        Text = "", AutoButtonColor = false, BackgroundColor3 = state and Theme.Accent or Theme.Off,
+        AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0),
+        Size = UDim2.fromOffset(38, 20), Parent = row,
+    }, { Corner(10) })
+    local knob = New("Frame", {
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = state and UDim2.new(1, -18, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
+        Size = UDim2.fromOffset(16, 16), BackgroundColor3 = Theme.Text, Parent = pill,
+    }, { Corner(8) })
+
+    local api = {}
+    function api:Set(v)
+        state = v
+        Tween(pill, { BackgroundColor3 = v and Theme.Accent or Theme.Off })
+        Tween(knob, { Position = v and UDim2.new(1, -18, 0.5, 0) or UDim2.new(0, 2, 0.5, 0) })
+        if cfg.Callback then task.spawn(cfg.Callback, v) end
+    end
+    function api:Get() return state end
+    pill.Activated:Connect(function() api:Set(not state) end)
+    return api
+end
+
+function Tab:AddSlider(cfg)
+    local min, max = cfg.Min or 0, cfg.Max or 100
+    local value = math.clamp(cfg.Default or min, min, max)
+    local row = Row(self, 48)
+
+    local name = RowLabel(row, cfg.Name)
+    name.Size = UDim2.new(0.6, 0, 0, 26)
+
+    local valLbl = New("TextLabel", {
+        Text = tostring(value), Font = Enum.Font.GothamBold, TextSize = 13,
+        TextColor3 = Theme.Text, BackgroundTransparency = 1,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        Position = UDim2.new(0.6, 0, 0, 0), Size = UDim2.new(0.4, -10, 0, 26), Parent = row,
+    })
+
+    -- منطقة اللمس أكبر من الشريط عشان تسهل على الجوال
+    local hit = New("TextButton", {
+        Text = "", BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(10, 24), Size = UDim2.new(1, -20, 0, 20), Parent = row,
+    })
+    local bar = New("Frame", {
+        AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5),
+        Size = UDim2.new(1, 0, 0, 5), BackgroundColor3 = Theme.Dark, Parent = hit,
+    }, { Corner(3) })
+    local fill = New("Frame", {
+        Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.Accent, Parent = bar,
+    }, { Corner(3) })
+    local knob = New("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(1, 0.5),
+        Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Theme.Text, Parent = fill,
+    }, { Corner(7) })
+
+    local api = {}
+    local function render(v)
+        local a = (v - min) / (max - min)
+        fill.Size = UDim2.fromScale(a, 1)
+        valLbl.Text = tostring(v)
+    end
+    function api:Set(v)
+        v = math.clamp(math.round(v), min, max)
+        if v == value then return end
+        value = v
+        render(v)
+        if cfg.Callback then task.spawn(cfg.Callback, v) end
+    end
+    function api:Get() return value end
+    render(value)
+
+    local dragging = false
+    local function fromInput(input)
+        local a = math.clamp((input.Position.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+        api:Set(min + (max - min) * a)
+    end
+    hit.InputBegan:Connect(function(input)
+        if IsPress(input) then
+            dragging = true
+            self.Page.ScrollingEnabled = false
+            fromInput(input)
+        end
+    end)
+    UIS.InputChanged:Connect(function(input)
+        if dragging and IsMove(input) then fromInput(input) end
+    end)
+    UIS.InputEnded:Connect(function(input)
+        if dragging and IsPress(input) then
+            dragging = false
+            self.Page.ScrollingEnabled = true
+        end
+    end)
+    return api
+end
+
+---------------------------------------------------------------------
+-- ابدأ من هنا: أضف تبويباتك وعناصرك براحتك
+---------------------------------------------------------------------
+local Window = ClickGUI.new({ Title = "MyHub", Version = "v1.0" })
+
+-- تبويب فاضي جاهز (غيّر الاسم/الأيقونة/اللون أو احذفه)
+-- الأيقونات المتاحة: home user globe mappin treepine grid briefcase pencil settings shoppingbag hammer
+local Main = Window:AddTab({ Name = "Main", Icon = "grid", Color = Color3.fromRGB(80, 110, 255) })
+
+-- أضف هنا:
+-- Main:AddSection("عنوان")
+-- Main:AddButton({ Name = "اسم", ButtonText = "Run", Callback = function() end })
+-- Main:AddToggle({ Name = "اسم", Callback = function(on) end })
+-- Main:AddSlider({ Name = "اسم", Min = 0, Max = 100, Default = 50, Callback = function(v) end })
+
+-- تبويب جديد:
+-- local Tab2 = Window:AddTab({ Name = "Player", Icon = "user", Color = Color3.fromRGB(60, 90, 220) })
+
+return Window
