@@ -845,7 +845,7 @@ local Icons = {
 -- Safe Highlight wrapper (with retro fallback TextBox so it never crashes on any executor)
 local Highlight do
 	local ok, mod = pcall(function()
-		return loadstring(game:HttpGet("https://github.com/exxtremestuffs/SimpleSpySource/raw/master/highlight.lua"))()
+		return loadstring(game:HttpGet("https://raw.githubusercontent.com/basnwafbdalltyfalzydy-cmd/Hi/refs/heads/main/Rspy_v3"))()
 	end)
 	if ok and type(mod) == "table" and type(mod.new) == "function" then
 		Highlight = mod
