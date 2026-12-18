@@ -1,491 +1,435 @@
 --[[
-    SimpleSpy v2.2 - Ancient Ledger FULL SOURCE
+    SimpleSpy v2.2 SOURCE
+
+    SimpleSpy is a lightweight penetration testing tool that logs remote calls.
+
     Credits:
         exx - basically everything
         Frosty - GUI to Lua
-        مطور علاوي 👾 - Ancient Theme, Effects, Responsive & Repeat Counter
+        Retro UI remake - compact win9x style, touch/mobile friendly
 ]]
 
+-- shuts down the previous instance of SimpleSpy
 if _G.SimpleSpyExecuted and type(_G.SimpleSpyShutdown) == "function" then
 	print(pcall(_G.SimpleSpyShutdown))
 end
 
 local Players = game:GetService("Players")
 local CoreGui = game:GetService("CoreGui")
+local Highlight =
+	loadstring(
+		game:HttpGet("https://github.com/exxtremestuffs/SimpleSpySource/raw/master/highlight.lua")
+	)()
+
+---- RETRO UI REMAKE (Win9x style, compact, touch friendly) ----
+-- Every size is derived from the constants below, so the window adapts to phones, tablets and PCs.
+-- Edit THEME to recolour it.
+
+local THEME = {
+	Face = Color3.fromRGB(192, 192, 192), -- window / button grey
+	Light = Color3.fromRGB(255, 255, 255), -- bevel highlight
+	Shade = Color3.fromRGB(110, 110, 110), -- bevel mid shadow
+	Shadow = Color3.fromRGB(56, 56, 56), -- bevel dark shadow
+	Title = Color3.fromRGB(0, 0, 128), -- title bar + selection (classic navy)
+	TitleTx = Color3.fromRGB(255, 255, 255),
+	List = Color3.fromRGB(255, 255, 255), -- remote list background
+	ListTx = Color3.fromRGB(0, 0, 0),
+	Code = Color3.fromRGB(14, 14, 14), -- code box background
+	Tip = Color3.fromRGB(255, 255, 225), -- classic yellow tooltip
+	Event = Color3.fromRGB(230, 160, 0), -- RemoteEvent marker
+	Func = Color3.fromRGB(99, 86, 245), -- RemoteFunction marker
+	Pressed = Color3.fromRGB(160, 160, 160),
+}
+local FONT = Enum.Font.Code
+
+local TOUCH = game:GetService("UserInputService").TouchEnabled
+local startCam = workspace.CurrentCamera
+local VP = startCam and startCam.ViewportSize or Vector2.new(800, 600)
+local SMALL = VP.X < 520 or VP.Y < 400 -- phones / tiny windows
+
+local FS = TOUCH and 13 or 12 -- text size
+local ROW = TOUCH and 24 or 18 -- list / button row height
+local TOP_H = TOUCH and 22 or 18 -- title bar height
+local BTN = TOP_H - 4 -- title bar button size
+local STATUS_H = TOUCH and 18 or 15
+local SB = TOUCH and 8 or 6 -- scrollbar thickness
+local PAD = 3
+local GRIP = TOUCH and 22 or 14 -- resize grip size
+local LEFT_W = SMALL and 96 or (TOUCH and 140 or 124)
+local FUNC_H = ROW * 2 + 4 -- two rows of buttons visible, the rest scrolls
+local MIN_W, MIN_H = 280, (TOUCH and 170 or 150)
+local winW = math.clamp(VP.X - 20, MIN_W, 380)
+local winH = math.clamp(VP.Y - 80, MIN_H, 230)
+
+local bodyH0 = winH - TOP_H
+local innerW0 = winW - LEFT_W - PAD * 2
+local codeH0 = bodyH0 - FUNC_H - STATUS_H - PAD * 4
+
+local function make(class, props, parent)
+	local o = Instance.new(class)
+	for k, v in pairs(props) do
+		o[k] = v
+	end
+	o.Parent = parent
+	return o
+end
+
+-- 1px win9x bevel drawn with four thin frames (raised or sunken)
+local function bevel(parent, sunken, z)
+	local tl = sunken and THEME.Shade or THEME.Light
+	local br = sunken and THEME.Light or THEME.Shadow
+	local function edge(name, color, pos, size)
+		make("Frame", {
+			Name = name,
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			Position = pos,
+			Size = size,
+			ZIndex = z or 1,
+		}, parent)
+	end
+	edge("BevelT", tl, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 1))
+	edge("BevelL", tl, UDim2.new(0, 0, 0, 0), UDim2.new(0, 1, 1, 0))
+	edge("BevelB", br, UDim2.new(0, 0, 1, -1), UDim2.new(1, 0, 0, 1))
+	edge("BevelR", br, UDim2.new(1, -1, 0, 0), UDim2.new(0, 1, 1, 0))
+end
+
+-- Instances:
+
+local SimpleSpy2 = make("ScreenGui", {
+	Name = "SimpleSpy2",
+	ResetOnSpawn = false,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+})
+
+local Background = make("Frame", {
+	Name = "Background",
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Position = UDim2.fromOffset(10, 10),
+	Size = UDim2.fromOffset(winW, winH),
+}, SimpleSpy2)
+
+-- LEFT: remote list (sunken list box)
+local LeftPanel = make("Frame", {
+	Name = "LeftPanel",
+	Active = true,
+	BackgroundColor3 = THEME.List,
+	BorderSizePixel = 0,
+	ClipsDescendants = true,
+	Position = UDim2.fromOffset(0, TOP_H),
+	Size = UDim2.fromOffset(LEFT_W, bodyH0),
+}, Background)
+bevel(LeftPanel, true, 5)
+
+local LogList = make("ScrollingFrame", {
+	Name = "LogList",
+	Active = true,
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Position = UDim2.fromOffset(2, 2),
+	Size = UDim2.fromOffset(LEFT_W - 4, bodyH0 - 4),
+	CanvasSize = UDim2.new(0, 0, 0, 0),
+	ScrollBarThickness = SB,
+	ScrollBarImageColor3 = THEME.Shade,
+	ScrollingDirection = Enum.ScrollingDirection.Y,
+	VerticalScrollBarInset = Enum.ScrollBarInset.Always,
+}, LeftPanel)
+
+local UIListLayout = make("UIListLayout", {
+	HorizontalAlignment = Enum.HorizontalAlignment.Left,
+	SortOrder = Enum.SortOrder.LayoutOrder,
+}, LogList)
+
+local RemoteTemplate = make("Frame", {
+	Name = "RemoteTemplate",
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Size = UDim2.fromOffset(LEFT_W - 4 - SB, ROW),
+}, LogList)
+
+local ColorBar = make("Frame", {
+	Name = "ColorBar",
+	BackgroundColor3 = THEME.Event,
+	BorderSizePixel = 0,
+	Position = UDim2.new(0, 1, 0, 2),
+	Size = UDim2.new(0, 4, 1, -4),
+	ZIndex = 3,
+}, RemoteTemplate)
+
+local Text = make("TextLabel", {
+	Name = "Text",
+	BackgroundTransparency = 1,
+	Position = UDim2.new(0, 9, 0, 0),
+	Size = UDim2.new(1, -10, 1, 0),
+	ZIndex = 2,
+	Font = FONT,
+	Text = "TEXT",
+	TextColor3 = THEME.ListTx,
+	TextSize = FS,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextTruncate = Enum.TextTruncate.AtEnd,
+}, RemoteTemplate)
+
+local Button = make("TextButton", {
+	Name = "Button",
+	BackgroundColor3 = THEME.Title,
+	BackgroundTransparency = 1, -- becomes opaque navy when the row is selected
+	BorderSizePixel = 0,
+	Size = UDim2.new(1, 0, 1, 0),
+	AutoButtonColor = false,
+	Font = FONT,
+	Text = "",
+	TextSize = FS,
+}, RemoteTemplate)
+
+-- RIGHT: code box + function buttons + status bar (raised grey panel)
+local RightPanel = make("Frame", {
+	Name = "RightPanel",
+	Active = true,
+	BackgroundColor3 = THEME.Face,
+	BorderSizePixel = 0,
+	ClipsDescendants = true,
+	Position = UDim2.fromOffset(LEFT_W, TOP_H),
+	Size = UDim2.fromOffset(winW - LEFT_W, bodyH0),
+}, Background)
+bevel(RightPanel, false, 5)
+
+local CodeBox = make("Frame", {
+	Name = "CodeBox",
+	BackgroundColor3 = THEME.Code,
+	BorderSizePixel = 0,
+	Position = UDim2.fromOffset(PAD, PAD),
+	Size = UDim2.fromOffset(innerW0, codeH0),
+}, RightPanel)
+bevel(CodeBox, true, 20)
+
+local ScrollingFrame = make("ScrollingFrame", {
+	Active = true,
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Position = UDim2.fromOffset(PAD, PAD * 2 + codeH0),
+	Size = UDim2.fromOffset(innerW0, FUNC_H),
+	CanvasSize = UDim2.new(0, 0, 0, 0),
+	ScrollBarThickness = SB,
+	ScrollBarImageColor3 = THEME.Shade,
+	ScrollingDirection = Enum.ScrollingDirection.Y,
+	VerticalScrollBarInset = Enum.ScrollBarInset.Always,
+}, RightPanel)
+
+local UIGridLayout = make("UIGridLayout", {
+	HorizontalAlignment = Enum.HorizontalAlignment.Left,
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	CellPadding = UDim2.fromOffset(2, 2),
+	CellSize = UDim2.fromOffset(80, ROW),
+}, ScrollingFrame)
+
+local FunctionTemplate = make("Frame", {
+	Name = "FunctionTemplate",
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Size = UDim2.fromOffset(80, ROW),
+})
+
+local Text_2 = make("TextLabel", {
+	Name = "Text",
+	BackgroundTransparency = 1,
+	Position = UDim2.new(0, 2, 0, 1),
+	Size = UDim2.new(1, -4, 1, -2),
+	ZIndex = 2,
+	Font = FONT,
+	Text = "TEXT",
+	TextColor3 = THEME.ListTx,
+	TextSize = FS,
+	TextScaled = true, -- long names shrink to fit the button
+}, FunctionTemplate)
+make("UITextSizeConstraint", { MaxTextSize = FS, MinTextSize = 7 }, Text_2)
+
+local Button_2 = make("TextButton", {
+	Name = "Button",
+	BackgroundColor3 = THEME.Face,
+	BorderSizePixel = 1,
+	BorderColor3 = Color3.new(0, 0, 0),
+	BorderMode = Enum.BorderMode.Inset,
+	Position = UDim2.new(0, 0, 0, 0),
+	Size = UDim2.new(1, 0, 1, 0),
+	AutoButtonColor = false,
+	Font = FONT,
+	Text = "",
+	TextSize = FS,
+}, FunctionTemplate)
+bevel(Button_2, false)
+
+local StatusBar = make("TextLabel", {
+	Name = "StatusBar",
+	BackgroundColor3 = THEME.Face,
+	BorderSizePixel = 0,
+	Position = UDim2.fromOffset(PAD, PAD * 3 + codeH0 + FUNC_H),
+	Size = UDim2.fromOffset(innerW0, STATUS_H),
+	Font = FONT,
+	Text = " SimpleSpy ready",
+	TextColor3 = THEME.ListTx,
+	TextSize = FS - 1,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextTruncate = Enum.TextTruncate.AtEnd,
+}, RightPanel)
+bevel(StatusBar, true)
+
+-- TITLE BAR
+local TopBar = make("Frame", {
+	Name = "TopBar",
+	Active = true,
+	BackgroundColor3 = THEME.Title,
+	BorderSizePixel = 0,
+	Size = UDim2.fromOffset(winW, TOP_H),
+}, Background)
+
+local Simple = make("TextButton", {
+	Name = "Simple",
+	BackgroundTransparency = 1,
+	AutoButtonColor = false,
+	Position = UDim2.fromOffset(4, 0),
+	Size = UDim2.new(0, SMALL and 28 or (TOUCH and 74 or 68), 1, 0),
+	Font = FONT,
+	Text = SMALL and "Spy" or "SimpleSpy",
+	TextColor3 = THEME.TitleTx,
+	TextSize = FS,
+	TextXAlignment = Enum.TextXAlignment.Left,
+}, TopBar)
+
+local function topButton(name, label, slot)
+	local b = make("TextButton", {
+		Name = name,
+		BackgroundColor3 = THEME.Face,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Position = UDim2.new(1, -(BTN + 2) * slot, 0, 2),
+		Size = UDim2.fromOffset(BTN, BTN),
+		Font = FONT,
+		Text = label,
+		TextColor3 = THEME.ListTx,
+		TextSize = FS,
+	}, TopBar)
+	bevel(b, false)
+	return b
+end
+local CloseButton = topButton("CloseButton", "X", 1)
+local MaximizeButton = topButton("MaximizeButton", "[]", 2) -- shows / hides the right panel
+local MinimizeButton = topButton("MinimizeButton", "_", 3) -- collapses the whole window
+
+-- RESIZE GRIP (bottom-right corner, works with mouse and touch)
+local Grip = make("TextButton", {
+	Name = "Grip",
+	BackgroundTransparency = 1,
+	AutoButtonColor = false,
+	Text = "",
+	Position = UDim2.fromOffset(winW - GRIP, winH - GRIP),
+	Size = UDim2.fromOffset(GRIP, GRIP),
+	ZIndex = 30,
+}, Background)
+for ix = 1, 3 do
+	for iy = 1, 3 do
+		if ix + iy <= 4 then
+			make("Frame", {
+				BackgroundColor3 = THEME.Shadow,
+				BorderSizePixel = 0,
+				Position = UDim2.fromOffset(GRIP - 5 - (ix - 1) * 4, GRIP - 5 - (iy - 1) * 4),
+				Size = UDim2.fromOffset(2, 2),
+				ZIndex = 31,
+			}, Grip)
+		end
+	end
+end
+
+-- TOOLTIP (classic yellow)
+local ToolTip = make("Frame", {
+	Name = "ToolTip",
+	BackgroundColor3 = THEME.Tip,
+	BorderSizePixel = 1,
+	BorderColor3 = Color3.new(0, 0, 0),
+	Size = UDim2.fromOffset(200, 50),
+	ZIndex = 50,
+	Visible = false,
+}, SimpleSpy2)
+
+local TextLabel = make("TextLabel", {
+	BackgroundTransparency = 1,
+	Position = UDim2.fromOffset(2, 2),
+	Size = UDim2.fromOffset(196, 46),
+	ZIndex = 51,
+	Font = FONT,
+	Text = "",
+	TextColor3 = THEME.ListTx,
+	TextSize = FS,
+	TextWrapped = true,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Top,
+}, ToolTip)
+
+-- keep the scroll canvases in sync with their layouts
+UIGridLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	ScrollingFrame.CanvasSize = UDim2.fromOffset(0, UIGridLayout.AbsoluteContentSize.Y)
+end)
+UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	LogList.CanvasSize = UDim2.fromOffset(0, UIListLayout.AbsoluteContentSize.Y)
+end)
+
+-------------------------------------------------------------------------------
+-- init
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local ContentProvider = game:GetService("ContentProvider")
 local TextService = game:GetService("TextService")
-
-local Highlight
-pcall(function()
-	Highlight = loadstring(
-		game:HttpGet("https://github.com/exxtremestuffs/SimpleSpySource/raw/master/highlight.lua")
-	)()
-end)
-
-local ICONS = {
-	scroll = "rbxassetid://10734943448",
-	copy = "rbxassetid://10709812159",
-	play = "rbxassetid://10734923549",
-	code = "rbxassetid://10709810463",
-	trash = "rbxassetid://10747362393",
-	shield = "rbxassetid://10734951847",
-	eyeoff = "rbxassetid://10723346871",
-	cpu = "rbxassetid://10709813383",
-	search = "rbxassetid://10734943674",
-	x = "rbxassetid://10747384394",
-	maximize = "rbxassetid://10734886735",
-	minimize = "rbxassetid://10734895698",
-}
-
-local PALETTE = {
-	BgDeep = Color3.fromRGB(24, 16, 10),
-	BgParchment = Color3.fromRGB(46, 32, 20),
-	BgPanel = Color3.fromRGB(36, 25, 16),
-	BgCode = Color3.fromRGB(16, 11, 7),
-	Gold = Color3.fromRGB(218, 176, 98),
-	Brass = Color3.fromRGB(142, 102, 48),
-	Cream = Color3.fromRGB(244, 227, 190),
-	Muted = Color3.fromRGB(166, 142, 102),
-	EventColor = Color3.fromRGB(238, 182, 46),
-	FuncColor = Color3.fromRGB(132, 92, 214),
-	BlockedColor = Color3.fromRGB(204, 58, 52),
-	SelectedColor = Color3.fromRGB(112, 78, 34),
-}
-
 local Mouse
 
--- ================= GUI INSTANCES =================
-local SimpleSpy2 = Instance.new("ScreenGui")
-SimpleSpy2.Name = "SimpleSpy2_Ancient_Full"
-SimpleSpy2.ResetOnSpawn = false
-SimpleSpy2.IgnoreGuiInset = true
-SimpleSpy2.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-
-local UIScale = Instance.new("UIScale")
-UIScale.Name = "AncientScale"
-UIScale.Parent = SimpleSpy2
-
--- Floating Open/Close Button
-local FloatToggle = Instance.new("TextButton")
-FloatToggle.Name = "FloatToggle"
-FloatToggle.Parent = SimpleSpy2
-FloatToggle.Size = UDim2.fromOffset(58, 58)
-FloatToggle.Position = UDim2.new(0, 16, 0.5, -29)
-FloatToggle.BackgroundColor3 = PALETTE.BgParchment
-FloatToggle.BorderSizePixel = 0
-FloatToggle.Text = ""
-FloatToggle.AutoButtonColor = false
-FloatToggle.ZIndex = 60
-
-local FloatCorner = Instance.new("UICorner")
-FloatCorner.CornerRadius = UDim.new(0, 8)
-FloatCorner.Parent = FloatToggle
-
-local FloatStroke = Instance.new("UIStroke")
-FloatStroke.Color = PALETTE.Gold
-FloatStroke.Thickness = 2
-FloatStroke.Parent = FloatToggle
-
-local FloatGrad = Instance.new("UIGradient")
-FloatGrad.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(78, 54, 33)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(26, 17, 10)),
-})
-FloatGrad.Rotation = 135
-FloatGrad.Parent = FloatToggle
-
-local FloatIcon = Instance.new("ImageLabel")
-FloatIcon.Parent = FloatToggle
-FloatIcon.Size = UDim2.fromOffset(26, 26)
-FloatIcon.Position = UDim2.new(0.5, -13, 0.5, -17)
-FloatIcon.BackgroundTransparency = 1
-FloatIcon.Image = ICONS.scroll
-FloatIcon.ImageColor3 = PALETTE.Gold
-FloatIcon.ZIndex = 61
-
-local FloatLabel = Instance.new("TextLabel")
-FloatLabel.Parent = FloatToggle
-FloatLabel.Size = UDim2.new(1, 0, 0, 16)
-FloatLabel.Position = UDim2.new(0, 0, 1, -18)
-FloatLabel.BackgroundTransparency = 1
-FloatLabel.Font = Enum.Font.Arcade
-FloatLabel.Text = "LEDGER"
-FloatLabel.TextColor3 = PALETTE.Cream
-FloatLabel.TextSize = 11
-FloatLabel.ZIndex = 61
-
--- Main Window
-local Background = Instance.new("Frame")
-Background.Name = "Background"
-Background.Parent = SimpleSpy2
-Background.BackgroundColor3 = PALETTE.BgDeep
-Background.BackgroundTransparency = 0.04
-Background.BorderSizePixel = 0
-Background.Position = UDim2.new(0, 360, 0, 150)
-Background.Size = UDim2.fromOffset(540, 340)
-Background.ClipsDescendants = true
-
-local BgCorner = Instance.new("UICorner")
-BgCorner.CornerRadius = UDim.new(0, 6)
-BgCorner.Parent = Background
-
-local BgStroke = Instance.new("UIStroke")
-BgStroke.Color = PALETTE.Brass
-BgStroke.Thickness = 2.4
-BgStroke.Parent = Background
-
-local BgGrad = Instance.new("UIGradient")
-BgGrad.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(54, 38, 24)),
-	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(30, 20, 12)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(18, 12, 7)),
-})
-BgGrad.Rotation = 120
-BgGrad.Parent = Background
-
--- Ancient Effects Layers (Scanlines + Dust + Corner Seals)
-local EffectsLayer = Instance.new("Frame")
-EffectsLayer.Name = "EffectsLayer"
-EffectsLayer.Parent = Background
-EffectsLayer.Size = UDim2.fromScale(1, 1)
-EffectsLayer.BackgroundTransparency = 1
-EffectsLayer.ClipsDescendants = true
-EffectsLayer.ZIndex = 2
-
-local ScanBar = Instance.new("Frame")
-ScanBar.Name = "ScanBar"
-ScanBar.Parent = EffectsLayer
-ScanBar.Size = UDim2.new(1, 0, 0, 3)
-ScanBar.Position = UDim2.new(0, 0, 0, 0)
-ScanBar.BackgroundColor3 = PALETTE.Gold
-ScanBar.BackgroundTransparency = 0.88
-ScanBar.BorderSizePixel = 0
-ScanBar.ZIndex = 2
-
--- LeftPanel
-local LeftPanel = Instance.new("Frame")
-LeftPanel.Name = "LeftPanel"
-LeftPanel.Parent = Background
-LeftPanel.BackgroundColor3 = PALETTE.BgPanel
-LeftPanel.BorderSizePixel = 0
-LeftPanel.Position = UDim2.new(0, 0, 0, 30)
-LeftPanel.Size = UDim2.new(0, 178, 1, -30)
-LeftPanel.ZIndex = 4
-
-local SearchBox = Instance.new("TextBox")
-SearchBox.Name = "SearchBox"
-SearchBox.Parent = LeftPanel
-SearchBox.BackgroundColor3 = PALETTE.BgCode
-SearchBox.Position = UDim2.new(0, 6, 0, 6)
-SearchBox.Size = UDim2.new(1, -12, 0, 24)
-SearchBox.Font = Enum.Font.Code
-SearchBox.PlaceholderText = "بحث عن Remote..."
-SearchBox.PlaceholderColor3 = PALETTE.Muted
-SearchBox.Text = ""
-SearchBox.TextColor3 = PALETTE.Cream
-SearchBox.TextSize = 12
-SearchBox.ClearTextOnFocus = false
-SearchBox.ZIndex = 5
-
-local SearchCorner = Instance.new("UICorner")
-SearchCorner.CornerRadius = UDim.new(0, 4)
-SearchCorner.Parent = SearchBox
-
-local SearchStroke = Instance.new("UIStroke")
-SearchStroke.Color = PALETTE.Brass
-SearchStroke.Thickness = 1
-SearchStroke.Parent = SearchBox
-
-local LogList = Instance.new("ScrollingFrame")
-LogList.Name = "LogList"
-LogList.Parent = LeftPanel
-LogList.Active = true
-LogList.BackgroundTransparency = 1
-LogList.BorderSizePixel = 0
-LogList.Position = UDim2.new(0, 4, 0, 36)
-LogList.Size = UDim2.new(1, -8, 1, -42)
-LogList.CanvasSize = UDim2.fromOffset(0, 0)
-LogList.ScrollBarThickness = 4
-LogList.ScrollBarImageColor3 = PALETTE.Gold
-LogList.ZIndex = 5
-
-local UIListLayout = Instance.new("UIListLayout")
-UIListLayout.Parent = LogList
-UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-UIListLayout.Padding = UDim.new(0, 4)
-
--- RemoteTemplate (with Repeat Count Badge)
-local RemoteTemplate = Instance.new("Frame")
-RemoteTemplate.Name = "RemoteTemplate"
-RemoteTemplate.Parent = LogList
-RemoteTemplate.BackgroundColor3 = PALETTE.BgParchment
-RemoteTemplate.BackgroundTransparency = 0.2
-RemoteTemplate.Size = UDim2.new(1, -6, 0, 28)
-RemoteTemplate.ZIndex = 6
-
-local RTCorner = Instance.new("UICorner")
-RTCorner.CornerRadius = UDim.new(0, 4)
-RTCorner.Parent = RemoteTemplate
-
-local ColorBar = Instance.new("Frame")
-ColorBar.Name = "ColorBar"
-ColorBar.Parent = RemoteTemplate
-ColorBar.BackgroundColor3 = PALETTE.EventColor
-ColorBar.BorderSizePixel = 0
-ColorBar.Size = UDim2.new(0, 6, 1, 0)
-ColorBar.ZIndex = 7
-
-local Text = Instance.new("TextLabel")
-Text.Name = "Text"
-Text.Parent = RemoteTemplate
-Text.BackgroundTransparency = 1
-Text.Position = UDim2.new(0, 11, 0, 0)
-Text.Size = UDim2.new(1, -58, 1, 0)
-Text.ZIndex = 7
-Text.Font = Enum.Font.Code
-Text.Text = "TEXT"
-Text.TextColor3 = PALETTE.Cream
-Text.TextSize = 12
-Text.TextXAlignment = Enum.TextXAlignment.Left
-Text.TextTruncate = Enum.TextTruncate.AtEnd
-
-local CountBadge = Instance.new("TextLabel")
-CountBadge.Name = "CountBadge"
-CountBadge.Parent = RemoteTemplate
-CountBadge.BackgroundColor3 = PALETTE.BgDeep
-CountBadge.Position = UDim2.new(1, -45, 0.5, -9)
-CountBadge.Size = UDim2.fromOffset(40, 18)
-CountBadge.Font = Enum.Font.Arcade
-CountBadge.Text = "x1"
-CountBadge.TextColor3 = PALETTE.Gold
-CountBadge.TextSize = 11
-CountBadge.ZIndex = 8
-
-local BadgeCorner = Instance.new("UICorner")
-BadgeCorner.CornerRadius = UDim.new(0, 4)
-BadgeCorner.Parent = CountBadge
-
-local Button = Instance.new("TextButton")
-Button.Name = "Button"
-Button.Parent = RemoteTemplate
-Button.BackgroundColor3 = Color3.new(0, 0, 0)
-Button.BackgroundTransparency = 0.85
-Button.Size = UDim2.fromScale(1, 1)
-Button.AutoButtonColor = false
-Button.Text = ""
-Button.ZIndex = 9
-
--- RightPanel
-local RightPanel = Instance.new("Frame")
-RightPanel.Name = "RightPanel"
-RightPanel.Parent = Background
-RightPanel.BackgroundColor3 = PALETTE.BgDeep
-RightPanel.BorderSizePixel = 0
-RightPanel.Position = UDim2.new(0, 178, 0, 30)
-RightPanel.Size = UDim2.new(1, -178, 1, -30)
-RightPanel.ZIndex = 4
-
-local CodeBox = Instance.new("Frame")
-CodeBox.Name = "CodeBox"
-CodeBox.Parent = RightPanel
-CodeBox.BackgroundColor3 = PALETTE.BgCode
-CodeBox.BorderSizePixel = 0
-CodeBox.Size = UDim2.new(1, 0, 0.54, 0)
-CodeBox.ZIndex = 5
-
-local ScrollingFrame = Instance.new("ScrollingFrame")
-ScrollingFrame.Parent = RightPanel
-ScrollingFrame.Active = true
-ScrollingFrame.BackgroundTransparency = 1
-ScrollingFrame.BorderSizePixel = 0
-ScrollingFrame.Position = UDim2.new(0, 4, 0.54, 4)
-ScrollingFrame.Size = UDim2.new(1, -8, 0.46, -8)
-ScrollingFrame.CanvasSize = UDim2.fromOffset(0, 0)
-ScrollingFrame.ScrollBarThickness = 4
-ScrollingFrame.ScrollBarImageColor3 = PALETTE.Gold
-ScrollingFrame.ZIndex = 5
-
-local UIGridLayout = Instance.new("UIGridLayout")
-UIGridLayout.Parent = ScrollingFrame
-UIGridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-UIGridLayout.SortOrder = Enum.SortOrder.LayoutOrder
-UIGridLayout.CellPadding = UDim2.fromOffset(6, 6)
-UIGridLayout.CellSize = UDim2.fromOffset(106, 28)
-
-local FunctionTemplate = Instance.new("Frame")
-FunctionTemplate.Name = "FunctionTemplate"
-FunctionTemplate.Parent = ScrollingFrame
-FunctionTemplate.BackgroundColor3 = PALETTE.BgParchment
-FunctionTemplate.Size = UDim2.fromOffset(106, 28)
-FunctionTemplate.ZIndex = 6
-
-local FTCorner = Instance.new("UICorner")
-FTCorner.CornerRadius = UDim.new(0, 4)
-FTCorner.Parent = FunctionTemplate
-
-local ColorBar_2 = Instance.new("Frame")
-ColorBar_2.Name = "ColorBar"
-ColorBar_2.Parent = FunctionTemplate
-ColorBar_2.BackgroundColor3 = PALETTE.Gold
-ColorBar_2.BorderSizePixel = 0
-ColorBar_2.Size = UDim2.new(0, 4, 1, 0)
-ColorBar_2.ZIndex = 7
-
-local Text_2 = Instance.new("TextLabel")
-Text_2.Name = "Text"
-Text_2.Parent = FunctionTemplate
-Text_2.BackgroundTransparency = 1
-Text_2.Position = UDim2.new(0, 8, 0, 0)
-Text_2.Size = UDim2.new(1, -10, 1, 0)
-Text_2.Font = Enum.Font.Code
-Text_2.Text = "TEXT"
-Text_2.TextColor3 = PALETTE.Cream
-Text_2.TextSize = 11
-Text_2.TextTruncate = Enum.TextTruncate.AtEnd
-Text_2.ZIndex = 7
-
-local Button_2 = Instance.new("TextButton")
-Button_2.Name = "Button"
-Button_2.Parent = FunctionTemplate
-Button_2.BackgroundTransparency = 1
-Button_2.Size = UDim2.fromScale(1, 1)
-Button_2.Text = ""
-Button_2.ZIndex = 8
-
--- TopBar
-local TopBar = Instance.new("Frame")
-TopBar.Name = "TopBar"
-TopBar.Parent = Background
-TopBar.BackgroundColor3 = PALETTE.BgParchment
-TopBar.BorderSizePixel = 0
-TopBar.Size = UDim2.new(1, 0, 0, 30)
-TopBar.ZIndex = 10
-
-local TopBorder = Instance.new("Frame")
-TopBorder.Parent = TopBar
-TopBorder.Size = UDim2.new(1, 0, 0, 2)
-TopBorder.Position = UDim2.new(0, 0, 1, -2)
-TopBorder.BackgroundColor3 = PALETTE.Gold
-TopBorder.BorderSizePixel = 0
-TopBorder.ZIndex = 11
-
-local Simple = Instance.new("TextButton")
-Simple.Name = "Simple"
-Simple.Parent = TopBar
-Simple.BackgroundTransparency = 1
-Simple.Position = UDim2.new(0, 10, 0, 0)
-Simple.Size = UDim2.new(0, 220, 1, 0)
-Simple.Font = Enum.Font.Arcade
-Simple.Text = "ANCIENT SPY • مطور علاوي 👾"
-Simple.TextColor3 = PALETTE.Gold
-Simple.TextSize = 14
-Simple.TextXAlignment = Enum.TextXAlignment.Left
-Simple.ZIndex = 11
-
-local function makeTopButton(name, offsetX, iconAsset)
-	local btn = Instance.new("TextButton")
-	btn.Name = name
-	btn.Parent = TopBar
-	btn.BackgroundColor3 = PALETTE.BgDeep
-	btn.BorderSizePixel = 0
-	btn.Position = UDim2.new(1, offsetX, 0.5, -11)
-	btn.Size = UDim2.fromOffset(22, 22)
-	btn.AutoButtonColor = false
-	btn.Text = ""
-	btn.ZIndex = 11
-
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, 4)
-	c.Parent = btn
-
-	local s = Instance.new("UIStroke")
-	s.Color = PALETTE.Brass
-	s.Thickness = 1
-	s.Parent = btn
-
-	local img = Instance.new("ImageLabel")
-	img.Parent = btn
-	img.Size = UDim2.fromOffset(12, 12)
-	img.Position = UDim2.new(0.5, -6, 0.5, -6)
-	img.BackgroundTransparency = 1
-	img.Image = iconAsset
-	img.ImageColor3 = PALETTE.Cream
-	img.ZIndex = 12
-	return btn, img
-end
-
-local CloseButton, ImageLabel = makeTopButton("CloseButton", -28, ICONS.x)
-local MaximizeButton, ImageLabel_2 = makeTopButton("MaximizeButton", -54, ICONS.maximize)
-local MinimizeButton, ImageLabel_3 = makeTopButton("MinimizeButton", -80, ICONS.minimize)
-
--- ToolTip
-local ToolTip = Instance.new("Frame")
-ToolTip.Name = "ToolTip"
-ToolTip.Parent = SimpleSpy2
-ToolTip.BackgroundColor3 = PALETTE.BgDeep
-ToolTip.BackgroundTransparency = 0.08
-ToolTip.BorderSizePixel = 0
-ToolTip.Size = UDim2.fromOffset(220, 56)
-ToolTip.ZIndex = 90
-ToolTip.Visible = false
-
-local TTCorner = Instance.new("UICorner")
-TTCorner.CornerRadius = UDim.new(0, 4)
-TTCorner.Parent = ToolTip
-
-local TTStroke = Instance.new("UIStroke")
-TTStroke.Color = PALETTE.Gold
-TTStroke.Thickness = 1.2
-TTStroke.Parent = ToolTip
-
-local TextLabel = Instance.new("TextLabel")
-TextLabel.Parent = ToolTip
-TextLabel.BackgroundTransparency = 1
-TextLabel.Position = UDim2.fromOffset(6, 6)
-TextLabel.Size = UDim2.new(1, -12, 1, -12)
-TextLabel.Font = Enum.Font.Code
-TextLabel.Text = "Tooltip"
-TextLabel.TextColor3 = PALETTE.Cream
-TextLabel.TextSize = 12
-TextLabel.TextWrapped = true
-TextLabel.TextXAlignment = Enum.TextXAlignment.Left
-TextLabel.TextYAlignment = Enum.TextYAlignment.Top
-TextLabel.ZIndex = 91
-
--- ================= STATE =================
-local selectedColor = PALETTE.SelectedColor
-local deselectedColor = PALETTE.BgParchment
+local selectedColor = Color3.new(0.321569, 0.333333, 1)
+local deselectedColor = Color3.new(0.8, 0.8, 0.8)
+--- So things are descending
 local layoutOrderNum = 999999999
+--- Whether or not the gui is closing
 local mainClosing = false
+--- Whether or not the gui is closed (defaults to false)
 local closed = false
+--- Whether or not the sidebar is closing
 local sideClosing = false
+--- Whether or not the sidebar is closed (defaults to true but opens automatically on remote selection)
 local sideClosed = false
+--- Whether or not the code box is maximized (defaults to false)
 local maximized = false
-local guiVisible = true
-
+--- The event logs to be read from
 local logs = {}
-local remoteRepeatMap = {}
+--- The event currently selected.Log (defaults to nil)
 local selected = nil
+--- The blacklist (can be a string name or the Remote Instance)
 local blacklist = {}
+--- The block list (can be a string name or the Remote Instance)
 local blocklist = {}
+--- Whether or not to add getNil function
 local getNil = false
+--- Array of remotes (and original functions) connected to
 local connectedRemotes = {}
+--- True = hookfunction, false = namecall
 local toggle = false
 local gm
 local original
+--- used to prevent recursives
 local prevTables = {}
+--- holds logs (for deletion)
 local remoteLogs = {}
+--- used for hookfunction
 local remoteEvent = Instance.new("RemoteEvent")
+--- used for hookfunction
 local remoteFunction = Instance.new("RemoteFunction")
 local originalEvent = remoteEvent.FireServer
 local originalFunction = remoteFunction.InvokeServer
+--- the maximum amount of remotes allowed in logs
 _G.SIMPLESPYCONFIG_MaxRemotes = 500
+--- how many spaces to indent
 local indent = 4
+--- used for task scheduler
 local scheduled = {}
+--- RBXScriptConnect of the task scheduler
 local schedulerconnect
 local SimpleSpy = {}
 local topstr = ""
@@ -493,162 +437,62 @@ local bottomstr = ""
 local remotesFadeIn
 local rightFadeIn
 local codebox
+local p
 local getnilrequired = false
 
+-- autoblock variables
 local autoblock = false
 local history = {}
 local excluding = {}
+
+-- function info variables
 local funcEnabled = true
+
+-- remote hooking/connecting api variables
 local remoteSignals = {}
 local remoteHooks = {}
+
+-- original mouse icon
 local oldIcon
+
+-- if mouse inside gui
 local mouseInGui = false
+
+-- handy array of RBXScriptConnections to disconnect on shutdown
 local connections = {}
+
+-- whether or not SimpleSpy uses 'getcallingscript()' to get the script (default is false because detection)
 local useGetCallingScript = false
+
+--- used to enable/disable SimpleSpy's keyToString for remotes
 local keyToString = false
+
+-- determines whether return values are recorded
 local recordReturnValues = false
 
--- ================= EFFECTS & RESPONSIVE =================
-local function updateScale()
-	local cam = workspace.CurrentCamera
-	if not cam then
-		return
-	end
-	local vp = cam.ViewportSize
-	UIScale.Scale = math.clamp(math.min(vp.X / 760, vp.Y / 460), 0.7, 1.15)
-end
+-- functions
 
-local function startAmbientEffects()
-	-- Scanline sweep
-	task.spawn(function()
-		while SimpleSpy2.Parent and _G.SimpleSpyExecuted do
-			ScanBar.Position = UDim2.new(0, 0, 0, 0)
-			local tw = TweenService:Create(ScanBar, TweenInfo.new(5.5, Enum.EasingStyle.Linear), {
-				Position = UDim2.new(0, 0, 1, 0),
-			})
-			tw:Play()
-			tw.Completed:Wait()
-		end
-	end)
-
-	-- Dust particles
-	for _ = 1, 18 do
-		local mote = Instance.new("Frame")
-		local sz = math.random(2, 4)
-		mote.Size = UDim2.fromOffset(sz, sz)
-		mote.Position = UDim2.new(math.random(), 0, math.random(), 0)
-		mote.BackgroundColor3 = PALETTE.Gold
-		mote.BackgroundTransparency = math.random(65, 90) / 100
-		mote.BorderSizePixel = 0
-		mote.ZIndex = 3
-		mote.Parent = EffectsLayer
-
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(1, 0)
-		c.Parent = mote
-
-		task.spawn(function()
-			while mote.Parent and _G.SimpleSpyExecuted do
-				local tw = TweenService:Create(mote, TweenInfo.new(math.random(4, 9), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
-					Position = UDim2.new(math.clamp(mote.Position.X.Scale + math.random(-15, 15) / 100, 0.02, 0.98), 0, math.random(5, 95) / 100, 0),
-					BackgroundTransparency = math.random(58, 92) / 100,
-				})
-				tw:Play()
-				tw.Completed:Wait()
-			end
-		end)
-	end
-end
-
-local function pulseRow(frame, col)
-	if not frame or not frame.Parent then
-		return
-	end
-	local target = (selected and selected.Log == frame) and selectedColor or deselectedColor
-	frame.BackgroundColor3 = col or PALETTE.Brass
-	TweenService:Create(frame, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		BackgroundColor3 = target,
-	}):Play()
-end
-
-local function setOpenCloseState(open)
-	guiVisible = open
-	if open then
-		Background.Visible = true
-		Background.Position = UDim2.new(0, Background.Position.X.Offset, 0, Background.Position.Y.Offset + 18)
-		TweenService:Create(Background, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Position = UDim2.new(0, Background.Position.X.Offset, 0, Background.Position.Y.Offset - 18),
-		}):Play()
-		TweenService:Create(FloatStroke, TweenInfo.new(0.2), { Color = PALETTE.Gold }):Play()
-	else
-		local tw = TweenService:Create(Background, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			Position = UDim2.new(0, Background.Position.X.Offset, 0, Background.Position.Y.Offset + 14),
-		})
-		tw:Play()
-		tw.Completed:Once(function()
-			if not guiVisible then
-				Background.Visible = false
-			end
-		end)
-		TweenService:Create(FloatStroke, TweenInfo.new(0.2), { Color = PALETTE.Muted }):Play()
-	end
-end
-
-local function bindDrag(handle, target, onTap)
-	local dragging = false
-	local moved = false
-	local startInput, startPos
-
-	handle.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dragging = true
-			moved = false
-			startInput = input.Position
-			startPos = target.Position
-		end
-	end)
-
-	table.insert(connections, UserInputService.InputChanged:Connect(function(input)
-		if not dragging then
-			return
-		end
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			local delta = input.Position - startInput
-			if delta.Magnitude > 6 then
-				moved = true
-			end
-			local vp = workspace.CurrentCamera.ViewportSize
-			local s = UIScale.Scale > 0 and UIScale.Scale or 1
-			local w = target.AbsoluteSize.X * s
-			local h = target.AbsoluteSize.Y * s
-			local nx = math.clamp(startPos.X.Offset + delta.X, 0, math.max(0, vp.X - w))
-			local ny = math.clamp(startPos.Y.Offset + delta.Y, 0, math.max(0, vp.Y - h))
-			target.Position = UDim2.fromOffset(nx, ny)
-		end
-	end))
-
-	handle.InputEnded:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			if dragging and not moved and onTap then
-				onTap()
-			end
-			dragging = false
-		end
-	end)
-end
-
--- ================= FULL SIMPLESPY API =================
+--- Converts arguments to a string and generates code that calls the specified method with them, recommended to be used in conjunction with ValueToString (method must be a string, e.g. `game:GetService("ReplicatedStorage").Remote.remote:FireServer`)
+--- @param method string
+--- @param args any[]
+--- @return string
 function SimpleSpy:ArgsToString(method, args)
 	assert(typeof(method) == "string", "string expected, got " .. typeof(method))
 	assert(typeof(args) == "table", "table expected, got " .. typeof(args))
 	return v2v({ args = args }) .. "\n\n" .. method .. "(unpack(args))"
 end
 
+--- Converts a value to variables with the specified index as the variable name (if nil/invalid then the name will be assigned automatically)
+--- @param t any[]
+--- @return string
 function SimpleSpy:TableToVars(t)
 	assert(typeof(t) == "table", "table expected, got " .. typeof(t))
 	return v2v(t)
 end
 
+--- Converts a value to a variable with the specified `variablename` (if nil/invalid then the name will be assigned automatically)
+--- @param value any
+--- @return string
 function SimpleSpy:ValueToVar(value, variablename)
 	assert(variablename == nil or typeof(variablename) == "string", "string expected, got " .. typeof(variablename))
 	if not variablename then
@@ -657,18 +501,27 @@ function SimpleSpy:ValueToVar(value, variablename)
 	return v2v({ [variablename] = value })
 end
 
+--- Converts any value to a string, cannot preserve function contents
+--- @param value any
+--- @return string
 function SimpleSpy:ValueToString(value)
 	return v2s(value)
 end
 
+--- Generates the simplespy function info
+--- @param func function
+--- @return string
 function SimpleSpy:GetFunctionInfo(func)
-	assert(typeof(func) == "function", "function expected, got " .. typeof(func))
+	assert(typeof(func) == "function", "Instance expected, got " .. typeof(func))
+	warn("Function info currently unavailable due to crashing in Synapse X")
 	return v2v({ functionInfo = {
 		info = debug.getinfo(func),
-		constants = debug.getconstants and debug.getconstants(func) or {},
+		constants = debug.getconstants(func),
 	} })
 end
 
+--- Gets the ScriptSignal for a specified remote being fired
+--- @param remote Instance
 function SimpleSpy:GetRemoteFiredSignal(remote)
 	assert(typeof(remote) == "Instance", "Instance expected, got " .. typeof(remote))
 	if not remoteSignals[remote] then
@@ -677,31 +530,49 @@ function SimpleSpy:GetRemoteFiredSignal(remote)
 	return remoteSignals[remote]
 end
 
+--- Allows for direct hooking of remotes **THIS CAN BE VERY DANGEROUS**
+--- @param remote Instance
+--- @param f function
 function SimpleSpy:HookRemote(remote, f)
 	assert(typeof(remote) == "Instance", "Instance expected, got " .. typeof(remote))
 	assert(typeof(f) == "function", "function expected, got " .. typeof(f))
 	remoteHooks[remote] = f
 end
 
+--- Blocks the specified remote instance/string
+--- @param remote any
 function SimpleSpy:BlockRemote(remote)
-	assert(typeof(remote) == "Instance" or typeof(remote) == "string", "Instance | string expected")
+	assert(
+		typeof(remote) == "Instance" or typeof(remote) == "string",
+		"Instance | string expected, got " .. typeof(remote)
+	)
 	blocklist[remote] = true
 end
 
+--- Excludes the specified remote from logs (instance/string)
+--- @param remote any
 function SimpleSpy:ExcludeRemote(remote)
-	assert(typeof(remote) == "Instance" or typeof(remote) == "string", "Instance | string expected")
+	assert(
+		typeof(remote) == "Instance" or typeof(remote) == "string",
+		"Instance | string expected, got " .. typeof(remote)
+	)
 	blacklist[remote] = true
 end
 
+--- Creates a new ScriptSignal that can be connected to and fired
+--- @return table
 function newSignal()
 	local connected = {}
 	return {
-		Connect = function(_, f)
+		Connect = function(self, f)
 			assert(connected, "Signal is closed")
 			connected[tostring(f)] = f
 			return {
 				Connected = true,
 				Disconnect = function(self)
+					if not connected then
+						warn("Signal is already closed")
+					end
 					self.Connected = false
 					connected[tostring(f)] = nil
 				end,
@@ -709,16 +580,16 @@ function newSignal()
 		end,
 		Wait = function(self)
 			local thread = coroutine.running()
-			local conn
-			conn = self:Connect(function()
-				conn:Disconnect()
+			local connection
+			connection = self:Connect(function()
+				connection:Disconnect()
 				if coroutine.status(thread) == "suspended" then
 					coroutine.resume(thread)
 				end
 			end)
 			coroutine.yield()
 		end,
-		Fire = function(_, ...)
+		Fire = function(self, ...)
 			for _, f in pairs(connected) do
 				coroutine.wrap(f)(...)
 			end
@@ -726,9 +597,10 @@ function newSignal()
 	}
 end
 
+--- Prevents remote spam from causing lag (clears logs after `_G.SIMPLESPYCONFIG_MaxRemotes` or 500 remotes)
 function clean()
 	local max = _G.SIMPLESPYCONFIG_MaxRemotes
-	if typeof(max) ~= "number" or math.floor(max) ~= max then
+	if not typeof(max) == "number" and math.floor(max) ~= max then
 		max = 500
 	end
 	if #remoteLogs > max then
@@ -749,45 +621,397 @@ function clean()
 	end
 end
 
+--- Scales the ToolTip to fit containing text
 function scaleToolTip()
-	local size = TextService:GetTextSize(TextLabel.Text, TextLabel.TextSize, TextLabel.Font, Vector2.new(210, math.huge))
+	local size = TextService:GetTextSize(
+		TextLabel.Text,
+		TextLabel.TextSize,
+		TextLabel.Font,
+		Vector2.new(196, math.huge)
+	)
 	TextLabel.Size = UDim2.new(0, size.X, 0, size.Y)
-	ToolTip.Size = UDim2.fromOffset(size.X + 12, size.Y + 12)
+	ToolTip.Size = UDim2.new(0, size.X + 6, 0, size.Y + 6)
+	-- mirror the message in the status bar (touch screens have no hover tooltips)
+	local line = string.gsub(TextLabel.Text, "\n", " | ")
+	StatusBar.Text = " " .. line
 end
 
-function makeToolTip(enable, text)
-	if enable then
-		TextLabel.Text = tostring(text or "")
-		scaleToolTip()
-		local m = UserInputService:GetMouseLocation()
-		ToolTip.Position = UDim2.fromOffset(m.X + 16, m.Y + 16)
-		ToolTip.Visible = true
+--- Executed when the toggle button (the SimpleSpy logo) is hovered over
+function onToggleButtonHover()
+	if not toggle then
+		TweenService:Create(Simple, TweenInfo.new(0.5), { TextColor3 = Color3.fromRGB(252, 51, 51) }):Play()
 	else
-		ToolTip.Visible = false
+		TweenService:Create(Simple, TweenInfo.new(0.5), { TextColor3 = Color3.fromRGB(68, 206, 91) }):Play()
 	end
 end
 
-function updateFunctionCanvas()
-	ScrollingFrame.CanvasSize = UDim2.fromOffset(0, UIGridLayout.AbsoluteContentSize.Y + 10)
+--- Executed when the toggle button is unhovered over
+function onToggleButtonUnhover()
+	TweenService:Create(Simple, TweenInfo.new(0.5), { TextColor3 = Color3.fromRGB(255, 255, 255) }):Play()
 end
 
-function updateRemoteCanvas()
-	LogList.CanvasSize = UDim2.fromOffset(0, UIListLayout.AbsoluteContentSize.Y + 10)
+--- Executed when the X button is hovered over
+function onXButtonHover()
+	TweenService:Create(CloseButton, TweenInfo.new(0.2), { BackgroundColor3 = Color3.fromRGB(255, 60, 60) }):Play()
 end
 
-function applySearchFilter()
-	local q = string.lower(SearchBox.Text or "")
-	for _, log in ipairs(logs) do
-		if log.Log and log.Log.Parent then
-			log.Log.Visible = (q == "" or string.find(string.lower(log.Name), q, 1, true) ~= nil)
+--- Executed when the X button is unhovered over
+function onXButtonUnhover()
+	TweenService:Create(CloseButton, TweenInfo.new(0.2), { BackgroundColor3 = THEME.Face }):Play()
+end
+
+--- Toggles the remote spy method (when button clicked)
+function onToggleButtonClick()
+	if toggle then
+		TweenService:Create(Simple, TweenInfo.new(0.5), { TextColor3 = Color3.fromRGB(252, 51, 51) }):Play()
+	else
+		TweenService:Create(Simple, TweenInfo.new(0.5), { TextColor3 = Color3.fromRGB(68, 206, 91) }):Play()
+	end
+	toggleSpyMethod()
+end
+
+--- Reconnects bringBackOnResize if the current viewport changes and also connects it initially
+function connectResize()
+	local lastCam = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(bringBackOnResize)
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+		lastCam:Disconnect()
+		if workspace.CurrentCamera then
+			lastCam = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(bringBackOnResize)
+		end
+	end)
+end
+
+--- Brings gui back if it gets lost offscreen (connected to the camera viewport changing)
+function bringBackOnResize()
+	validateSize()
+	if sideClosed then
+		minimizeSize()
+	else
+		maximizeSize()
+	end
+	local area = getArea()
+	local w = sideClosed and LEFT_W or winW
+	local h = closed and TOP_H or winH
+	local x = math.clamp(Background.Position.X.Offset, 0, math.max(area.X - w, 0))
+	local y = math.clamp(Background.Position.Y.Offset, 0, math.max(area.Y - h, 0))
+	TweenService.Create(TweenService, Background, TweenInfo.new(0.1), { Position = UDim2.fromOffset(x, y) }):Play()
+end
+
+--- Size of the area the window may live in
+function getArea()
+	local abs = SimpleSpy2.AbsoluteSize
+	if abs.X > 0 and abs.Y > 0 then
+		return abs
+	end
+	local vp = workspace.CurrentCamera.ViewportSize
+	return Vector2.new(vp.X, math.max(vp.Y - 36, 0))
+end
+
+--- Drags gui (so long as mouse is held down)
+--- @param input InputObject
+function onBarInput(input)
+	if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+		return
+	end
+	local startInput = input.Position
+	local startPos = Vector2.new(Background.Position.X.Offset, Background.Position.Y.Offset)
+	local changedConn, endedConn
+	changedConn = UserInputService.InputChanged:Connect(function(changed)
+		if changed.UserInputType == Enum.UserInputType.MouseMovement or changed == input then
+			local area = getArea()
+			local w = sideClosed and LEFT_W or winW
+			local h = closed and TOP_H or winH
+			local d = changed.Position - startInput
+			local x = math.clamp(startPos.X + d.X, 0, math.max(area.X - w, 0))
+			local y = math.clamp(startPos.Y + d.Y, 0, math.max(area.Y - h, 0))
+			Background.Position = UDim2.fromOffset(x, y)
+		end
+	end)
+	endedConn = UserInputService.InputEnded:Connect(function(inputE)
+		if inputE == input then
+			changedConn:Disconnect()
+			endedConn:Disconnect()
+		end
+	end)
+	table.insert(connections, changedConn)
+	table.insert(connections, endedConn)
+end
+
+--- Resizes the window from the bottom-right grip (mouse + touch)
+--- @param input InputObject
+function onGripInput(input)
+	if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+		return
+	end
+	if sideClosed or closed then
+		return
+	end
+	local startInput = input.Position
+	local startW, startH = winW, winH
+	local changedConn, endedConn
+	changedConn = UserInputService.InputChanged:Connect(function(changed)
+		if changed.UserInputType == Enum.UserInputType.MouseMovement or changed == input then
+			local area = getArea()
+			local d = changed.Position - startInput
+			winW = math.clamp(startW + d.X, MIN_W, math.max(MIN_W, area.X - Background.Position.X.Offset))
+			winH = math.clamp(startH + d.Y, MIN_H, math.max(MIN_H, area.Y - Background.Position.Y.Offset))
+			applyLayout(false)
+		end
+	end)
+	endedConn = UserInputService.InputEnded:Connect(function(inputE)
+		if inputE == input then
+			changedConn:Disconnect()
+			endedConn:Disconnect()
+		end
+	end)
+	table.insert(connections, changedConn)
+	table.insert(connections, endedConn)
+end
+
+--- Fades out the table of elements (and makes them invisible), returns a function to make them visible again
+function fadeOut(elements)
+	local data = {}
+	for _, v in pairs(elements) do
+		if typeof(v) == "Instance" and v:IsA("GuiObject") and v.Visible then
+			coroutine.wrap(function()
+				data[v] = {
+					BackgroundTransparency = v.BackgroundTransparency,
+				}
+				TweenService:Create(v, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+				if v:IsA("TextBox") or v:IsA("TextButton") or v:IsA("TextLabel") then
+					data[v].TextTransparency = v.TextTransparency
+					TweenService:Create(v, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
+				elseif v:IsA("ImageButton") or v:IsA("ImageLabel") then
+					data[v].ImageTransparency = v.ImageTransparency
+					TweenService:Create(v, TweenInfo.new(0.5), { ImageTransparency = 1 }):Play()
+				end
+				wait(0.5)
+				v.Visible = false
+				for i, x in pairs(data[v]) do
+					v[i] = x
+				end
+				data[v] = true
+			end)()
 		end
 	end
-	updateRemoteCanvas()
+	return function()
+		for i, _ in pairs(data) do
+			coroutine.wrap(function()
+				local properties = {
+					BackgroundTransparency = i.BackgroundTransparency,
+				}
+				i.BackgroundTransparency = 1
+				TweenService
+					:Create(i, TweenInfo.new(0.5), { BackgroundTransparency = properties.BackgroundTransparency })
+					:Play()
+				if i:IsA("TextBox") or i:IsA("TextButton") or i:IsA("TextLabel") then
+					properties.TextTransparency = i.TextTransparency
+					i.TextTransparency = 1
+					TweenService
+						:Create(i, TweenInfo.new(0.5), { TextTransparency = properties.TextTransparency })
+						:Play()
+				elseif i:IsA("ImageButton") or i:IsA("ImageLabel") then
+					properties.ImageTransparency = i.ImageTransparency
+					i.ImageTransparency = 1
+					TweenService
+						:Create(i, TweenInfo.new(0.5), { ImageTransparency = properties.ImageTransparency })
+						:Play()
+				end
+				i.Visible = true
+			end)()
+		end
+	end
 end
 
+--- Expands and minimizes the gui (closed is the toggle boolean)
+function toggleMinimize(override)
+	if mainClosing and not override or maximized then
+		return
+	end
+	mainClosing = true
+	closed = not closed
+	if closed then
+		if not sideClosed then
+			toggleSideTray(true)
+		end
+		LeftPanel.Visible = true
+		TweenService:Create(LeftPanel, TweenInfo.new(0.5), { Size = UDim2.new(0, LEFT_W, 0, 0) }):Play()
+		wait(0.5)
+		remotesFadeIn = fadeOut(LeftPanel:GetDescendants())
+		wait(0.5)
+	else
+		TweenService:Create(LeftPanel, TweenInfo.new(0.5), { Size = UDim2.new(0, LEFT_W, 0, winH - TOP_H) }):Play()
+		wait(0.5)
+		if remotesFadeIn then
+			remotesFadeIn()
+			remotesFadeIn = nil
+		end
+		bringBackOnResize()
+	end
+	mainClosing = false
+end
+
+--- Expands and minimizes the sidebar (sideClosed is the toggle boolean)
+function toggleSideTray(override)
+	if sideClosing and not override or maximized then
+		return
+	end
+	sideClosing = true
+	sideClosed = not sideClosed
+	if sideClosed then
+		rightFadeIn = fadeOut(RightPanel:GetDescendants())
+		wait(0.5)
+		minimizeSize(0.5)
+		wait(0.5)
+		RightPanel.Visible = false
+	else
+		if closed then
+			toggleMinimize(true)
+		end
+		RightPanel.Visible = true
+		maximizeSize(0.5)
+		wait(0.5)
+		if rightFadeIn then
+			rightFadeIn()
+		end
+		bringBackOnResize()
+	end
+	sideClosing = false
+end
+
+--- Expands code box to fit screen for more convenient viewing
+function toggleMaximize()
+	if not sideClosed and not maximized then
+		maximized = true
+		local disable = Instance.new("TextButton")
+		local prevSize = UDim2.new(0, CodeBox.AbsoluteSize.X, 0, CodeBox.AbsoluteSize.Y)
+		local prevPos = UDim2.new(0, CodeBox.AbsolutePosition.X, 0, CodeBox.AbsolutePosition.Y)
+		disable.Size = UDim2.new(1, 0, 1, 0)
+		disable.BackgroundColor3 = Color3.new()
+		disable.BorderSizePixel = 0
+		disable.Text = 0
+		disable.ZIndex = 3
+		disable.BackgroundTransparency = 1
+		disable.AutoButtonColor = false
+		CodeBox.ZIndex = 4
+		CodeBox.Position = prevPos
+		CodeBox.Size = prevSize
+		TweenService
+			:Create(
+				CodeBox,
+				TweenInfo.new(0.5),
+				{ Size = UDim2.new(0.5, 0, 0.5, 0), Position = UDim2.new(0.25, 0, 0.25, 0) }
+			)
+			:Play()
+		TweenService:Create(disable, TweenInfo.new(0.5), { BackgroundTransparency = 0.5 }):Play()
+		disable.MouseButton1Click:Connect(function()
+			if
+				UserInputService:GetMouseLocation().Y + 36 >= CodeBox.AbsolutePosition.Y
+				and UserInputService:GetMouseLocation().Y + 36 <= CodeBox.AbsolutePosition.Y + CodeBox.AbsoluteSize.Y
+				and UserInputService:GetMouseLocation().X >= CodeBox.AbsolutePosition.X
+				and UserInputService:GetMouseLocation().X <= CodeBox.AbsolutePosition.X + CodeBox.AbsoluteSize.X
+			then
+				return
+			end
+			TweenService:Create(CodeBox, TweenInfo.new(0.5), { Size = prevSize, Position = prevPos }):Play()
+			TweenService:Create(disable, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+			maximized = false
+			wait(0.5)
+			disable:Destroy()
+			CodeBox.Size = UDim2.new(1, 0, 0.5, 0)
+			CodeBox.Position = UDim2.new(0, 0, 0, 0)
+			CodeBox.ZIndex = 0
+		end)
+	end
+end
+
+--- Checks if cursor is within resize range
+--- @param p Vector2
+
+--- Checks if cursor is within dragging range
+--- @param p Vector2
+
+--- Called when mouse enters SimpleSpy
+
+--- Called when mouse moves
+
+--- Adjusts the ui elements to the 'Maximized' size
+function maximizeSize(speed)
+	applyLayout(false, speed)
+end
+
+--- Adjusts the ui elements to close the side
+function minimizeSize(speed)
+	applyLayout(true, speed)
+end
+
+--- sets a property table instantly, or tweens it when a speed is given
+local function put(inst, props, speed)
+	if speed and speed > 0 then
+		TweenService:Create(inst, TweenInfo.new(speed), props):Play()
+	else
+		for k, v in pairs(props) do
+			inst[k] = v
+		end
+	end
+end
+
+--- Lays every element out from winW / winH (no hardcoded pixel sizes)
+--- @param sideShut boolean whether the right panel is hidden
+--- @param speed number|nil tween time (instant when nil)
+function applyLayout(sideShut, speed)
+	local bodyH = winH - TOP_H
+	local rw = sideShut and 0 or (winW - LEFT_W)
+	local innerW = math.max(rw - PAD * 2, 0)
+	local codeH = math.max(bodyH - FUNC_H - STATUS_H - PAD * 4, 0)
+	Background.Size = UDim2.fromOffset(winW, winH)
+	put(TopBar, { Size = UDim2.fromOffset(sideShut and LEFT_W or winW, TOP_H) }, speed)
+	put(LeftPanel, { Size = UDim2.fromOffset(LEFT_W, closed and 0 or bodyH) }, speed)
+	put(LogList, { Size = UDim2.fromOffset(LEFT_W - 4, math.max(bodyH - 4, 0)) }, speed)
+	put(RightPanel, { Size = UDim2.fromOffset(rw, bodyH) }, speed)
+	put(CodeBox, { Position = UDim2.fromOffset(PAD, PAD), Size = UDim2.fromOffset(innerW, codeH) }, speed)
+	put(ScrollingFrame, {
+		Position = UDim2.fromOffset(PAD, PAD * 2 + codeH),
+		Size = UDim2.fromOffset(innerW, FUNC_H),
+	}, speed)
+	put(StatusBar, {
+		Position = UDim2.fromOffset(PAD, PAD * 3 + codeH + FUNC_H),
+		Size = UDim2.fromOffset(innerW, STATUS_H),
+	}, speed)
+	-- function buttons: 3 columns when wide, 2 when narrow
+	local avail = innerW - SB - 2
+	local cols = avail >= 240 and 3 or 2
+	local cell = math.max(math.floor((avail - (cols - 1) * 2) / cols), 40)
+	UIGridLayout.CellSize = UDim2.fromOffset(cell, ROW)
+	Grip.Position = UDim2.fromOffset(winW - GRIP, winH - GRIP)
+	Grip.Visible = not sideShut and not closed
+end
+
+--- Ensures size is within screensize limitations
+function validateSize()
+	local area = getArea()
+	winW = math.clamp(winW, MIN_W, math.max(MIN_W, area.X))
+	winH = math.clamp(winH, MIN_H, math.max(MIN_H, area.Y))
+	Background.Size = UDim2.fromOffset(winW, winH)
+end
+
+--- Called on user input while mouse in 'Background' frame
+--- @param input InputObject
+
+--- Gets the player an instance is descended from
+function getPlayerFromInstance(instance)
+	for _, v in pairs(Players:GetPlayers()) do
+		if v.Character and (instance:IsDescendantOf(v.Character) or instance == v.Character) then
+			return v
+		end
+	end
+end
+
+--- Runs on MouseButton1Click of an event frame
 function eventSelect(frame)
-	if selected and selected.Log then
-		TweenService:Create(selected.Log, TweenInfo.new(0.25), { BackgroundColor3 = deselectedColor }):Play()
+	if selected and selected.Log and selected.Log.Button then
+		TweenService:Create(selected.Log.Button, TweenInfo.new(0.15), { BackgroundTransparency = 1 }):Play()
+		selected.Log.Text.TextColor3 = THEME.ListTx
 		selected = nil
 	end
 	for _, v in pairs(logs) do
@@ -796,11 +1020,72 @@ function eventSelect(frame)
 		end
 	end
 	if selected and selected.Log then
-		TweenService:Create(frame, TweenInfo.new(0.25), { BackgroundColor3 = selectedColor }):Play()
+		TweenService:Create(frame.Button, TweenInfo.new(0.15), { BackgroundTransparency = 0 }):Play()
+		frame.Text.TextColor3 = THEME.TitleTx
 		codebox:setRaw(selected.GenScript)
+	end
+	if sideClosed then
+		toggleSideTray()
 	end
 end
 
+--- Updates the canvas size to fit the current amount of function buttons
+function updateFunctionCanvas()
+	ScrollingFrame.CanvasSize = UDim2.fromOffset(0, UIGridLayout.AbsoluteContentSize.Y)
+end
+
+--- Updates the canvas size to fit the amount of current remotes
+function updateRemoteCanvas()
+	LogList.CanvasSize = UDim2.fromOffset(0, UIListLayout.AbsoluteContentSize.Y)
+end
+
+--- Allows for toggling of the tooltip and easy setting of le description
+--- @param enable boolean
+--- @param text string
+function makeToolTip(enable, text)
+	if enable then
+		if ToolTip.Visible then
+			ToolTip.Visible = false
+			RunService:UnbindFromRenderStep("ToolTip")
+		end
+		local first = true
+		RunService:BindToRenderStep("ToolTip", 1, function()
+			local topLeft = Vector2.new(Mouse.X + 20, Mouse.Y + 20)
+			local bottomRight = topLeft + ToolTip.AbsoluteSize
+			if topLeft.X < 0 then
+				topLeft = Vector2.new(0, topLeft.Y)
+			elseif bottomRight.X > workspace.CurrentCamera.ViewportSize.X then
+				topLeft = Vector2.new(workspace.CurrentCamera.ViewportSize.X - ToolTip.AbsoluteSize.X, topLeft.Y)
+			end
+			if topLeft.Y < 0 then
+				topLeft = Vector2.new(topLeft.X, 0)
+			elseif bottomRight.Y > workspace.CurrentCamera.ViewportSize.Y - 35 then
+				topLeft = Vector2.new(topLeft.X, workspace.CurrentCamera.ViewportSize.Y - ToolTip.AbsoluteSize.Y - 35)
+			end
+			if topLeft.X <= Mouse.X and topLeft.Y <= Mouse.Y then
+				topLeft = Vector2.new(Mouse.X - ToolTip.AbsoluteSize.X - 2, Mouse.Y - ToolTip.AbsoluteSize.Y - 2)
+			end
+			if first then
+				ToolTip.Position = UDim2.fromOffset(topLeft.X, topLeft.Y)
+				first = false
+			else
+				ToolTip:TweenPosition(UDim2.fromOffset(topLeft.X, topLeft.Y), "Out", "Linear", 0.1)
+			end
+		end)
+		TextLabel.Text = text
+		ToolTip.Visible = true
+	else
+		if ToolTip.Visible then
+			ToolTip.Visible = false
+			RunService:UnbindFromRenderStep("ToolTip")
+		end
+	end
+end
+
+--- Creates new function button (below codebox)
+--- @param name string
+---@param description function
+---@param onClick function
 function newButton(name, description, onClick)
 	local button = FunctionTemplate:Clone()
 	button.Text.Text = name
@@ -809,83 +1094,74 @@ function newButton(name, description, onClick)
 	end)
 	button.Button.MouseLeave:Connect(function()
 		makeToolTip(false)
+		button.Button.BackgroundColor3 = THEME.Face
+	end)
+	button.AncestryChanged:Connect(function()
+		makeToolTip(false)
+	end)
+	-- retro "pressed" look
+	button.Button.MouseButton1Down:Connect(function()
+		button.Button.BackgroundColor3 = THEME.Pressed
+	end)
+	button.Button.MouseButton1Up:Connect(function()
+		button.Button.BackgroundColor3 = THEME.Face
 	end)
 	button.Button.MouseButton1Click:Connect(function(...)
-		pulseRow(button, PALETTE.SelectedColor)
 		onClick(button, ...)
 	end)
 	button.Parent = ScrollingFrame
 	updateFunctionCanvas()
 end
 
--- Repeat-aware Remote Logging
+--- Adds new Remote to logs
+--- @param name string The name of the remote being logged
+--- @param type string The type of the remote being logged (either 'function' or 'event')
+--- @param args any
+--- @param remote any
+--- @param function_info string
+--- @param blocked any
 function newRemote(type, name, args, remote, function_info, blocked, src, returnValue)
-	local gen = genScript(remote, args)
-	if blocked then
-		gen = "-- THIS REMOTE WAS PREVENTED FROM FIRING THE SERVER BY SIMPLESPY\n\n" .. gen
-	end
-
-	local repeatKey = tostring(remote) .. "|" .. tostring(type) .. "|" .. gen
-	local existing = remoteRepeatMap[repeatKey]
-	if existing and existing.Log and existing.Log.Parent then
-		existing.RepeatCount = (existing.RepeatCount or 1) + 1
-		existing.GenScript = gen
-		existing.ReturnValue = returnValue
-		local badge = existing.Log:FindFirstChild("CountBadge")
-		if badge then
-			badge.Text = "x" .. tostring(existing.RepeatCount)
-			badge.TextColor3 = PALETTE.EventColor
-		end
-		layoutOrderNum = (layoutOrderNum < 1) and 999999999 or (layoutOrderNum - 1)
-		existing.Log.LayoutOrder = layoutOrderNum
-		pulseRow(existing.Log, PALETTE.Brass)
-		if selected == existing then
-			codebox:setRaw(existing.GenScript)
-		end
-		updateRemoteCanvas()
-		return
-	end
-
 	local remoteFrame = RemoteTemplate:Clone()
 	remoteFrame.Text.Text = string.sub(name, 1, 50)
-	remoteFrame.ColorBar.BackgroundColor3 = blocked and PALETTE.BlockedColor
-		or (type == "event" and PALETTE.EventColor or PALETTE.FuncColor)
-	remoteFrame.CountBadge.Text = "x1"
-
+	remoteFrame.ColorBar.BackgroundColor3 = type == "event" and THEME.Event or THEME.Func
 	local id = Instance.new("IntValue")
 	id.Name = "ID"
 	id.Value = #logs + 1
 	id.Parent = remoteFrame
-
 	local weakRemoteTable = setmetatable({ remote = remote }, { __mode = "v" })
 	local log = {
 		Name = name,
-		RepeatCount = 1,
 		Function = function_info,
 		Remote = weakRemoteTable,
 		Log = remoteFrame,
 		Blocked = blocked,
 		Source = src,
-		GenScript = gen,
+		GenScript = "-- Generating, please wait... (click to reload)\n-- (If this message persists, the remote args are likely extremely long)",
 		ReturnValue = returnValue,
 	}
 	logs[#logs + 1] = log
-	remoteRepeatMap[repeatKey] = log
-
+	schedule(function()
+		log.GenScript = genScript(remote, args)
+		if blocked then
+			logs[#logs].GenScript = "-- THIS REMOTE WAS PREVENTED FROM FIRING THE SERVER BY SIMPLESPY\n\n"
+				.. logs[#logs].GenScript
+		end
+	end)
 	local connect = remoteFrame.Button.MouseButton1Click:Connect(function()
 		eventSelect(remoteFrame)
 	end)
-
-	layoutOrderNum = (layoutOrderNum < 1) and 999999999 or (layoutOrderNum - 1)
+	if layoutOrderNum < 1 then
+		layoutOrderNum = 999999999
+	end
 	remoteFrame.LayoutOrder = layoutOrderNum
+	layoutOrderNum = layoutOrderNum - 1
 	remoteFrame.Parent = LogList
 	table.insert(remoteLogs, 1, { connect, remoteFrame })
-	pulseRow(remoteFrame, PALETTE.SelectedColor)
 	clean()
-	applySearchFilter()
+	updateRemoteCanvas()
 end
 
--- ================= FULL SERIALIZERS =================
+--- Generates a script from the provided arguments (first has to be remote path)
 function genScript(remote, args)
 	prevTables = {}
 	local gen = ""
@@ -893,18 +1169,39 @@ function genScript(remote, args)
 		if not pcall(function()
 			gen = v2v({ args = args }) .. "\n"
 		end) then
-			gen = gen .. "-- TableToString failure! Reverting to legacy functionality\nlocal args = {\n"
-			pcall(function()
-				for i, v in pairs(args) do
-					local kStr = (type(i) == "string") and ('["' .. i .. '"]') or "[object]"
-					local vStr = (typeof(v) == "Instance") and ("game." .. v:GetFullName()) or tostring(v)
-					gen = gen .. "    " .. kStr .. " = " .. vStr .. ",\n"
-				end
-			end)
-			gen = gen .. "}\n\n"
+			gen = gen
+				.. "-- TableToString failure! Reverting to legacy functionality (results may vary)\nlocal args = {"
+			if
+				not pcall(function()
+					for i, v in pairs(args) do
+						if type(i) ~= "Instance" and type(i) ~= "userdata" then
+							gen = gen .. "\n    [object] = "
+						elseif type(i) == "string" then
+							gen = gen .. '\n    ["' .. i .. '"] = '
+						elseif type(i) == "userdata" and typeof(i) ~= "Instance" then
+							gen = gen .. "\n    [" .. string.format("nil --[[%s]]", typeof(v)) .. ")] = "
+						elseif type(i) == "userdata" then
+							gen = gen .. "\n    [game." .. i:GetFullName() .. ")] = "
+						end
+						if type(v) ~= "Instance" and type(v) ~= "userdata" then
+							gen = gen .. "object"
+						elseif type(v) == "string" then
+							gen = gen .. '"' .. v .. '"'
+						elseif type(v) == "userdata" and typeof(v) ~= "Instance" then
+							gen = gen .. string.format("nil --[[%s]]", typeof(v))
+						elseif type(v) == "userdata" then
+							gen = gen .. "game." .. v:GetFullName()
+						end
+					end
+					gen = gen .. "\n}\n\n"
+				end)
+			then
+				gen = gen .. "}\n-- Legacy tableToString failure! Unable to decompile."
+			end
 		end
 		if not remote:IsDescendantOf(game) and not getnilrequired then
-			gen = "function getNil(name,class) for _,v in pairs(getnilinstances())do if v.ClassName==class and v.Name==name then return v;end end end\n\n" .. gen
+			gen = "function getNil(name,class) for _,v in pairs(getnilinstances())do if v.ClassName==class and v.Name==name then return v;end end end\n\n"
+				.. gen
 		end
 		if remote:IsA("RemoteEvent") then
 			gen = gen .. v2s(remote) .. ":FireServer(unpack(args))"
@@ -918,11 +1215,12 @@ function genScript(remote, args)
 			gen = gen .. v2s(remote) .. ":InvokeServer()"
 		end
 	end
-	gen = "-- Script generated by Ancient SimpleSpy - credits to exx#9394 & مطور علاوي 👾\n\n" .. gen
+	gen = "-- Script generated by SimpleSpy - credits to exx#9394\n\n" .. gen
 	prevTables = {}
 	return gen
 end
 
+--- value-to-string: value, string (out), level (indentation), parent table, var name, is from tovar
 function v2s(v, l, p, n, vtv, i, pt, path, tables, tI)
 	if not tI then
 		tI = { 0 }
@@ -948,13 +1246,17 @@ function v2s(v, l, p, n, vtv, i, pt, path, tables, tI)
 		return i2p(v)
 	elseif typeof(v) == "userdata" then
 		return "newproxy(true)"
+	elseif type(v) == "userdata" then
+		return u2s(v)
 	elseif type(v) == "vector" then
 		return string.format("Vector3.new(%s, %s, %s)", v2s(v.X), v2s(v.Y), v2s(v.Z))
 	else
-		return u2s(v)
+		return "nil --[[" .. typeof(v) .. "]]"
 	end
 end
 
+--- value-to-variable
+--- @param t any
 function v2v(t)
 	topstr = ""
 	bottomstr = ""
@@ -965,14 +1267,29 @@ function v2v(t)
 		if type(i) == "string" and i:match("^[%a_]+[%w_]*$") then
 			ret = ret .. "local " .. i .. " = " .. v2s(v, nil, nil, i, true) .. "\n"
 		elseif tostring(i):match("^[%a_]+[%w_]*$") then
-			ret = ret .. "local " .. tostring(i):lower() .. "_" .. count .. " = " .. v2s(v, nil, nil, tostring(i):lower() .. "_" .. count, true) .. "\n"
+			ret = ret
+				.. "local "
+				.. tostring(i):lower()
+				.. "_"
+				.. tostring(count)
+				.. " = "
+				.. v2s(v, nil, nil, tostring(i):lower() .. "_" .. tostring(count), true)
+				.. "\n"
 		else
-			ret = ret .. "local " .. type(v) .. "_" .. count .. " = " .. v2s(v, nil, nil, type(v) .. "_" .. count, true) .. "\n"
+			ret = ret
+				.. "local "
+				.. type(v)
+				.. "_"
+				.. tostring(count)
+				.. " = "
+				.. v2s(v, nil, nil, type(v) .. "_" .. tostring(count), true)
+				.. "\n"
 		end
-		count += 1
+		count = count + 1
 	end
 	if getnilrequired then
-		topstr = "function getNil(name,class) for _,v in pairs(getnilinstances())do if v.ClassName==class and v.Name==name then return v;end end end\n" .. topstr
+		topstr = "function getNil(name,class) for _,v in pairs(getnilinstances())do if v.ClassName==class and v.Name==name then return v;end end end\n"
+			.. topstr
 	end
 	if #topstr > 0 then
 		ret = topstr .. "\n" .. ret
@@ -983,77 +1300,339 @@ function v2v(t)
 	return ret
 end
 
+--- table-to-string
+--- @param t table
+--- @param l number
+--- @param p table
+--- @param n string
+--- @param vtv boolean
+--- @param i any
+--- @param pt table
+--- @param path string
+--- @param tables table
+--- @param tI table
 function t2s(t, l, p, n, vtv, i, pt, path, tables, tI)
-	local globalIndex = getgenv and table.find(getgenv(), t)
+	local globalIndex = table.find(getgenv(), t) -- checks if table is a global
 	if type(globalIndex) == "string" then
 		return globalIndex
 	end
-	tI = tI or { 0 }
-	path = path or ""
-	if not l then
+	if not tI then
+		tI = { 0 }
+	end
+	if not path then -- sets path to empty string (so it doesn't have to manually provided every time)
+		path = ""
+	end
+	if not l then -- sets the level to 0 (for indentation) and tables for logging tables it already serialized
 		l = 0
 		tables = {}
 	end
-	p = p or t
-	for _, v in pairs(tables) do
+	if not p then -- p is the previous table but doesn't really matter if it's the first
+		p = t
+	end
+	for _, v in pairs(tables) do -- checks if the current table has been serialized before
 		if n and rawequal(v, t) then
-			bottomstr = bottomstr .. "\n" .. tostring(n) .. tostring(path) .. " = " .. tostring(n) .. tostring(({ v2p(v, p) })[2])
+			bottomstr = bottomstr
+				.. "\n"
+				.. tostring(n)
+				.. tostring(path)
+				.. " = "
+				.. tostring(n)
+				.. tostring(({ v2p(v, p) })[2])
 			return "{} --[[DUPLICATE]]"
 		end
 	end
-	table.insert(tables, t)
-	local s = "{"
+	table.insert(tables, t) -- logs table to past tables
+	local s = "{" -- start of serialization
 	local size = 0
-	l = l + indent
-	for k, v in pairs(t) do
-		size += 1
+	l = l + indent -- set indentation level
+	for k, v in pairs(t) do -- iterates over table
+		size = size + 1 -- changes size for max limit
 		if size > (_G.SimpleSpyMaxTableSize or 1000) then
-			s = s .. "\n" .. string.rep(" ", l) .. "-- MAXIMUM TABLE SIZE REACHED"
+			s = s
+				.. "\n"
+				.. string.rep(" ", l)
+				.. "-- MAXIMUM TABLE SIZE REACHED, CHANGE '_G.SimpleSpyMaxTableSize' TO ADJUST MAXIMUM SIZE "
 			break
 		end
-		local currentPath = (type(k) == "string" and k:match("^[%a_]+[%w_]*$")) and ("." .. k) or ("[" .. k2s(k, l, p, n, vtv, k, t, path, tables, tI) .. "]")
+		if rawequal(k, t) then -- checks if the table being iterated over is being used as an index within itself (yay, lua)
+			bottomstr = bottomstr
+				.. "\n"
+				.. tostring(n)
+				.. tostring(path)
+				.. "["
+				.. tostring(n)
+				.. tostring(path)
+				.. "]"
+				.. " = "
+				.. (
+					rawequal(v, k) and tostring(n) .. tostring(path)
+					or v2s(v, l, p, n, vtv, k, t, path .. "[" .. tostring(n) .. tostring(path) .. "]", tables)
+				)
+			size -= 1
+			continue
+		end
+		local currentPath = "" -- initializes the path of 'v' within 't'
+		if type(k) == "string" and k:match("^[%a_]+[%w_]*$") then -- cleanly handles table path generation (for the first half)
+			currentPath = "." .. k
+		else
+			currentPath = "[" .. k2s(k, l, p, n, vtv, k, t, path .. currentPath, tables, tI) .. "]"
+		end
 		if size % 100 == 0 then
 			scheduleWait()
 		end
-		s = s .. "\n" .. string.rep(" ", l) .. "[" .. k2s(k, l, p, n, vtv, k, t, path .. currentPath, tables, tI) .. "] = " .. v2s(v, l, p, n, vtv, k, t, path .. currentPath, tables, tI) .. ","
+		-- actually serializes the member of the table
+		s = s
+			.. "\n"
+			.. string.rep(" ", l)
+			.. "["
+			.. k2s(k, l, p, n, vtv, k, t, path .. currentPath, tables, tI)
+			.. "] = "
+			.. v2s(v, l, p, n, vtv, k, t, path .. currentPath, tables, tI)
+			.. ","
 	end
-	if #s > 1 then
+	if #s > 1 then -- removes the last comma because it looks nicer (no way to tell if it's done 'till it's done so...)
 		s = s:sub(1, #s - 1)
 	end
-	if size > 0 then
+	if size > 0 then -- cleanly indents the last curly bracket
 		s = s .. "\n" .. string.rep(" ", l - indent)
 	end
 	return s .. "}"
 end
 
+--- key-to-string
 function k2s(v, ...)
-	if keyToString and typeof(v) == "userdata" then
-		return string.format('"<void> (%s)"', safetostring(v))
+	if keyToString then
+		if typeof(v) == "userdata" and getrawmetatable(v) then
+			return string.format(
+				'"<void> (%s)" --[[Potentially hidden data (tostring in SimpleSpy:HookRemote/GetRemoteFiredSignal at your own risk)]]',
+				safetostring(v)
+			)
+		elseif typeof(v) == "userdata" then
+			return string.format('"<void> (%s)"', safetostring(v))
+		elseif type(v) == "userdata" and typeof(v) ~= "Instance" then
+			return string.format('"<%s> (%s)"', typeof(v), tostring(v))
+		elseif type(v) == "function" then
+			return string.format('"<Function> (%s)"', tostring(v))
+		end
 	end
 	return v2s(v, ...)
 end
 
+--- function-to-string
 function f2s(f)
-	if getgenv then
-		for k, x in pairs(getgenv()) do
-			local ok, gpath = false, ""
-			if rawequal(x, f) then
-				ok = true
-			elseif type(x) == "table" then
-				ok, gpath = v2p(f, x)
-			end
-			if ok and type(k) ~= "function" then
-				return (type(k) == "string" and k:match("^[%a_]+[%w_]*$") and k or ("getgenv()[" .. v2s(k) .. "]")) .. gpath
+	for k, x in pairs(getgenv()) do
+		local isgucci, gpath
+		if rawequal(x, f) then
+			isgucci, gpath = true, ""
+		elseif type(x) == "table" then
+			isgucci, gpath = v2p(f, x)
+		end
+		if isgucci and type(k) ~= "function" then
+			if type(k) == "string" and k:match("^[%a_]+[%w_]*$") then
+				return k .. gpath
+			else
+				return "getgenv()[" .. v2s(k) .. "]" .. gpath
 			end
 		end
 	end
-	local info = debug.getinfo(f)
-	if funcEnabled and info and info.name and info.name:match("^[%a_]+[%w_]*$") then
-		return "function()end --[[" .. info.name .. "]]"
+	if funcEnabled and debug.getinfo(f).name:match("^[%a_]+[%w_]*$") then
+		return "function()end --[[" .. debug.getinfo(f).name .. "]]"
 	end
 	return "function()end --[[" .. tostring(f) .. "]]"
 end
 
+--- instance-to-path
+--- @param i userdata
+function i2p(i)
+	local player = getplayer(i)
+	local parent = i
+	local out = ""
+	if parent == nil then
+		return "nil"
+	elseif player then
+		while true do
+			if parent and parent == player.Character then
+				if player == Players.LocalPlayer then
+					return 'game:GetService("Players").LocalPlayer.Character' .. out
+				else
+					return i2p(player) .. ".Character" .. out
+				end
+			else
+				if parent.Name:match("[%a_]+[%w+]*") ~= parent.Name then
+					out = ":FindFirstChild(" .. formatstr(parent.Name) .. ")" .. out
+				else
+					out = "." .. parent.Name .. out
+				end
+			end
+			parent = parent.Parent
+		end
+	elseif parent ~= game then
+		while true do
+			if parent and parent.Parent == game then
+				local service = game:FindService(parent.ClassName)
+				if service then
+					if parent.ClassName == "Workspace" then
+						return "workspace" .. out
+					else
+						return 'game:GetService("' .. service.ClassName .. '")' .. out
+					end
+				else
+					if parent.Name:match("[%a_]+[%w_]*") then
+						return "game." .. parent.Name .. out
+					else
+						return "game:FindFirstChild(" .. formatstr(parent.Name) .. ")" .. out
+					end
+				end
+			elseif parent.Parent == nil then
+				getnilrequired = true
+				return "getNil(" .. formatstr(parent.Name) .. ', "' .. parent.ClassName .. '")' .. out
+			elseif parent == Players.LocalPlayer then
+				out = ".LocalPlayer" .. out
+			else
+				if parent.Name:match("[%a_]+[%w_]*") ~= parent.Name then
+					out = ":FindFirstChild(" .. formatstr(parent.Name) .. ")" .. out
+				else
+					out = "." .. parent.Name .. out
+				end
+			end
+			parent = parent.Parent
+		end
+	else
+		return "game"
+	end
+end
+
+--- userdata-to-string: userdata
+--- @param u userdata
+function u2s(u)
+	if typeof(u) == "TweenInfo" then
+		-- TweenInfo
+		return "TweenInfo.new("
+			.. tostring(u.Time)
+			.. ", Enum.EasingStyle."
+			.. tostring(u.EasingStyle)
+			.. ", Enum.EasingDirection."
+			.. tostring(u.EasingDirection)
+			.. ", "
+			.. tostring(u.RepeatCount)
+			.. ", "
+			.. tostring(u.Reverses)
+			.. ", "
+			.. tostring(u.DelayTime)
+			.. ")"
+	elseif typeof(u) == "Ray" then
+		-- Ray
+		return "Ray.new(" .. u2s(u.Origin) .. ", " .. u2s(u.Direction) .. ")"
+	elseif typeof(u) == "NumberSequence" then
+		-- NumberSequence
+		local ret = "NumberSequence.new("
+		for i, v in pairs(u.KeyPoints) do
+			ret = ret .. tostring(v)
+			if i < #u.Keypoints then
+				ret = ret .. ", "
+			end
+		end
+		return ret .. ")"
+	elseif typeof(u) == "DockWidgetPluginGuiInfo" then
+		-- DockWidgetPluginGuiInfo
+		return "DockWidgetPluginGuiInfo.new(Enum.InitialDockState" .. tostring(u) .. ")"
+	elseif typeof(u) == "ColorSequence" then
+		-- ColorSequence
+		local ret = "ColorSequence.new("
+		for i, v in pairs(u.KeyPoints) do
+			ret = ret .. "Color3.new(" .. tostring(v) .. ")"
+			if i < #u.Keypoints then
+				ret = ret .. ", "
+			end
+		end
+		return ret .. ")"
+	elseif typeof(u) == "BrickColor" then
+		-- BrickColor
+		return "BrickColor.new(" .. tostring(u.Number) .. ")"
+	elseif typeof(u) == "NumberRange" then
+		-- NumberRange
+		return "NumberRange.new(" .. tostring(u.Min) .. ", " .. tostring(u.Max) .. ")"
+	elseif typeof(u) == "Region3" then
+		-- Region3
+		local center = u.CFrame.Position
+		local size = u.CFrame.Size
+		local vector1 = center - size / 2
+		local vector2 = center + size / 2
+		return "Region3.new(" .. u2s(vector1) .. ", " .. u2s(vector2) .. ")"
+	elseif typeof(u) == "Faces" then
+		-- Faces
+		local faces = {}
+		if u.Top then
+			table.insert(faces, "Enum.NormalId.Top")
+		end
+		if u.Bottom then
+			table.insert(faces, "Enum.NormalId.Bottom")
+		end
+		if u.Left then
+			table.insert(faces, "Enum.NormalId.Left")
+		end
+		if u.Right then
+			table.insert(faces, "Enum.NormalId.Right")
+		end
+		if u.Back then
+			table.insert(faces, "Enum.NormalId.Back")
+		end
+		if u.Front then
+			table.insert(faces, "Enum.NormalId.Front")
+		end
+		return "Faces.new(" .. table.concat(faces, ", ") .. ")"
+	elseif typeof(u) == "EnumItem" then
+		return tostring(u)
+	elseif typeof(u) == "Enums" then
+		return "Enum"
+	elseif typeof(u) == "Enum" then
+		return "Enum." .. tostring(u)
+	elseif typeof(u) == "RBXScriptSignal" then
+		return "nil --[[RBXScriptSignal]]"
+	elseif typeof(u) == "Vector3" then
+		return string.format("Vector3.new(%s, %s, %s)", v2s(u.X), v2s(u.Y), v2s(u.Z))
+	elseif typeof(u) == "CFrame" then
+		local xAngle, yAngle, zAngle = u:ToEulerAnglesXYZ()
+		return string.format(
+			"CFrame.new(%s, %s, %s) * CFrame.Angles(%s, %s, %s)",
+			v2s(u.X),
+			v2s(u.Y),
+			v2s(u.Z),
+			v2s(xAngle),
+			v2s(yAngle),
+			v2s(zAngle)
+		)
+	elseif typeof(u) == "DockWidgetPluginGuiInfo" then
+		return string.format(
+			"DockWidgetPluginGuiInfo(%s, %s, %s, %s, %s, %s, %s)",
+			"Enum.InitialDockState.Right",
+			v2s(u.InitialEnabled),
+			v2s(u.InitialEnabledShouldOverrideRestore),
+			v2s(u.FloatingXSize),
+			v2s(u.FloatingYSize),
+			v2s(u.MinWidth),
+			v2s(u.MinHeight)
+		)
+	elseif typeof(u) == "PathWaypoint" then
+		return string.format("PathWaypoint.new(%s, %s)", v2s(u.Position), v2s(u.Action))
+	elseif typeof(u) == "UDim" then
+		return string.format("UDim.new(%s, %s)", v2s(u.Scale), v2s(u.Offset))
+	elseif typeof(u) == "UDim2" then
+		return string.format(
+			"UDim2.new(%s, %s, %s, %s)",
+			v2s(u.X.Scale),
+			v2s(u.X.Offset),
+			v2s(u.Y.Scale),
+			v2s(u.Y.Offset)
+		)
+	elseif typeof(u) == "Rect" then
+		return string.format("Rect.new(%s, %s)", v2s(u.Min), v2s(u.Max))
+	else
+		return string.format("nil --[[%s]]", typeof(u))
+	end
+end
+
+--- Gets the player an instance is descended from
 function getplayer(instance)
 	for _, v in pairs(Players:GetPlayers()) do
 		if v.Character and (instance:IsDescendantOf(v.Character) or instance == v.Character) then
@@ -1062,136 +1641,169 @@ function getplayer(instance)
 	end
 end
 
-function i2p(i)
-	local player = getplayer(i)
-	local parent = i
-	local out = ""
-	if parent == nil then
-		return "nil"
-	elseif player then
-		while parent do
-			if parent == player.Character then
-				return (player == Players.LocalPlayer and 'game:GetService("Players").LocalPlayer.Character' or (i2p(player) .. ".Character")) .. out
-			end
-			out = (parent.Name:match("[%a_]+[%w+]*") ~= parent.Name and (":FindFirstChild(" .. formatstr(parent.Name) .. ")") or ("." .. parent.Name)) .. out
-			parent = parent.Parent
-		end
-	elseif parent ~= game then
-		while parent do
-			if parent.Parent == game then
-				local service = game:FindService(parent.ClassName)
-				if service then
-					return (service.ClassName == "Workspace" and "workspace" or ('game:GetService("' .. service.ClassName .. '")')) .. out
-				end
-				return "game." .. parent.Name .. out
-			elseif parent.Parent == nil then
-				getnilrequired = true
-				return "getNil(" .. formatstr(parent.Name) .. ', "' .. parent.ClassName .. '")' .. out
-			end
-			out = (parent.Name:match("[%a_]+[%w+]*") ~= parent.Name and (":FindFirstChild(" .. formatstr(parent.Name) .. ")") or ("." .. parent.Name)) .. out
-			parent = parent.Parent
-		end
-	end
-	return "game"
-end
-
-function u2s(u)
-	local t = typeof(u)
-	if t == "TweenInfo" then
-		return string.format("TweenInfo.new(%s, Enum.%s, Enum.%s, %s, %s, %s)", u.Time, tostring(u.EasingStyle), tostring(u.EasingDirection), u.RepeatCount, tostring(u.Reverses), u.DelayTime)
-	elseif t == "Vector3" then
-		return string.format("Vector3.new(%s, %s, %s)", v2s(u.X), v2s(u.Y), v2s(u.Z))
-	elseif t == "CFrame" then
-		local rx, ry, rz = u:ToEulerAnglesXYZ()
-		return string.format("CFrame.new(%s, %s, %s) * CFrame.Angles(%s, %s, %s)", v2s(u.X), v2s(u.Y), v2s(u.Z), v2s(rx), v2s(ry), v2s(rz))
-	elseif t == "UDim" then
-		return string.format("UDim.new(%s, %s)", v2s(u.Scale), v2s(u.Offset))
-	elseif t == "UDim2" then
-		return string.format("UDim2.new(%s, %s, %s, %s)", v2s(u.X.Scale), v2s(u.X.Offset), v2s(u.Y.Scale), v2s(u.Y.Offset))
-	elseif t == "Color3" then
-		return string.format("Color3.fromRGB(%d, %d, %d)", math.floor(u.R * 255), math.floor(u.G * 255), math.floor(u.B * 255))
-	elseif t == "BrickColor" then
-		return "BrickColor.new(" .. u.Number .. ")"
-	elseif t == "EnumItem" then
-		return tostring(u)
-	else
-		return string.format("nil --[[%s]]", t)
-	end
-end
-
+--- value-to-path (in table)
 function v2p(x, t, path, prev)
-	path = path or ""
-	prev = prev or {}
+	if not path then
+		path = ""
+	end
+	if not prev then
+		prev = {}
+	end
 	if rawequal(x, t) then
 		return true, ""
 	end
 	for i, v in pairs(t) do
 		if rawequal(v, x) then
-			return true, (type(i) == "string" and i:match("^[%a_]+[%w_]*$") and (path .. "." .. i) or (path .. "[" .. v2s(i) .. "]"))
+			if type(i) == "string" and i:match("^[%a_]+[%w_]*$") then
+				return true, (path .. "." .. i)
+			else
+				return true, (path .. "[" .. v2s(i) .. "]")
+			end
 		end
-		if type(v) == "table" and not table.find(prev, v) then
-			table.insert(prev, v)
-			local ok, p = v2p(x, v, path, prev)
-			if ok then
-				return true, (type(i) == "string" and i:match("^[%a_]+[%w_]*$") and ("." .. i) or ("[" .. v2s(i) .. "]")) .. p
+		if type(v) == "table" then
+			local duplicate = false
+			for _, y in pairs(prev) do
+				if rawequal(y, v) then
+					duplicate = true
+				end
+			end
+			if not duplicate then
+				table.insert(prev, t)
+				local found
+				found, p = v2p(x, v, path, prev)
+				if found then
+					if type(i) == "string" and i:match("^[%a_]+[%w_]*$") then
+						return true, "." .. i .. p
+					else
+						return true, "[" .. v2s(i) .. "]" .. p
+					end
+				end
 			end
 		end
 	end
 	return false, ""
 end
 
+--- format s: string, byte encrypt (for weird symbols)
 function formatstr(s, indentation)
-	local handled, reachedMax = handlespecials(s, indentation or 0)
-	return '"' .. handled .. '"' .. (reachedMax and " --[[ MAX STRING SIZE ]]" or "")
+	if not indentation then
+		indentation = 0
+	end
+	local handled, reachedMax = handlespecials(s, indentation)
+	return '"'
+		.. handled
+		.. '"'
+		.. (
+			reachedMax
+				and " --[[ MAXIMUM STRING SIZE REACHED, CHANGE '_G.SimpleSpyMaxStringSize' TO ADJUST MAXIMUM SIZE ]]"
+			or ""
+		)
 end
 
+--- Adds \'s to the text as a replacement to whitespace chars and other things because string.format can't yayeet
 function handlespecials(value, indentation)
-	local out = {}
-	for i = 1, #value do
-		local ch = value:sub(i, i)
-		if ch == '"' then
-			table.insert(out, '\\"')
-		elseif ch == "\\" then
-			table.insert(out, "\\\\")
-		elseif ch == "\n" then
-			table.insert(out, "\\n")
-		elseif ch == "\t" then
-			table.insert(out, "\\t")
-		elseif ch:byte() > 126 or ch:byte() < 32 then
-			table.insert(out, string.format("\\%d", ch:byte()))
+	local buildStr = {}
+	local i = 1
+	local char = string.sub(value, i, i)
+	local indentStr
+	while char ~= "" do
+		if char == '"' then
+			buildStr[i] = '\\"'
+		elseif char == "\\" then
+			buildStr[i] = "\\\\"
+		elseif char == "\n" then
+			buildStr[i] = "\\n"
+		elseif char == "\t" then
+			buildStr[i] = "\\t"
+		elseif string.byte(char) > 126 or string.byte(char) < 32 then
+			buildStr[i] = string.format("\\%d", string.byte(char))
 		else
-			table.insert(out, ch)
+			buildStr[i] = char
+		end
+		i = i + 1
+		char = string.sub(value, i, i)
+		if i % 200 == 0 then
+			indentStr = indentStr or string.rep(" ", indentation + indent)
+			table.move({ '"\n', indentStr, '... "' }, 1, 3, i, buildStr)
+			i += 3
 		end
 	end
-	return table.concat(out), false
+	return table.concat(buildStr)
 end
 
-function safetostring(v)
+-- safe (ish) tostring
+function safetostring(v: any)
 	if typeof(v) == "userdata" or type(v) == "table" then
-		local mt = getrawmetatable and getrawmetatable(v)
-		local old = mt and rawget(mt, "__tostring")
-		if mt and old then
+		local mt = getrawmetatable(v)
+		local badtostring = mt and rawget(mt, "__tostring")
+		if mt and badtostring then
 			rawset(mt, "__tostring", nil)
-			local res = tostring(v)
-			rawset(mt, "__tostring", old)
-			return res
+			local out = tostring(v)
+			rawset(mt, "__tostring", badtostring)
+			return out
 		end
 	end
 	return tostring(v)
 end
 
+--- finds script from 'src' from getinfo, returns nil if not found
+--- @param src string
 function getScriptFromSrc(src)
-	if not src then
-		return nil
+	local realPath
+	local runningTest
+	--- @type number
+	local s, e
+	local match = false
+	if src:sub(1, 1) == "=" then
+		realPath = game
+		s = 2
+	else
+		runningTest = src:sub(2, e and e - 1 or -1)
+		for _, v in pairs(getnilinstances()) do
+			if v.Name == runningTest then
+				realPath = v
+				break
+			end
+		end
+		s = #runningTest + 1
 	end
-	local path = (src:sub(1, 1) == "=") and game or nil
-	return path
+	if realPath then
+		e = src:sub(s, -1):find("%.")
+		local i = 0
+		repeat
+			i += 1
+			if not e then
+				runningTest = src:sub(s, -1)
+				local test = realPath.FindFirstChild(realPath, runningTest)
+				if test then
+					realPath = test
+				end
+				match = true
+			else
+				runningTest = src:sub(s, e)
+				local test = realPath.FindFirstChild(realPath, runningTest)
+				local yeOld = e
+				if test then
+					realPath = test
+					s = e + 2
+					e = src:sub(e + 2, -1):find("%.")
+					e = e and e + yeOld or e
+				else
+					e = src:sub(e + 2, -1):find("%.")
+					e = e and e + yeOld or e
+				end
+			end
+		until match or i >= 50
+	end
+	return realPath
 end
 
+--- schedules the provided function (and calls it with any args after)
 function schedule(f, ...)
 	table.insert(scheduled, { f, ... })
 end
 
+--- yields the current thread until the scheduler gives the ok
 function scheduleWait()
 	local thread = coroutine.running()
 	schedule(function()
@@ -1200,6 +1812,7 @@ function scheduleWait()
 	coroutine.yield()
 end
 
+--- the big (well tbh small now) boi task scheduler himself, handles p much anything as quicc as possible
 function taskscheduler()
 	if not toggle then
 		scheduled = {}
@@ -1209,80 +1822,220 @@ function taskscheduler()
 		table.remove(scheduled, #scheduled)
 	end
 	if #scheduled > 0 then
-		local cur = table.remove(scheduled, 1)
-		if type(cur) == "table" and type(cur[1]) == "function" then
-			pcall(unpack(cur))
+		local currentf = scheduled[1]
+		table.remove(scheduled, 1)
+		if type(currentf) == "table" and type(currentf[1]) == "function" then
+			pcall(unpack(currentf))
 		end
 	end
 end
 
-function remoteHandler(_, methodName, remote, args, funcInfo, calling, returnValue)
-	local ok, valid = pcall(function()
+--- Handles remote logs
+function remoteHandler(hookfunction, methodName, remote, args, funcInfo, calling, returnValue)
+	local validInstance, validClass = pcall(function()
 		return remote:IsA("RemoteEvent") or remote:IsA("RemoteFunction")
 	end)
-	if not (ok and valid) then
-		return
-	end
-	if remoteSignals[remote] then
+	if validInstance and validClass then
+		local func = funcInfo.func
+		if not calling then
+			_, calling = pcall(getScriptFromSrc, funcInfo.source)
+		end
 		coroutine.wrap(function()
-			remoteSignals[remote]:Fire(args)
-		end)()
-	end
-	if autoblock then
-		if excluding[remote] then
-			return
-		end
-		history[remote] = history[remote] or { bad = 0, last = tick() }
-		if tick() - history[remote].last < 1 then
-			history[remote].bad += 1
-			if history[remote].bad > 3 then
-				excluding[remote] = true
+			if remoteSignals[remote] then
+				remoteSignals[remote]:Fire(args)
 			end
-			return
+		end)()
+		if autoblock then
+			if excluding[remote] then
+				return
+			end
+			if not history[remote] then
+				history[remote] = { badOccurances = 0, lastCall = tick() }
+			end
+			if tick() - history[remote].lastCall < 1 then
+				history[remote].badOccurances += 1
+				return
+			else
+				history[remote].badOccurances = 0
+			end
+			if history[remote].badOccurances > 3 then
+				excluding[remote] = true
+				return
+			end
+			history[remote].lastCall = tick()
 		end
-		history[remote] = { bad = 0, last = tick() }
-	end
-	local m = string.lower(methodName or "")
-	if m == "fireserver" then
-		newRemote("event", remote.Name, args, remote, nil, blocklist[remote] or blocklist[remote.Name], calling)
-	elseif m == "invokeserver" then
-		newRemote("function", remote.Name, args, remote, nil, blocklist[remote] or blocklist[remote.Name], calling, returnValue)
+		local functionInfoStr
+		local src
+		if func and islclosure(func) then
+			local functionInfo = {}
+			functionInfo.info = funcInfo
+			pcall(function()
+				functionInfo.constants = debug.getconstants(func)
+			end)
+			pcall(function()
+				functionInfoStr = v2v({ functionInfo = functionInfo })
+			end)
+			pcall(function()
+				if type(calling) == "userdata" then
+					src = calling
+				end
+			end)
+		end
+		if methodName:lower() == "fireserver" then
+			newRemote(
+				"event",
+				remote.Name,
+				args,
+				remote,
+				functionInfoStr,
+				(blocklist[remote] or blocklist[remote.Name]),
+				src
+			)
+		elseif methodName:lower() == "invokeserver" then
+			newRemote(
+				"function",
+				remote.Name,
+				args,
+				remote,
+				functionInfoStr,
+				(blocklist[remote] or blocklist[remote.Name]),
+				src,
+				returnValue
+			)
+		end
 	end
 end
 
+--- Used for hookfunction
 function hookRemote(remoteType, remote, ...)
-	local args = { ... }
 	if typeof(remote) == "Instance" then
-		local ok, name = pcall(function()
+		local args = { ... }
+		local validInstance, remoteName = pcall(function()
 			return remote.Name
 		end)
-		if ok and not (blacklist[remote] or blacklist[name]) then
-			local calling = useGetCallingScript and pcall(getcallingscript) and getcallingscript() or nil
-			schedule(remoteHandler, true, remoteType == "RemoteEvent" and "fireserver" or "invokeserver", remote, args, {}, calling)
-			if blocklist[remote] or blocklist[name] then
-				return
+		if validInstance and not (blacklist[remote] or blacklist[remoteName]) then
+			local funcInfo = {}
+			local calling
+			if funcEnabled then
+				funcInfo = debug.getinfo(4) or funcInfo
+				calling = useGetCallingScript and getcallingscript() or nil
+			end
+			if recordReturnValues and remoteType == "RemoteFunction" then
+				local thread = coroutine.running()
+				local args = { ... }
+				task.defer(function()
+					local returnValue
+					if remoteHooks[remote] then
+						args = { remoteHooks[remote](unpack(args)) }
+						returnValue = originalFunction(remote, unpack(args))
+					else
+						returnValue = originalFunction(remote, unpack(args))
+					end
+					schedule(
+						remoteHandler,
+						true,
+						remoteType == "RemoteEvent" and "fireserver" or "invokeserver",
+						remote,
+						args,
+						funcInfo,
+						calling,
+						returnValue
+					)
+					if blocklist[remote] or blocklist[remoteName] then
+						coroutine.resume(thread)
+					else
+						coroutine.resume(thread, unpack(returnValue))
+					end
+				end)
+			else
+				schedule(
+					remoteHandler,
+					true,
+					remoteType == "RemoteEvent" and "fireserver" or "invokeserver",
+					remote,
+					args,
+					funcInfo,
+					calling
+				)
+				if blocklist[remote] or blocklist[remoteName] then
+					return
+				end
 			end
 		end
 	end
-	if remoteType == "RemoteEvent" then
-		return originalEvent(remote, unpack(args))
+	if recordReturnValues and remoteType == "RemoteFunction" then
+		return coroutine.yield()
+	elseif remoteType == "RemoteEvent" then
+		if remoteHooks[remote] then
+			return originalEvent(remote, remoteHooks[remote](...))
+		end
+		return originalEvent(remote, ...)
+	else
+		if remoteHooks[remote] then
+			return originalFunction(remote, remoteHooks[remote](...))
+		end
+		return originalFunction(remote, ...)
 	end
-	return originalFunction(remote, unpack(args))
 end
 
 local newnamecall = newcclosure(function(remote, ...)
 	if typeof(remote) == "Instance" then
-		local method = getnamecallmethod()
-		local ok, name = pcall(function()
+		local args = { ... }
+		local methodName = getnamecallmethod()
+		local validInstance, remoteName = pcall(function()
 			return remote.Name
 		end)
-		if ok and (method == "FireServer" or method == "InvokeServer") and not (blacklist[remote] or blacklist[name]) then
-			local args = { ... }
-			local calling = useGetCallingScript and pcall(getcallingscript) and getcallingscript() or nil
-			schedule(remoteHandler, false, method, remote, args, {}, calling)
-			if blocklist[remote] or blocklist[name] then
-				return nil
+		if
+			validInstance
+			and (methodName == "FireServer" or methodName == "fireServer" or methodName == "InvokeServer" or methodName == "invokeServer")
+			and not (blacklist[remote] or blacklist[remoteName])
+		then
+			local funcInfo = {}
+			local calling
+			if funcEnabled then
+				funcInfo = debug.getinfo(3) or funcInfo
+				calling = useGetCallingScript and getcallingscript() or nil
 			end
+			if recordReturnValues and (methodName == "InvokeServer" or methodName == "invokeServer") then
+				local namecallThread = coroutine.running()
+				local args = { ... }
+				task.defer(function()
+					local returnValue
+					setnamecallmethod(methodName)
+					if remoteHooks[remote] then
+						args = { remoteHooks[remote](unpack(args)) }
+						returnValue = { original(remote, unpack(args)) }
+					else
+						returnValue = { original(remote, unpack(args)) }
+					end
+					coroutine.resume(namecallThread, unpack(returnValue))
+					coroutine.wrap(function()
+						schedule(remoteHandler, false, methodName, remote, args, funcInfo, calling, returnValue)
+					end)()
+				end)
+			else
+				coroutine.wrap(function()
+					schedule(remoteHandler, false, methodName, remote, args, funcInfo, calling)
+				end)()
+			end
+		end
+		if recordReturnValues and (methodName == "InvokeServer" or methodName == "invokeServer") then
+			return coroutine.yield()
+		elseif
+			validInstance
+			and (methodName == "FireServer" or methodName == "fireServer" or methodName == "InvokeServer" or methodName == "invokeServer")
+			and (blocklist[remote] or blocklist[remoteName])
+		then
+			return nil
+		elseif
+			(not recordReturnValues or methodName ~= "InvokeServer" or methodName ~= "invokeServer")
+			and validInstance
+			and (methodName == "FireServer" or methodName == "fireServer" or methodName == "InvokeServer" or methodName == "invokeServer")
+			and remoteHooks[remote]
+		then
+			return original(remote, remoteHooks[remote](...))
+		else
+			return original(remote, ...)
 		end
 	end
 	return original(remote, ...)
@@ -1296,202 +2049,421 @@ local newInvokeServer = newcclosure(function(...)
 	return hookRemote("RemoteFunction", ...)
 end, originalFunction)
 
+--- Toggles on and off the remote spy
 function toggleSpy()
 	if not toggle then
 		if hookmetamethod then
-			local old = hookmetamethod(game, "__namecall", newnamecall)
-			original = original or old
+			local oldNamecall = hookmetamethod(game, "__namecall", newnamecall)
+			original = original or function(...)
+				return oldNamecall(...)
+			end
 			_G.OriginalNamecall = original
-		elseif getrawmetatable and setreadonly then
-			gm = getrawmetatable(game)
-			original = original or gm.__namecall
+		else
+			gm = gm or getrawmetatable(game)
+			original = original or function(...)
+				return gm.__namecall(...)
+			end
 			setreadonly(gm, false)
+			if not original then
+				warn("SimpleSpy: namecall method not found!")
+				onToggleButtonClick()
+				return
+			end
 			gm.__namecall = newnamecall
 			setreadonly(gm, true)
 		end
-		if hookfunction then
-			originalEvent = hookfunction(remoteEvent.FireServer, newFireServer)
-			originalFunction = hookfunction(remoteFunction.InvokeServer, newInvokeServer)
-		end
+		originalEvent = hookfunction(remoteEvent.FireServer, newFireServer)
+		originalFunction = hookfunction(remoteFunction.InvokeServer, newInvokeServer)
 	else
-		if hookmetamethod and original then
-			hookmetamethod(game, "__namecall", original)
-		elseif gm and original then
+		if hookmetamethod then
+			if original then
+				hookmetamethod(game, "__namecall", original)
+			end
+		else
+			gm = gm or getrawmetatable(game)
 			setreadonly(gm, false)
 			gm.__namecall = original
 			setreadonly(gm, true)
 		end
-		if hookfunction then
-			hookfunction(remoteEvent.FireServer, originalEvent)
-			hookfunction(remoteFunction.InvokeServer, originalFunction)
-		end
+		hookfunction(remoteEvent.FireServer, originalEvent)
+		hookfunction(remoteFunction.InvokeServer, originalFunction)
 	end
 end
 
+--- Toggles between the two remotespy methods (hookfunction currently = disabled)
 function toggleSpyMethod()
 	toggleSpy()
 	toggle = not toggle
-	Simple.TextColor3 = toggle and Color3.fromRGB(115, 224, 128) or Color3.fromRGB(238, 86, 76)
 end
 
+--- Shuts down the remote spy
 function shutdown()
 	if schedulerconnect then
 		schedulerconnect:Disconnect()
 	end
-	for _, c in ipairs(connections) do
-		pcall(function()
-			c:Disconnect()
-		end)
-	end
-	if toggle then
-		toggleSpy()
+	for _, connection in pairs(connections) do
+		coroutine.wrap(function()
+			connection:Disconnect()
+		end)()
 	end
 	SimpleSpy2:Destroy()
+	hookfunction(remoteEvent.FireServer, originalEvent)
+	hookfunction(remoteFunction.InvokeServer, originalFunction)
+	if hookmetamethod then
+		if original then
+			hookmetamethod(game, "__namecall", original)
+		end
+	else
+		gm = gm or getrawmetatable(game)
+		setreadonly(gm, false)
+		gm.__namecall = original
+		setreadonly(gm, true)
+	end
 	_G.SimpleSpyExecuted = false
 end
 
--- ================= CONTROLS & ALL ADDONS =================
-MinimizeButton.MouseButton1Click:Connect(function()
-	closed = not closed
-	LeftPanel.Visible = not closed
-	RightPanel.Visible = not closed
-	TweenService:Create(Background, TweenInfo.new(0.25), {
-		Size = closed and UDim2.fromOffset(540, 30) or UDim2.fromOffset(540, 340),
-	}):Play()
-end)
-
-MaximizeButton.MouseButton1Click:Connect(function()
-	maximized = not maximized
-	TweenService:Create(Background, TweenInfo.new(0.25), {
-		Size = maximized and UDim2.fromOffset(720, 440) or UDim2.fromOffset(540, 340),
-	}):Play()
-end)
-
-CloseButton.MouseButton1Click:Connect(shutdown)
-Simple.MouseButton1Click:Connect(toggleSpyMethod)
-SearchBox:GetPropertyChangedSignal("Text"):Connect(applySearchFilter)
-
-bindDrag(FloatToggle, FloatToggle, function()
-	setOpenCloseState(not guiVisible)
-end)
-bindDrag(TopBar, Background)
-
-table.insert(connections, UserInputService.InputBegan:Connect(function(input, gp)
-	if not gp and input.KeyCode == Enum.KeyCode.RightShift then
-		setOpenCloseState(not guiVisible)
+-- main
+if not _G.SimpleSpyExecuted then
+	local succeeded, err = pcall(function()
+		if not RunService:IsClient() then
+			error("SimpleSpy cannot run on the server!")
+		end
+		if
+			not hookfunction
+			or not getrawmetatable
+			or getrawmetatable and not getrawmetatable(game).__namecall
+			or not setreadonly
+		then
+			local missing = {}
+			if not hookfunction then
+				table.insert(missing, "hookfunction")
+			end
+			if not getrawmetatable then
+				table.insert(missing, "getrawmetatable")
+			end
+			if getrawmetatable and not getrawmetatable(game).__namecall then
+				table.insert(missing, "getrawmetatable(game).__namecall")
+			end
+			if not setreadonly then
+				table.insert(missing, "setreadonly")
+			end
+			shutdown()
+			error(
+				"This environment does not support method hooks!\n(Your exploit is not capable of running SimpleSpy)\nMissing: "
+					.. table.concat(missing, ", ")
+			)
+		end
+		_G.SimpleSpyShutdown = shutdown
+		-- if gethui then funcEnabled = false end
+		onToggleButtonClick()
+		RemoteTemplate.Parent = nil
+		FunctionTemplate.Parent = nil
+		codebox = Highlight.new(CodeBox)
+		codebox:setRaw("")
+		getgenv().SimpleSpy = SimpleSpy
+		getgenv().getNil = function(name, class)
+			for _, v in pairs(getnilinstances()) do
+				if v.ClassName == class and v.Name == name then
+					return v
+				end
+			end
+		end
+		TextLabel:GetPropertyChangedSignal("Text"):Connect(scaleToolTip)
+		-- TopBar.InputBegan:Connect(onBarInput)
+		MinimizeButton.MouseButton1Click:Connect(toggleMinimize)
+		MaximizeButton.MouseButton1Click:Connect(toggleSideTray)
+		Simple.MouseButton1Click:Connect(onToggleButtonClick)
+		CloseButton.MouseEnter:Connect(onXButtonHover)
+		CloseButton.MouseLeave:Connect(onXButtonUnhover)
+		Simple.MouseEnter:Connect(onToggleButtonHover)
+		Simple.MouseLeave:Connect(onToggleButtonUnhover)
+		CloseButton.MouseButton1Click:Connect(shutdown)
+		table.insert(connections, TopBar.InputBegan:Connect(onBarInput))
+		table.insert(connections, Grip.InputBegan:Connect(onGripInput))
+		connectResize()
+		SimpleSpy2.Enabled = true
+		coroutine.wrap(function()
+			wait(1)
+			onToggleButtonUnhover()
+		end)()
+		schedulerconnect = RunService.Heartbeat:Connect(taskscheduler)
+		if syn and syn.protect_gui then
+			pcall(syn.protect_gui, SimpleSpy2)
+		end
+		bringBackOnResize()
+		SimpleSpy2.Parent = --[[gethui and gethui() or]]
+			CoreGui
+		_G.SimpleSpyExecuted = true
+		if not Players.LocalPlayer then
+			Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
+		end
+		Mouse = Players.LocalPlayer:GetMouse()
+	end)
+	if not succeeded then
+		warn(
+			"A fatal error has occured, SimpleSpy was unable to launch properly.\nPlease DM this error message to @exx#9394:\n\n"
+				.. tostring(err)
+		)
+		SimpleSpy2:Destroy()
+		hookfunction(remoteEvent.FireServer, originalEvent)
+		hookfunction(remoteFunction.InvokeServer, originalFunction)
+		if hookmetamethod then
+			if original then
+				hookmetamethod(game, "__namecall", original)
+			end
+		else
+			setreadonly(gm, false)
+			gm.__namecall = original
+			setreadonly(gm, true)
+		end
+		return
 	end
-end))
+else
+	SimpleSpy2:Destroy()
+	return
+end
 
-newButton("Copy Code", function() return "نسخ الكود المولد" end, function()
-	if setclipboard then setclipboard(codebox:getString()) end
+----- ADD ONS ----- (easily add or remove additonal functionality to the RemoteSpy!)
+--[[
+    Some helpful things:
+        - add your function in here, and create buttons for them through the 'newButton' function
+        - the first argument provided is the TextButton the player clicks to run the function
+        - generated scripts are generated when the namecall is initially fired and saved in remoteFrame objects
+        - blacklisted remotes will be ignored directly in namecall (less lag)
+        - the properties of a 'remoteFrame' object:
+            {
+                Name: (string) The name of the Remote
+                GenScript: (string) The generated script that appears in the codebox (generated when namecall fired)
+                Source: (Instance (LocalScript)) The script that fired/invoked the remote
+                Remote: (Instance (RemoteEvent) | Instance (RemoteFunction)) The remote that was fired/invoked
+                Log: (Instance (TextButton)) The button being used for the remote (same as 'selected.Log')
+            }
+        - globals list: (contact @exx#9394 for more information or if you have suggestions for more to be added)
+            - closed: (boolean) whether or not the GUI is currently minimized
+            - logs: (table[remoteFrame]) full of remoteFrame objects (properties listed above)
+            - selected: (remoteFrame) the currently selected remoteFrame (properties listed above)
+            - blacklist: (string[] | Instance[] (RemoteEvent) | Instance[] (RemoteFunction)) an array of blacklisted names and remotes
+            - codebox: (Instance (TextBox)) the textbox that holds all the code- cleared often
+]]
+-- Copies the contents of the codebox
+newButton("Copy Code", function()
+	return "Click to copy code"
+end, function()
+	setclipboard(codebox:getString())
+	TextLabel.Text = "Copied successfully!"
 end)
-newButton("Copy Remote", function() return "نسخ مسار الـ Remote" end, function()
-	if selected and selected.Remote.remote and setclipboard then setclipboard(v2s(selected.Remote.remote)) end
+
+--- Copies the source script (that fired the remote)
+newButton("Copy Remote", function()
+	return "Click to copy the path of the remote"
+end, function()
+	if selected then
+		setclipboard(v2s(selected.Remote.remote))
+		TextLabel.Text = "Copied!"
+	end
 end)
-newButton("Run Code", function() return "تنفيذ الكود" end, function()
-	if loadstring then pcall(loadstring(codebox:getString())) end
+
+-- Executes the contents of the codebox through loadstring
+newButton("Run Code", function()
+	return "Click to execute code"
+end, function()
+	local orText = "Click to execute code"
+	TextLabel.Text = "Executing..."
+	local succeeded = pcall(function()
+		return loadstring(codebox:getString())()
+	end)
+	if succeeded then
+		TextLabel.Text = "Executed successfully!"
+	else
+		TextLabel.Text = "Execution error!"
+	end
 end)
-newButton("Get Script", function() return "نسخ السكربت المرسل" end, function()
-	if selected and setclipboard then setclipboard(SimpleSpy:ValueToString(selected.Source)) end
+
+--- Gets the calling script (not super reliable but w/e)
+newButton("Get Script", function()
+	return "Click to copy calling script to clipboard\nWARNING: Not super reliable, nil == could not find"
+end, function()
+	if selected then
+		setclipboard(SimpleSpy:ValueToString(selected.Source))
+		TextLabel.Text = "Done!"
+	end
 end)
-newButton("Function Info", function() return "معلومات الدالة" end, function()
-	if selected and selected.Function then codebox:setRaw(tostring(selected.Function)) end
+
+--- Decompiles the script that fired the remote and puts it in the code box
+newButton("Function Info", function()
+	return "Click to view calling function information"
+end, function()
+	if selected then
+		if selected.Function then
+			codebox:setRaw(
+				"-- Calling function info\n-- Generated by the SimpleSpy serializer\n\n" .. tostring(selected.Function)
+			)
+		end
+		TextLabel.Text = "Done! Function info generated by the SimpleSpy Serializer."
+	end
 end)
-newButton("Clr Logs", function() return "مسح السجل" end, function()
+
+--- Clears the Remote logs
+newButton("Clr Logs", function()
+	return "Click to clear logs"
+end, function()
+	TextLabel.Text = "Clearing..."
 	logs = {}
-	remoteRepeatMap = {}
-	selected = nil
-	for _, v in ipairs(LogList:GetChildren()) do
-		if not v:IsA("UIListLayout") then v:Destroy() end
+	for _, v in pairs(LogList:GetChildren()) do
+		if not v:IsA("UIListLayout") then
+			v:Destroy()
+		end
 	end
 	codebox:setRaw("")
-	updateRemoteCanvas()
+	selected = nil
+	TextLabel.Text = "Logs cleared!"
 end)
-newButton("Exclude (i)", function() return "استبعاد هذا الـ Remote" end, function()
-	if selected and selected.Remote.remote then blacklist[selected.Remote.remote] = true end
+
+--- Excludes the selected.Log Remote from the RemoteSpy
+newButton("Exclude (i)", function()
+	return "Click to exclude this Remote.\nExcluding a remote makes SimpleSpy ignore it, but it will continue to be usable."
+end, function()
+	if selected then
+		blacklist[selected.Remote.remote] = true
+		TextLabel.Text = "Excluded!"
+	end
 end)
-newButton("Exclude (n)", function() return "استبعاد كل Remotes بنفس الاسم" end, function()
-	if selected then blacklist[selected.Name] = true end
+
+--- Excludes all Remotes that share the same name as the selected.Log remote from the RemoteSpy
+newButton("Exclude (n)", function()
+	return "Click to exclude all remotes with this name.\nExcluding a remote makes SimpleSpy ignore it, but it will continue to be usable."
+end, function()
+	if selected then
+		blacklist[selected.Name] = true
+		TextLabel.Text = "Excluded!"
+	end
 end)
-newButton("Clr Blacklist", function() return "مسح قائمة الاستبعاد" end, function()
+
+--- clears blacklist
+newButton("Clr Blacklist", function()
+	return "Click to clear the blacklist.\nExcluding a remote makes SimpleSpy ignore it, but it will continue to be usable."
+end, function()
 	blacklist = {}
+	TextLabel.Text = "Blacklist cleared!"
 end)
-newButton("Block (i)", function() return "حظر هذا الـ Remote" end, function()
-	if selected and selected.Remote.remote then blocklist[selected.Remote.remote] = true end
+
+--- Prevents the selected.Log Remote from firing the server (still logged)
+newButton("Block (i)", function()
+	return "Click to stop this remote from firing.\nBlocking a remote won't remove it from SimpleSpy logs, but it will not continue to fire the server."
+end, function()
+	if selected then
+		if selected.Remote.remote then
+			blocklist[selected.Remote.remote] = true
+			TextLabel.Text = "Excluded!"
+		else
+			TextLabel.Text = "Error! Instance may no longer exist, try using Block (n)."
+		end
+	end
 end)
-newButton("Block (n)", function() return "حظر كل Remotes بنفس الاسم" end, function()
-	if selected then blocklist[selected.Name] = true end
+
+--- Prevents all remotes from firing that share the same name as the selected.Log remote from the RemoteSpy (still logged)
+newButton("Block (n)", function()
+	return "Click to stop remotes with this name from firing.\nBlocking a remote won't remove it from SimpleSpy logs, but it will not continue to fire the server."
+end, function()
+	if selected then
+		blocklist[selected.Name] = true
+		TextLabel.Text = "Excluded!"
+	end
 end)
-newButton("Clr Blocklist", function() return "مسح قائمة الحظر" end, function()
+
+--- clears blacklist
+newButton("Clr Blocklist", function()
+	return "Click to stop blocking remotes.\nBlocking a remote won't remove it from SimpleSpy logs, but it will not continue to fire the server."
+end, function()
 	blocklist = {}
+	TextLabel.Text = "Blocklist cleared!"
 end)
-newButton("Decompile", function() return "محاولة فك السكربت" end, function()
-	if selected and selected.Source and decompile then codebox:setRaw(decompile(selected.Source)) end
+
+--- Attempts to decompile the source script
+newButton("Decompile", function()
+	return "Attempts to decompile source script\nWARNING: Not super reliable, nil == could not find"
+end, function()
+	if selected then
+		if selected.Source then
+			codebox:setRaw(decompile(selected.Source))
+			TextLabel.Text = "Done!"
+		else
+			TextLabel.Text = "Source not found!"
+		end
+	end
 end)
-newButton("Disable Info", function() return "تبديل معلومات الدالة" end, function()
+
+newButton("Disable Info", function()
+	return string.format(
+		"[%s] Toggle function info (because it can cause lag in some games)",
+		funcEnabled and "ENABLED" or "DISABLED"
+	)
+end, function()
 	funcEnabled = not funcEnabled
+	TextLabel.Text = string.format(
+		"[%s] Toggle function info (because it can cause lag in some games)",
+		funcEnabled and "ENABLED" or "DISABLED"
+	)
 end)
-newButton("Autoblock", function() return "حظر السبام التلقائي" end, function()
+
+newButton("Autoblock", function()
+	return string.format(
+		"[%s] [BETA] Intelligently detects and excludes spammy remote calls from logs",
+		autoblock and "ENABLED" or "DISABLED"
+	)
+end, function()
 	autoblock = not autoblock
+	TextLabel.Text = string.format(
+		"[%s] [BETA] Intelligently detects and excludes spammy remote calls from logs",
+		autoblock and "ENABLED" or "DISABLED"
+	)
 	history = {}
 	excluding = {}
 end)
-newButton("CallingScript", function() return "تتبع السكربت المرسل" end, function()
+
+newButton("CallingScript", function()
+	return string.format(
+		"[%s] [UNSAFE] Uses 'getcallingscript' to get calling script for Decompile and GetScript. Much more reliable, but opens up SimpleSpy to detection and/or instability.",
+		useGetCallingScript and "ENABLED" or "DISABLED"
+	)
+end, function()
 	useGetCallingScript = not useGetCallingScript
+	TextLabel.Text = string.format(
+		"[%s] [UNSAFE] Uses 'getcallingscript' to get calling script for Decompile and GetScript. Much more reliable, but opens up SimpleSpy to detection and/or instability.",
+		useGetCallingScript and "ENABLED" or "DISABLED"
+	)
 end)
-newButton("KeyToString", function() return "تحويل المفاتيح التجريبي" end, function()
+
+newButton("KeyToString", function()
+	return string.format(
+		"[%s] [BETA] Uses an experimental new function to replicate Roblox's behavior when a non-primitive type is used as a key in a table. Still in development and may not properly reflect tostringed (empty) userdata.",
+		keyToString and "ENABLED" or "DISABLED"
+	)
+end, function()
 	keyToString = not keyToString
+	TextLabel.Text = string.format(
+		"[%s] [BETA] Uses an experimental new function to replicate Roblox's behavior when a non-primitive type is used as a key in a table. Still in development and may not properly reflect tostringed (empty) userdata.",
+		keyToString and "ENABLED" or "DISABLED"
+	)
 end)
-newButton("ToggleReturnValues", function() return "تسجيل القيم المرجعة" end, function()
+
+newButton("ToggleReturnValues", function()
+	return string.format(
+		"[%s] [EXPERIMENTAL] Enables recording of return values for 'GetReturnValue'\n\nUse this method at your own risk, as it could be detectable.",
+		recordReturnValues and "ENABLED" or "DISABLED"
+	)
+end, function()
 	recordReturnValues = not recordReturnValues
-end)
-newButton("GetReturnValue", function() return "عرض القيمة المرجعة" end, function()
-	if selected then codebox:setRaw(SimpleSpy:ValueToVar(selected.ReturnValue, "returnValue")) end
+	TextLabel.Text = string.format(
+		"[%s] [EXPERIMENTAL] Enables recording of return values for 'GetReturnValue'\n\nUse this method at your own risk, as it could be detectable.",
+		recordReturnValues and "ENABLED" or "DISABLED"
+	)
 end)
 
--- ================= INIT =================
-RemoteTemplate.Parent = nil
-FunctionTemplate.Parent = nil
-
-if Highlight and type(Highlight.new) == "function" then
-	local ok, cb = pcall(Highlight.new, CodeBox)
-	if ok and cb then
-		codebox = cb
+newButton("GetReturnValue", function()
+	return "[Experimental] If 'ReturnValues' is enabled, this will show the recorded return value for the RemoteFunction (if available)."
+end, function()
+	if selected then
+		codebox:setRaw(SimpleSpy:ValueToVar(selected.ReturnValue, "returnValue"))
 	end
-end
-if not codebox then
-	local tb = Instance.new("TextBox")
-	tb.Size = UDim2.new(1, -10, 1, -10)
-	tb.Position = UDim2.fromOffset(5, 5)
-	tb.BackgroundTransparency = 1
-	tb.ClearTextOnFocus = false
-	tb.MultiLine = true
-	tb.TextXAlignment = Enum.TextXAlignment.Left
-	tb.TextYAlignment = Enum.TextYAlignment.Top
-	tb.Font = Enum.Font.Code
-	tb.TextSize = 13
-	tb.TextColor3 = PALETTE.Cream
-	tb.Parent = CodeBox
-	codebox = {
-		setRaw = function(_, t) tb.Text = tostring(t or "") end,
-		getString = function() return tb.Text end,
-	}
-end
-codebox:setRaw("")
-
-_G.SimpleSpyShutdown = shutdown
-_G.SimpleSpyExecuted = true
-getgenv().SimpleSpy = SimpleSpy
-
-updateScale()
-table.insert(connections, workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale))
-startAmbientEffects()
-toggleSpyMethod()
-schedulerconnect = RunService.Heartbeat:Connect(taskscheduler)
-
-local okGui, hui = pcall(function() return gethui and gethui() end)
-SimpleSpy2.Parent = (okGui and hui) or CoreGui
-if syn and syn.protect_gui then
-	pcall(syn.protect_gui, SimpleSpy2)
-end
-setOpenCloseState(true)
+end)
