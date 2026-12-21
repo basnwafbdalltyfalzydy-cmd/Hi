@@ -1,12 +1,11 @@
 --═══════════════════════════════════════════════════════════════════════════════
--- ROBLOX EXPLORER v10.0 — GUARANTEED RENDER EDITION
+-- ROBLOX EXPLORER v11.0 — STUDIO SELECTION + ARROW-ONLY EXPAND
 --═══════════════════════════════════════════════════════════════════════════════
---  • Local renderNow + no error swallowing
---  • Multiple render attempts (0s, 0.15s, 0.6s) + retry loop
---  • Workspace/Players/ReplicatedStorage expanded by default
---  • Path: workspace.Fuel.Fuel (correct)
---  • Tap row = Select + Toggle · 2×Tap = Copy · Long-press = Menu
---  • Pick Part button + 3D view + source viewer
+--  New in v11:
+--   • Tap NAME/ICON = Select ONLY (does NOT expand)
+--   • Tap ARROW (◄►) = Expand/Collapse ONLY
+--   • Selection = thin outline border (no filled blue box)
+--   • Hover = subtle outline
 --═══════════════════════════════════════════════════════════════════════════════
 
 local Players          = game:GetService("Players")
@@ -31,7 +30,7 @@ local CFG = {
     FOOTER_H         = 20,
     ROW_H            = 23,
     INDENT           = 12,
-    ARROW_W          = 20,
+    ARROW_W          = 22,
     RENDER_BUFFER    = 8,
     DBLCLICK_DELAY   = 0.35,
     LONGPRESS_DELAY  = 0.45,
@@ -136,7 +135,6 @@ local Icons = {
     zoomOut         = "rbxassetid://10747384679",
     maximize        = "rbxassetid://10734886735",
     copy            = "rbxassetid://10709812159",
-    trash2          = "rbxassetid://10747362393",
     info            = "rbxassetid://10723415903",
     target          = "rbxassetid://10734977012",
     crosshair       = "rbxassetid://10709818534",
@@ -154,7 +152,6 @@ local Icons = {
     paintBucket     = "rbxassetid://10734909847",
     mountain        = "rbxassetid://10734897956",
     check           = "rbxassetid://10709790644",
-    info2           = "rbxassetid://10723415903",
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -274,7 +271,7 @@ local State = {
     pickConn   = nil,
 }
 
--- Forward declarations (all locals)
+-- Forward declarations
 local renderNow
 local scheduleRender
 local selectInstance
@@ -292,25 +289,15 @@ local buildViewport3D
 local closeFilterMenu
 local setPickMode
 local showToast
-local getIconInfo2
-local getIconColor2
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- UTILITIES
 -- ═══════════════════════════════════════════════════════════════════════════════
 local function copyToClipboard(text)
-    if type(setclipboard) == "function" then
-        if pcall(setclipboard, text) then return true end
-    end
-    if type(toclipboard) == "function" then
-        if pcall(toclipboard, text) then return true end
-    end
-    if Clipboard and type(Clipboard.set) == "function" then
-        if pcall(Clipboard.set, text) then return true end
-    end
-    if type(writefile) == "function" then
-        if pcall(writefile, "explorer_path.txt", text) then return "file" end
-    end
+    if type(setclipboard) == "function" then if pcall(setclipboard, text) then return true end end
+    if type(toclipboard) == "function" then if pcall(toclipboard, text) then return true end end
+    if Clipboard and type(Clipboard.set) == "function" then if pcall(Clipboard.set, text) then return true end end
+    if type(writefile) == "function" then if pcall(writefile, "explorer_path.txt", text) then return "file" end end
     return false
 end
 
@@ -413,7 +400,7 @@ end
 for _, name in ipairs({
     "RobloxExplorer", "RobloxExplorerV2", "RobloxExplorerV3", "RobloxExplorerV4",
     "RobloxExplorerV5", "RobloxExplorerV6", "RobloxExplorerV7", "RobloxExplorerV8",
-    "RobloxExplorerV9", "RobloxExplorerV10"
+    "RobloxExplorerV9", "RobloxExplorerV10", "RobloxExplorerV11"
 }) do
     local old = getParentGui():FindFirstChild(name)
     if old then old:Destroy() end
@@ -461,7 +448,7 @@ end
 -- GUI
 -- ═══════════════════════════════════════════════════════════════════════════════
 local Gui = Instance.new("ScreenGui")
-Gui.Name = "RobloxExplorerV10"
+Gui.Name = "RobloxExplorerV11"
 Gui.ResetOnSpawn = false
 Gui.IgnoreGuiInset = true
 Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -590,7 +577,7 @@ TitleBadge.Position = UDim2.new(1, -88, 0.5, -7)
 TitleBadge.BackgroundColor3 = C.Panel
 TitleBadge.BackgroundTransparency = 0.35
 TitleBadge.BorderSizePixel = 0
-TitleBadge.Text = "v10"
+TitleBadge.Text = "v11"
 TitleBadge.TextColor3 = C.TextDim
 TitleBadge.Font = Enum.Font.Code
 TitleBadge.TextSize = 9
@@ -778,7 +765,7 @@ local FooterText = Instance.new("TextLabel")
 FooterText.Size = UDim2.new(1, -40, 1, 0)
 FooterText.Position = UDim2.new(0, 7, 0, 0)
 FooterText.BackgroundTransparency = 1
-FooterText.Text = "Tap row = Select + Expand"
+FooterText.Text = "Arrow = Open/Close · Tap name = Select"
 FooterText.TextColor3 = C.TextDim
 FooterText.Font = Enum.Font.Code
 FooterText.TextSize = 8
@@ -1107,7 +1094,7 @@ function updateLayout()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- ROW POOL
+-- ROW POOL (STUDIO-STYLE: OUTLINE SELECTION)
 -- ═══════════════════════════════════════════════════════════════════════════════
 local rowPool = {}
 local rowData = {}
@@ -1121,15 +1108,18 @@ local function createRow(idx)
     row.Active = false
     row.Parent = Scroll
 
+    -- Selection OUTLINE (no fill — Studio style)
     local highlight = Instance.new("Frame")
     highlight.Size = UDim2.new(1, 0, 1, 0)
-    highlight.BackgroundColor3 = C.PanelHover
     highlight.BackgroundTransparency = 1
     highlight.BorderSizePixel = 0
     highlight.ZIndex = 1
     highlight.Active = false
     highlight.Parent = row
 
+    local hlStroke = stroke(highlight, C.BlueBr, 1.5, 1)  -- transparent by default
+
+    -- Left blue accent bar
     local accent = Instance.new("Frame")
     accent.Size = UDim2.new(0, 2, 1, 0)
     accent.BackgroundColor3 = C.BlueBr
@@ -1138,6 +1128,7 @@ local function createRow(idx)
     accent.Visible = false
     accent.Parent = row
 
+    -- Expand arrow (only this toggles expand)
     local arrow = Instance.new("ImageLabel")
     arrow.Size = UDim2.new(0, 12, 0, 12)
     arrow.BackgroundTransparency = 1
@@ -1147,6 +1138,7 @@ local function createRow(idx)
     arrow.Active = false
     arrow.Parent = row
 
+    -- Icon
     local icon = Instance.new("ImageLabel")
     icon.Size = UDim2.new(0, 14, 0, 14)
     icon.BackgroundTransparency = 1
@@ -1156,6 +1148,7 @@ local function createRow(idx)
     icon.Active = false
     icon.Parent = row
 
+    -- Emoji fallback
     local emoji = Instance.new("TextLabel")
     emoji.Size = UDim2.new(0, 14, 0, 14)
     emoji.BackgroundTransparency = 1
@@ -1166,6 +1159,7 @@ local function createRow(idx)
     emoji.Active = false
     emoji.Parent = row
 
+    -- Name
     local name = Instance.new("TextLabel")
     name.Size = UDim2.new(1, 0, 1, 0)
     name.BackgroundTransparency = 1
@@ -1179,6 +1173,7 @@ local function createRow(idx)
     name.Active = false
     name.Parent = row
 
+    -- Child count badge
     local badge = Instance.new("TextLabel")
     badge.Size = UDim2.new(0, 26, 1, 0)
     badge.BackgroundTransparency = 1
@@ -1192,6 +1187,7 @@ local function createRow(idx)
     badge.Visible = false
     badge.Parent = row
 
+    -- Bookmark indicator
     local bookmark = Instance.new("ImageLabel")
     bookmark.Size = UDim2.new(0, 10, 0, 10)
     bookmark.BackgroundTransparency = 1
@@ -1202,6 +1198,7 @@ local function createRow(idx)
     bookmark.Active = false
     bookmark.Parent = row
 
+    -- Click area (covers whole row)
     local click = Instance.new("TextButton")
     click.Size = UDim2.new(1, 0, 1, 0)
     click.BackgroundTransparency = 1
@@ -1212,22 +1209,36 @@ local function createRow(idx)
     click.Parent = row
 
     return {
-        frame = row, highlight = highlight, accent = accent,
+        frame = row, highlight = highlight, hlStroke = hlStroke, accent = accent,
         arrow = arrow, icon = icon, emoji = emoji, name = name,
         badge = badge, bookmark = bookmark, click = click,
     }
 end
 
-local function handleRowTap(row, idx)
+-- Tap handler: Arrow zone toggles expand, rest selects ONLY
+local function handleRowTap(row, idx, relX)
     local node = rowData[idx]
     if not node then return end
     local instance = node.instance
     if not instance or not instance.Parent then return end
 
+    local arrowZone = node.depth * CFG.INDENT + CFG.ARROW_W + 6
+
+    -- ============ ARROW ZONE = expand/collapse ONLY ============
+    if relX <= arrowZone then
+        if node.hasChildren then
+            State.expanded[instance] = not (State.expanded[instance] == true)
+            scheduleRender()
+        end
+        return
+    end
+
+    -- ============ NAME/ICON ZONE = SELECT ONLY (no expand) ============
     local now = tick()
     local last = State.lastTap[instance]
 
     if last and (now - last) < CFG.DBLCLICK_DELAY then
+        -- Double tap: copy path
         local r = copyToClipboard(pathOf(instance))
         if r == true then showToast("Path copied: " .. shortPath(instance, 30), C.Green)
         elseif r == "file" then showToast("Saved to explorer_path.txt", C.Blue)
@@ -1238,10 +1249,7 @@ local function handleRowTap(row, idx)
 
     State.lastTap[instance] = now
 
-    if node.hasChildren then
-        State.expanded[instance] = not (State.expanded[instance] == true)
-    end
-
+    -- SELECT ONLY
     selectInstance(instance, { openProps = true })
 end
 
@@ -1285,6 +1293,7 @@ local function bindRowOnce(row, idx)
         if pressedInput == input then
             local wasMoved = movedFar
             local wasLong = longPressFired
+            local startPos = pressStartPos
             local dur = tick() - pressStartTime
             pressedInput = nil
             pressStartPos = nil
@@ -1293,23 +1302,25 @@ local function bindRowOnce(row, idx)
             longPressFired = false
 
             if not wasMoved and not wasLong and dur < CFG.LONGPRESS_DELAY + 0.35 then
-                handleRowTap(row, idx)
+                local relX = startPos.X - row.frame.AbsolutePosition.X
+                handleRowTap(row, idx, relX)
             end
         end
     end)
 
+    -- Hover (subtle outline, no fill)
     row.click.MouseEnter:Connect(function()
         local node = rowData[idx]
         if node and State.selected ~= node.instance then
-            row.highlight.BackgroundColor3 = C.PanelHover
-            row.highlight.BackgroundTransparency = 0.55
+            row.hlStroke.Color = C.BorderHi
+            row.hlStroke.Transparency = 0.5
         end
     end)
 
     row.click.MouseLeave:Connect(function()
         local node = rowData[idx]
         if node and State.selected ~= node.instance then
-            row.highlight.BackgroundTransparency = 1
+            row.hlStroke.Transparency = 1
         end
     end)
 end
@@ -1332,6 +1343,7 @@ local function updateRow(row, node, idx)
 
     local baseX = depth * CFG.INDENT
 
+    -- Arrow (only this expands)
     row.arrow.Position = UDim2.new(0, baseX + 4, 0.5, -6)
     if node.hasChildren then
         row.arrow.Visible = true
@@ -1376,14 +1388,16 @@ local function updateRow(row, node, idx)
         row.bookmark.Visible = false
     end
 
+    -- ============ SELECTION: OUTLINE ONLY ============
     if isSel then
-        row.highlight.BackgroundColor3 = C.PanelSel
-        row.highlight.BackgroundTransparency = 0.15
+        row.hlStroke.Color = C.BlueBr
+        row.hlStroke.Transparency = 0       -- show border
         row.accent.Visible = true
+        row.name.TextColor3 = C.White
     else
-        row.highlight.BackgroundColor3 = C.PanelHover
-        row.highlight.BackgroundTransparency = 1
+        row.hlStroke.Transparency = 1       -- hide border
         row.accent.Visible = false
+        row.name.TextColor3 = C.Text
     end
 end
 
@@ -1410,7 +1424,9 @@ local function flattenTree()
             if not match then
                 local hasMatchChild = false
                 for _, c in ipairs(instance:GetChildren()) do
-                    if c.Name:lower():find(filter, 1, true) or c.ClassName:lower():find(filter, 1, true) or (catTest and catTest(c)) then
+                    if c.Name:lower():find(filter, 1, true) or
+                       c.ClassName:lower():find(filter, 1, true) or
+                       (catTest and catTest(c)) then
                         hasMatchChild = true
                         break
                     end
@@ -1441,7 +1457,7 @@ local function flattenTree()
     end
 
     local services = game:GetChildren()
-    print("[Explorer v10] Services count:", #services)
+    print("[Explorer v11] Services count:", #services)
     for _, service in ipairs(services) do
         visit(service, 0)
     end
@@ -1449,18 +1465,17 @@ local function flattenTree()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- RENDER (GUARANTEED — NO SILENT FAILURE)
+-- RENDER
 -- ═══════════════════════════════════════════════════════════════════════════════
 function renderNow()
-    print("[Explorer v10] renderNow called")
+    print("[Explorer v11] renderNow")
 
     local nodes = flattenTree()
     State.flattened = nodes
-    print("[Explorer v10] nodes count:", #nodes)
+    print("[Explorer v11] nodes:", #nodes)
 
     if #nodes == 0 then
-        -- Force display of at least the services
-        print("[Explorer v10] WARNING: nodes empty, forcing service list")
+        print("[Explorer v11] Forcing services fallback")
         for _, s in ipairs(game:GetChildren()) do
             table.insert(nodes, {
                 instance = s,
@@ -1471,7 +1486,6 @@ function renderNow()
             })
         end
         State.flattened = nodes
-        print("[Explorer v10] forced nodes:", #nodes)
     end
 
     Scroll.CanvasPosition = Vector2.new(0, 0)
@@ -1484,7 +1498,6 @@ function renderNow()
 
     local startIdx = 0
     local endIdx = math.min(#nodes - 1, math.ceil(viewH / CFG.ROW_H) + CFG.RENDER_BUFFER)
-    print("[Explorer v10] rendering rows", startIdx, "to", endIdx, "viewH:", viewH)
 
     for idx = startIdx, endIdx do
         local node = nodes[idx + 1]
@@ -1496,22 +1509,17 @@ function renderNow()
     end
 
     for i, row in pairs(rowPool) do
-        if i < startIdx or i > endIdx then
-            row.frame.Visible = false
-        end
+        if i < startIdx or i > endIdx then row.frame.Visible = false end
     end
 
     Scroll.CanvasSize = UDim2.new(0, 0, 0, math.max(1, #nodes * CFG.ROW_H))
 
     FooterCount.Text = tostring(#nodes)
     if #nodes > 0 then
-        FooterText.Text = #nodes .. " nodes · Tap=Select+Expand · 2×Tap=Copy"
-        FooterText.TextColor3 = C.TextDim
+        FooterText.Text = #nodes .. " nodes · Arrow=Open · Tap=Select · 2×=Copy"
     else
         FooterText.Text = "No results"
-        FooterText.TextColor3 = C.Red
     end
-    print("[Explorer v10] render complete, FooterText:", FooterText.Text)
 end
 
 function scheduleRender()
@@ -1640,6 +1648,11 @@ function setPickMode(enabled)
                         params.FilterDescendantsInstances = exclude
                         local result = Workspace:Raycast(ray.Origin, ray.Direction * 2000, params)
                         local hit = result and result.Instance
+                        if not hit then
+                            params.FilterDescendantsInstances = {}
+                            result = Workspace:Raycast(ray.Origin, ray.Direction * 2000, params)
+                            hit = result and result.Instance
+                        end
                         if hit and hit:IsA("BasePart") then
                             selectInstance(hit, { scroll = true, openProps = true })
                             showToast("Selected: " .. hit.Name, C.Green)
@@ -2684,6 +2697,12 @@ function openContextMenu(instance, position)
     addContextItem("Copy Class", Icons.info, C.Green, function(t)
         if copyToClipboard(t.ClassName) then showToast("Class copied ✓", C.Green) end
     end)
+    addContextItem("Expand", Icons.chevronDown, C.Blue, function(t)
+        State.expanded[t] = true; scheduleRender()
+    end)
+    addContextItem("Collapse", Icons.chevronRight, C.Blue, function(t)
+        State.expanded[t] = false; scheduleRender()
+    end)
     addContextItem("Select & Locate", Icons.target, C.Blue, function(t)
         selectInstance(t, { skipHistory = true, scroll = true, openProps = true })
     end)
@@ -2708,12 +2727,6 @@ function openContextMenu(instance, position)
             toggleBookmark(t); showToast("Bookmarked ★", C.Green); scheduleRender()
         end)
     end
-    addContextItem("Expand All Below", Icons.chevronsDown, C.Blue, function(t)
-        expandAll(t); scheduleRender()
-    end)
-    addContextItem("Collapse All Below", Icons.chevronsRight, C.Blue, function(t)
-        collapseAll(t); scheduleRender()
-    end)
 
     local menuW = 176
     local menuH = 20 + (#contextActions * 22)
@@ -2901,7 +2914,7 @@ UserInputService.InputBegan:Connect(function(input)
     end
 end)
 
--- Auto-refresh watchers
+-- Auto-refresh
 local watchers = {}
 local function watch(instance)
     if watchers[instance] then return end
@@ -2927,7 +2940,7 @@ task.spawn(function()
 end)
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- INIT — GUARANTEED RENDER
+-- INIT
 -- ═══════════════════════════════════════════════════════════════════════════════
 State.expanded[Workspace] = true
 for _, s in ipairs(game:GetChildren()) do
@@ -2945,39 +2958,28 @@ end
 
 refreshFilterRows()
 
-print("[Explorer v10] === STARTING INIT ===")
-print("[Explorer v10] Workspace expanded:", State.expanded[Workspace])
-
--- Attempt 1: after 0.1s
 task.spawn(function()
     task.wait(0.1)
-    print("[Explorer v10] Attempt 1")
     updateLayout()
     renderNow()
 end)
 
--- Attempt 2: after 0.3s
 task.spawn(function()
     task.wait(0.3)
-    print("[Explorer v10] Attempt 2")
     updateLayout()
     renderNow()
 end)
 
--- Attempt 3: after 0.6s
 task.spawn(function()
     task.wait(0.6)
-    print("[Explorer v10] Attempt 3")
     updateLayout()
     renderNow()
 end)
 
--- Retry loop if tree is still empty
 task.spawn(function()
     for i = 1, 5 do
         task.wait(1)
         if #(State.flattened or {}) == 0 and Gui.Parent then
-            print("[Explorer v10] Retry", i)
             renderNow()
         else
             break
@@ -2985,11 +2987,10 @@ task.spawn(function()
     end
 end)
 
--- Success toast
 task.spawn(function()
     task.wait(0.8)
     if #(State.flattened or {}) > 0 then
-        showToast("Explorer v10 ready ✓ (" .. #State.flattened .. " nodes)", C.Green)
+        showToast("Explorer v11 ready ✓ (" .. #State.flattened .. " nodes)", C.Green)
     end
 end)
 
@@ -3001,4 +3002,4 @@ _G.copyExplorerPath = function()
     end
 end
 
-print("[RobloxExplorer v10.0] Loaded — Guaranteed Render Edition")
+print("[RobloxExplorer v11.0] Loaded — Studio Selection + Arrow Expand")
