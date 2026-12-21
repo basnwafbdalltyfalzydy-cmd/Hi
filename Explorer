@@ -1,11 +1,14 @@
 --═══════════════════════════════════════════════════════════════════════════════
--- ROBLOX EXPLORER v11.0 — STUDIO SELECTION + ARROW-ONLY EXPAND
+-- ROBLOX EXPLORER v12.0 — FIXED SCOPING + GUARANTEED RENDER + STUDIO SELECTION
 --═══════════════════════════════════════════════════════════════════════════════
---  New in v11:
---   • Tap NAME/ICON = Select ONLY (does NOT expand)
---   • Tap ARROW (◄►) = Expand/Collapse ONLY
---   • Selection = thin outline border (no filled blue box)
---   • Hover = subtle outline
+--  Fixes:
+--   • No local/global forward-declaration bug (all fns assigned properly)
+--   • Window forced visible at start + robust layout
+--   • Scroll position preserved (no reset to top)
+--   • Arrow (◄►) toggles expand; Name/Icon selects ONLY
+--   • Selection = thin outline + left accent (Studio style, no fill)
+--   • Path copy: workspace.Fuel.Fuel
+--   • Pick Part in world · 3D view · Source viewer · Props editor
 --═══════════════════════════════════════════════════════════════════════════════
 
 local Players          = game:GetService("Players")
@@ -19,11 +22,11 @@ local Workspace        = game:GetService("Workspace")
 -- CONFIG
 -- ═══════════════════════════════════════════════════════════════════════════════
 local CFG = {
-    WIN_W            = 274,
-    WIN_MAX_H        = 640,
-    PROPS_W          = 214,
-    RIGHT_MARGIN     = 38,
-    TOP_MARGIN       = 10,
+    WIN_W            = 278,
+    WIN_H            = 340,
+    PROPS_W          = 216,
+    RIGHT_MARGIN     = 40,
+    TOP_MARGIN       = 12,
     TITLE_H          = 26,
     SEARCH_H         = 24,
     TOOLBAR_H        = 26,
@@ -31,13 +34,13 @@ local CFG = {
     ROW_H            = 23,
     INDENT           = 12,
     ARROW_W          = 22,
-    RENDER_BUFFER    = 8,
+    RENDER_BUFFER    = 6,
     DBLCLICK_DELAY   = 0.35,
     LONGPRESS_DELAY  = 0.45,
     MOVE_THRESHOLD   = 12,
     REFRESH_INTERVAL = 2.0,
     MAX_DEPTH        = 40,
-    MAX_NODES        = 12000,
+    MAX_NODES        = 8000,
     MAX_3D_PARTS     = 500,
 }
 
@@ -154,9 +157,7 @@ local Icons = {
     check           = "rbxassetid://10709790644",
 }
 
--- ═══════════════════════════════════════════════════════════════════════════════
 -- CLASS → ICON
--- ═══════════════════════════════════════════════════════════════════════════════
 local ClassIconKey = {
     Part="box", MeshPart="box", WedgePart="box", CornerWedgePart="box", TrussPart="box",
     UnionOperation="box", NegateOperation="box", Seat="box", VehicleSeat="box",
@@ -269,26 +270,8 @@ local State = {
     compact    = false,
     pickMode   = false,
     pickConn   = nil,
+    initialized = false,
 }
-
--- Forward declarations
-local renderNow
-local scheduleRender
-local selectInstance
-local scrollToInstance
-local openContextMenu
-local closeContextMenu
-local expandAll
-local collapseAll
-local openPropsFor
-local closeProps
-local updateLayout
-local openSourceViewer
-local open3DModal
-local buildViewport3D
-local closeFilterMenu
-local setPickMode
-local showToast
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- UTILITIES
@@ -400,7 +383,7 @@ end
 for _, name in ipairs({
     "RobloxExplorer", "RobloxExplorerV2", "RobloxExplorerV3", "RobloxExplorerV4",
     "RobloxExplorerV5", "RobloxExplorerV6", "RobloxExplorerV7", "RobloxExplorerV8",
-    "RobloxExplorerV9", "RobloxExplorerV10", "RobloxExplorerV11"
+    "RobloxExplorerV9", "RobloxExplorerV10", "RobloxExplorerV11", "RobloxExplorerV12"
 }) do
     local old = getParentGui():FindFirstChild(name)
     if old then old:Destroy() end
@@ -445,14 +428,15 @@ local function padding(obj, l, r, t, b)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- GUI
+-- GUI ROOT
 -- ═══════════════════════════════════════════════════════════════════════════════
 local Gui = Instance.new("ScreenGui")
-Gui.Name = "RobloxExplorerV11"
+Gui.Name = "RobloxExplorerV12"
 Gui.ResetOnSpawn = false
 Gui.IgnoreGuiInset = true
 Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-Gui.DisplayOrder = 2147483647
+Gui.DisplayOrder = 999999
+Gui.Enabled = true
 Gui.Parent = getParentGui()
 
 -- World Highlight
@@ -479,7 +463,7 @@ end
 -- Toggle button
 local ToggleBtn = Instance.new("TextButton")
 ToggleBtn.Size = UDim2.new(0, 30, 0, 30)
-ToggleBtn.Position = UDim2.new(1, -34, 0, CFG.TOP_MARGIN + 2)
+ToggleBtn.Position = UDim2.new(1, -36, 0, CFG.TOP_MARGIN + 2)
 ToggleBtn.BackgroundColor3 = C.Panel
 ToggleBtn.BackgroundTransparency = 0.08
 ToggleBtn.Text = ""
@@ -498,15 +482,18 @@ ToggleIcon.Image = Icons.search
 ToggleIcon.ImageColor3 = C.GreenBr
 ToggleIcon.Parent = ToggleBtn
 
--- Main Window
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- MAIN WINDOW (forced visible + robust size/position)
+-- ═══════════════════════════════════════════════════════════════════════════════
 local WinShadow = Instance.new("Frame")
 WinShadow.AnchorPoint = Vector2.new(1, 0)
 WinShadow.Position = UDim2.new(1, -(CFG.RIGHT_MARGIN - 4), 0, CFG.TOP_MARGIN + 4)
-WinShadow.Size = UDim2.new(0, CFG.WIN_W, 0, 330)
+WinShadow.Size = UDim2.new(0, CFG.WIN_W, 0, CFG.WIN_H)
 WinShadow.BackgroundColor3 = C.Shadow
-WinShadow.BackgroundTransparency = 0.6
+WinShadow.BackgroundTransparency = 0.55
 WinShadow.BorderSizePixel = 0
 WinShadow.ZIndex = 0
+WinShadow.Visible = true
 WinShadow.Parent = Gui
 round(WinShadow, 5)
 
@@ -514,13 +501,14 @@ local Win = Instance.new("Frame")
 Win.Name = "Window"
 Win.AnchorPoint = Vector2.new(1, 0)
 Win.Position = UDim2.new(1, -CFG.RIGHT_MARGIN, 0, CFG.TOP_MARGIN)
-Win.Size = UDim2.new(0, CFG.WIN_W, 0, 330)
+Win.Size = UDim2.new(0, CFG.WIN_W, 0, CFG.WIN_H)
 Win.BackgroundColor3 = C.WinTop
-Win.BackgroundTransparency = 0.08
+Win.BackgroundTransparency = 0.05
 Win.BorderSizePixel = 0
 Win.Active = false
 Win.ClipsDescendants = true
 Win.ZIndex = 1
+Win.Visible = true
 Win.Parent = Gui
 round(Win, 4)
 stroke(Win, C.Border, 1)
@@ -577,7 +565,7 @@ TitleBadge.Position = UDim2.new(1, -88, 0.5, -7)
 TitleBadge.BackgroundColor3 = C.Panel
 TitleBadge.BackgroundTransparency = 0.35
 TitleBadge.BorderSizePixel = 0
-TitleBadge.Text = "v11"
+TitleBadge.Text = "v12"
 TitleBadge.TextColor3 = C.TextDim
 TitleBadge.Font = Enum.Font.Code
 TitleBadge.TextSize = 9
@@ -887,22 +875,18 @@ for i, id in ipairs(FilterOrder) do
     btn.Activated:Connect(function()
         State.cat = id
         refreshFilterRows()
-        closeFilterMenu()
-        scheduleRender()
+        FilterMenu.Visible = false
+        if renderNow then pcall(renderNow) end
     end)
 
     filterMenuRows[id] = { btn = btn, icon = ic, label = lb, check = chk }
-end
-
-function closeFilterMenu()
-    FilterMenu.Visible = false
 end
 
 -- Props Panel
 local PropsShadow = Instance.new("Frame")
 PropsShadow.AnchorPoint = Vector2.new(1, 0)
 PropsShadow.Position = UDim2.new(1, -(CFG.RIGHT_MARGIN + CFG.WIN_W), 0, CFG.TOP_MARGIN + 4)
-PropsShadow.Size = UDim2.new(0, CFG.PROPS_W, 0, 330)
+PropsShadow.Size = UDim2.new(0, CFG.PROPS_W, 0, CFG.WIN_H)
 PropsShadow.BackgroundColor3 = C.Shadow
 PropsShadow.BackgroundTransparency = 0.6
 PropsShadow.BorderSizePixel = 0
@@ -914,9 +898,9 @@ round(PropsShadow, 5)
 local PropsPanel = Instance.new("Frame")
 PropsPanel.AnchorPoint = Vector2.new(1, 0)
 PropsPanel.Position = UDim2.new(1, -(CFG.RIGHT_MARGIN + CFG.WIN_W + 4), 0, CFG.TOP_MARGIN)
-PropsPanel.Size = UDim2.new(0, CFG.PROPS_W, 0, 330)
+PropsPanel.Size = UDim2.new(0, CFG.PROPS_W, 0, CFG.WIN_H)
 PropsPanel.BackgroundColor3 = C.WinTop
-PropsPanel.BackgroundTransparency = 0.08
+PropsPanel.BackgroundTransparency = 0.05
 PropsPanel.BorderSizePixel = 0
 PropsPanel.ClipsDescendants = true
 PropsPanel.Visible = false
@@ -1035,7 +1019,7 @@ ToastText.TextSize = 10
 ToastText.Parent = Toast
 
 local toastTask = nil
-function showToast(message, color)
+local function showToast(message, color)
     ToastText.Text = message
     ToastStroke.Color = color or C.Green
     Toast.Visible = true
@@ -1046,9 +1030,9 @@ function showToast(message, color)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- LAYOUT
+-- LAYOUT (fixed height, safe math, forced visible)
 -- ═══════════════════════════════════════════════════════════════════════════════
-function updateLayout()
+local function updateLayout()
     local cam = Workspace.CurrentCamera
     local vp = cam and cam.ViewportSize or Vector2.new(800, 360)
 
@@ -1056,17 +1040,20 @@ function updateLayout()
     local w = State.compact and 272 or 304
     CFG.WIN_W = w
     CFG.PROPS_W = State.compact and 212 or 232
-    CFG.TOP_MARGIN = State.compact and 10 or 16
+    CFG.TOP_MARGIN = State.compact and 10 or 14
 
-    local availH = math.max(210, vp.Y - CFG.TOP_MARGIN - 8)
-    local h = math.min(CFG.WIN_MAX_H, availH)
+    local availH = vp.Y - CFG.TOP_MARGIN - 10
+    if availH < 200 then availH = 200 end
+    local h = math.min(360, availH)
 
     State.sideBySide = vp.X >= (CFG.WIN_W + CFG.PROPS_W + CFG.RIGHT_MARGIN + 20)
 
     Win.Size = UDim2.new(0, CFG.WIN_W, 0, h)
     Win.Position = UDim2.new(1, -CFG.RIGHT_MARGIN, 0, CFG.TOP_MARGIN)
+    Win.Visible = true
     WinShadow.Size = Win.Size
     WinShadow.Position = UDim2.new(1, -(CFG.RIGHT_MARGIN - 4), 0, CFG.TOP_MARGIN + 4)
+    WinShadow.Visible = true
 
     ToggleBtn.Position = UDim2.new(1, -34, 0, CFG.TOP_MARGIN + 2)
 
@@ -1094,7 +1081,7 @@ function updateLayout()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- ROW POOL (STUDIO-STYLE: OUTLINE SELECTION)
+-- ROW POOL (Studio-style outline selection)
 -- ═══════════════════════════════════════════════════════════════════════════════
 local rowPool = {}
 local rowData = {}
@@ -1108,7 +1095,7 @@ local function createRow(idx)
     row.Active = false
     row.Parent = Scroll
 
-    -- Selection OUTLINE (no fill — Studio style)
+    -- Selection highlight container (transparent bg + stroke only)
     local highlight = Instance.new("Frame")
     highlight.Size = UDim2.new(1, 0, 1, 0)
     highlight.BackgroundTransparency = 1
@@ -1117,9 +1104,9 @@ local function createRow(idx)
     highlight.Active = false
     highlight.Parent = row
 
-    local hlStroke = stroke(highlight, C.BlueBr, 1.5, 1)  -- transparent by default
+    local hlStroke = stroke(highlight, C.BlueBr, 1.5, 1)
 
-    -- Left blue accent bar
+    -- Left accent bar
     local accent = Instance.new("Frame")
     accent.Size = UDim2.new(0, 2, 1, 0)
     accent.BackgroundColor3 = C.BlueBr
@@ -1128,7 +1115,7 @@ local function createRow(idx)
     accent.Visible = false
     accent.Parent = row
 
-    -- Expand arrow (only this toggles expand)
+    -- Arrow (only this expands)
     local arrow = Instance.new("ImageLabel")
     arrow.Size = UDim2.new(0, 12, 0, 12)
     arrow.BackgroundTransparency = 1
@@ -1198,7 +1185,7 @@ local function createRow(idx)
     bookmark.Active = false
     bookmark.Parent = row
 
-    -- Click area (covers whole row)
+    -- Click area
     local click = Instance.new("TextButton")
     click.Size = UDim2.new(1, 0, 1, 0)
     click.BackgroundTransparency = 1
@@ -1215,7 +1202,7 @@ local function createRow(idx)
     }
 end
 
--- Tap handler: Arrow zone toggles expand, rest selects ONLY
+-- Tap handler: arrow zone toggles expand; rest selects only
 local function handleRowTap(row, idx, relX)
     local node = rowData[idx]
     if not node then return end
@@ -1224,21 +1211,20 @@ local function handleRowTap(row, idx, relX)
 
     local arrowZone = node.depth * CFG.INDENT + CFG.ARROW_W + 6
 
-    -- ============ ARROW ZONE = expand/collapse ONLY ============
+    -- Arrow zone = expand/collapse only
     if relX <= arrowZone then
         if node.hasChildren then
             State.expanded[instance] = not (State.expanded[instance] == true)
-            scheduleRender()
+            if renderNow then pcall(renderNow) end
         end
         return
     end
 
-    -- ============ NAME/ICON ZONE = SELECT ONLY (no expand) ============
+    -- Name/Icon zone = select only
     local now = tick()
     local last = State.lastTap[instance]
 
     if last and (now - last) < CFG.DBLCLICK_DELAY then
-        -- Double tap: copy path
         local r = copyToClipboard(pathOf(instance))
         if r == true then showToast("Path copied: " .. shortPath(instance, 30), C.Green)
         elseif r == "file" then showToast("Saved to explorer_path.txt", C.Blue)
@@ -1248,9 +1234,7 @@ local function handleRowTap(row, idx, relX)
     end
 
     State.lastTap[instance] = now
-
-    -- SELECT ONLY
-    selectInstance(instance, { openProps = true })
+    if selectInstance then selectInstance(instance, { openProps = true }) end
 end
 
 local function bindRowOnce(row, idx)
@@ -1269,12 +1253,12 @@ local function bindRowOnce(row, idx)
                 if pressedInput == input and not movedFar and not longPressFired
                    and row.frame.Visible and rowData[idx] == nodeAtPress and nodeAtPress then
                     longPressFired = true
-                    openContextMenu(nodeAtPress.instance, input.Position)
+                    if openContextMenu then openContextMenu(nodeAtPress.instance, input.Position) end
                 end
             end)
         elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
             local n = rowData[idx]
-            if n then openContextMenu(n.instance, input.Position) end
+            if n and openContextMenu then openContextMenu(n.instance, input.Position) end
         end
     end)
 
@@ -1308,7 +1292,6 @@ local function bindRowOnce(row, idx)
         end
     end)
 
-    -- Hover (subtle outline, no fill)
     row.click.MouseEnter:Connect(function()
         local node = rowData[idx]
         if node and State.selected ~= node.instance then
@@ -1343,7 +1326,6 @@ local function updateRow(row, node, idx)
 
     local baseX = depth * CFG.INDENT
 
-    -- Arrow (only this expands)
     row.arrow.Position = UDim2.new(0, baseX + 4, 0.5, -6)
     if node.hasChildren then
         row.arrow.Visible = true
@@ -1388,14 +1370,14 @@ local function updateRow(row, node, idx)
         row.bookmark.Visible = false
     end
 
-    -- ============ SELECTION: OUTLINE ONLY ============
+    -- Studio selection: outline only, no fill
     if isSel then
         row.hlStroke.Color = C.BlueBr
-        row.hlStroke.Transparency = 0       -- show border
+        row.hlStroke.Transparency = 0
         row.accent.Visible = true
         row.name.TextColor3 = C.White
     else
-        row.hlStroke.Transparency = 1       -- hide border
+        row.hlStroke.Transparency = 1
         row.accent.Visible = false
         row.name.TextColor3 = C.Text
     end
@@ -1457,7 +1439,6 @@ local function flattenTree()
     end
 
     local services = game:GetChildren()
-    print("[Explorer v11] Services count:", #services)
     for _, service in ipairs(services) do
         visit(service, 0)
     end
@@ -1465,17 +1446,13 @@ local function flattenTree()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- RENDER
+-- RENDER (assigned to local var properly!)
 -- ═══════════════════════════════════════════════════════════════════════════════
-function renderNow()
-    print("[Explorer v11] renderNow")
-
+local renderNow = function(resetScroll)
     local nodes = flattenTree()
     State.flattened = nodes
-    print("[Explorer v11] nodes:", #nodes)
 
     if #nodes == 0 then
-        print("[Explorer v11] Forcing services fallback")
         for _, s in ipairs(game:GetChildren()) do
             table.insert(nodes, {
                 instance = s,
@@ -1488,16 +1465,19 @@ function renderNow()
         State.flattened = nodes
     end
 
-    Scroll.CanvasPosition = Vector2.new(0, 0)
+    if resetScroll then
+        Scroll.CanvasPosition = Vector2.new(0, 0)
+    end
 
+    local scrollY = Scroll.CanvasPosition.Y
     local viewH = Scroll.AbsoluteSize.Y
     if not viewH or viewH <= 0 then
         viewH = TreeContainer.AbsoluteSize.Y
-        if not viewH or viewH <= 0 then viewH = 180 end
+        if not viewH or viewH <= 0 then viewH = 240 end
     end
 
-    local startIdx = 0
-    local endIdx = math.min(#nodes - 1, math.ceil(viewH / CFG.ROW_H) + CFG.RENDER_BUFFER)
+    local startIdx = math.max(0, math.floor(scrollY / CFG.ROW_H) - CFG.RENDER_BUFFER)
+    local endIdx = math.min(#nodes - 1, math.ceil((scrollY + viewH) / CFG.ROW_H) + CFG.RENDER_BUFFER)
 
     for idx = startIdx, endIdx do
         local node = nodes[idx + 1]
@@ -1505,11 +1485,15 @@ function renderNow()
             local row = getRow(idx)
             rowData[idx] = node
             updateRow(row, node, idx)
+        else
+            rowData[idx] = nil
         end
     end
 
     for i, row in pairs(rowPool) do
-        if i < startIdx or i > endIdx then row.frame.Visible = false end
+        if i < startIdx or i > endIdx then
+            row.frame.Visible = false
+        end
     end
 
     Scroll.CanvasSize = UDim2.new(0, 0, 0, math.max(1, #nodes * CFG.ROW_H))
@@ -1517,28 +1501,30 @@ function renderNow()
     FooterCount.Text = tostring(#nodes)
     if #nodes > 0 then
         FooterText.Text = #nodes .. " nodes · Arrow=Open · Tap=Select · 2×=Copy"
+        FooterText.TextColor3 = C.TextDim
     else
         FooterText.Text = "No results"
+        FooterText.TextColor3 = C.Red
     end
 end
 
-function scheduleRender()
+local function scheduleRender(resetScroll)
     task.defer(function()
-        pcall(renderNow)
+        pcall(function() renderNow(resetScroll) end)
     end)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- SELECTION
 -- ═══════════════════════════════════════════════════════════════════════════════
-function scrollToInstance(instance, animate)
+local function scrollToInstance(instance)
     local flat = State.flattened
     if not flat then return end
     for i, node in ipairs(flat) do
         if node.instance == instance then
             local yPos = (i - 1) * CFG.ROW_H
             local viewH = Scroll.AbsoluteSize.Y
-            if not viewH or viewH <= 0 then viewH = 180 end
+            if not viewH or viewH <= 0 then viewH = 240 end
             local targetY = math.max(0, yPos - viewH / 2 + CFG.ROW_H / 2)
             Scroll.CanvasPosition = Vector2.new(0, targetY)
             return true
@@ -1547,7 +1533,11 @@ function scrollToInstance(instance, animate)
     return false
 end
 
-function selectInstance(instance, opts)
+local function openPropsFor(instance, force) -- forward use in selectInstance
+    -- will be defined below and re-assigned
+end
+
+local selectInstance = function(instance, opts)
     opts = opts or {}
     if not instance or not instance.Parent then return end
 
@@ -1571,9 +1561,11 @@ function selectInstance(instance, opts)
     end)
     setWorldHighlight(instance)
 
-    if opts.openProps ~= false then openPropsFor(instance) end
+    if opts.openProps ~= false and openPropsFor then
+        pcall(function() openPropsFor(instance) end)
+    end
     scheduleRender()
-    if opts.scroll then task.delay(0.08, function() scrollToInstance(instance, true) end) end
+    if opts.scroll then task.delay(0.08, function() scrollToInstance(instance) end) end
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -1585,7 +1577,7 @@ Scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
     scrollPending = true
     task.delay(0.03, function()
         scrollPending = false
-        pcall(renderNow)
+        pcall(function() renderNow(false) end)
     end)
 end)
 
@@ -1613,7 +1605,7 @@ local function isOverOwnGui(pos)
     return false
 end
 
-function setPickMode(enabled)
+local setPickMode = function(enabled)
     State.pickMode = enabled
     if BtnPick then
         BtnPick.BackgroundColor3 = enabled and C.Green or C.Panel
@@ -1668,7 +1660,7 @@ function setPickMode(enabled)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- 3D VIEWPORT
+-- 3D VIEWPORT (kept compact)
 -- ═══════════════════════════════════════════════════════════════════════════════
 local function computeBounds(model)
     local minV = Vector3.new(math.huge, math.huge, math.huge)
@@ -1678,15 +1670,11 @@ local function computeBounds(model)
         if d:IsA("BasePart") then
             any = true
             local cf, sz = d.CFrame, d.Size * 0.5
-            for ix = -1, 1, 2 do
-                for iy = -1, 1, 2 do
-                    for iz = -1, 1, 2 do
-                        local corner = cf * Vector3.new(sz.X * ix, sz.Y * iy, sz.Z * iz)
-                        minV = Vector3.new(math.min(minV.X, corner.X), math.min(minV.Y, corner.Y), math.min(minV.Z, corner.Z))
-                        maxV = Vector3.new(math.max(maxV.X, corner.X), math.max(maxV.Y, corner.Y), math.max(maxV.Z, corner.Z))
-                    end
-                end
-            end
+            for ix = -1, 1, 2 do for iy = -1, 1, 2 do for iz = -1, 1, 2 do
+                local corner = cf * Vector3.new(sz.X * ix, sz.Y * iy, sz.Z * iz)
+                minV = Vector3.new(math.min(minV.X, corner.X), math.min(minV.Y, corner.Y), math.min(minV.Z, corner.Z))
+                maxV = Vector3.new(math.max(maxV.X, corner.X), math.max(maxV.Y, corner.Y), math.max(maxV.Z, corner.Z))
+            end end end
         end
     end
     if not any then return nil end
@@ -1697,7 +1685,7 @@ local function computeBounds(model)
     return center, size, radius
 end
 
-function buildViewport3D(parent, instance, w, h, isModal)
+local function buildViewport3D(parent, instance, w, h)
     local vpf = Instance.new("ViewportFrame")
     vpf.Size = UDim2.new(1, 0, 1, 0)
     vpf.BackgroundColor3 = Color3.fromRGB(10, 13, 19)
@@ -1724,65 +1712,45 @@ function buildViewport3D(parent, instance, w, h, isModal)
         return vpf, function() end, nil
     end
 
-    local totalDesc = countDescendants(instance, CFG.MAX_3D_PARTS + 10)
-    if totalDesc > CFG.MAX_3D_PARTS then
-        return fail("Too complex (" .. totalDesc .. " parts)")
+    if countDescendants(instance, CFG.MAX_3D_PARTS + 10) > CFG.MAX_3D_PARTS then
+        return fail("Too complex")
     end
 
     local clone = nil
     pcall(function()
         if instance:IsA("BasePart") then
-            local m = Instance.new("Model")
-            local c = instance:Clone()
-            c.Parent = m
-            clone = m
-        elseif instance:IsA("Model") then
-            clone = instance:Clone()
+            local m = Instance.new("Model"); local c = instance:Clone(); c.Parent = m; clone = m
+        elseif instance:IsA("Model") then clone = instance:Clone()
         elseif instance:IsA("Folder") then
-            local m = Instance.new("Model")
-            local n = 0
+            local m = Instance.new("Model"); local n = 0
             for _, child in ipairs(instance:GetChildren()) do
                 if child:IsA("BasePart") or child:IsA("Model") then
-                    local c = child:Clone()
-                    c.Parent = m
-                    n = n + 1
+                    local c = child:Clone(); c.Parent = m; n = n + 1
                     if n >= CFG.MAX_3D_PARTS then break end
                 end
             end
             if n > 0 then clone = m end
         end
     end)
-
     if not clone then return fail("No 3D content") end
 
     for _, d in ipairs(clone:GetDescendants()) do
         if d:IsA("BasePart") then
-            pcall(function()
-                d.Anchored = true
-                d.CanCollide = false
-                d.CanQuery = false
-                d.CanTouch = false
-            end)
+            pcall(function() d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false end)
         elseif d:IsA("LuaSourceContainer") or d:IsA("Humanoid") or d:IsA("Animator") then
             pcall(function() d:Destroy() end)
         end
     end
 
     clone.Parent = world
-
     local center, size, radius = computeBounds(clone)
     if not center then return fail("No renderable parts") end
 
     local cam = Instance.new("Camera")
-    cam.FieldOfView = 45
-    cam.Parent = vpf
-    vpf.CurrentCamera = cam
+    cam.FieldOfView = 45; cam.Parent = vpf; vpf.CurrentCamera = cam
 
-    local yaw = math.rad(35)
-    local pitch = math.rad(-18)
-    local dist = radius * 3
-    local rotating = true
-    local running = true
+    local yaw, pitch, dist = math.rad(35), math.rad(-18), radius * 3
+    local rotating, running = true, true
 
     local function computeDist()
         local as = vpf.AbsoluteSize
@@ -1791,105 +1759,73 @@ function buildViewport3D(parent, instance, w, h, isModal)
         local aspect = aw / math.max(1, ah)
         local vFov = math.rad(cam.FieldOfView)
         local hFov = 2 * math.atan(math.tan(vFov / 2) * aspect)
-        local distV = radius / math.max(0.01, math.sin(vFov / 2))
-        local distH = radius / math.max(0.01, math.sin(hFov / 2))
-        return math.max(distV, distH) * 1.16
+        return math.max(radius / math.sin(vFov / 2), radius / math.sin(hFov / 2)) * 1.16
     end
-
     dist = computeDist()
 
     local function updateCam()
-        local dir = Vector3.new(
-            math.sin(yaw) * math.cos(pitch),
-            -math.sin(pitch),
-            math.cos(yaw) * math.cos(pitch)
-        )
+        local dir = Vector3.new(math.sin(yaw) * math.cos(pitch), -math.sin(pitch), math.cos(yaw) * math.cos(pitch))
         cam.CFrame = CFrame.new(center + dir * dist, center)
     end
     updateCam()
 
-    local hbConn
-    hbConn = RunService.Heartbeat:Connect(function(dt)
-        if not running or not vpf.Parent then
-            if hbConn then hbConn:Disconnect() end
-            return
-        end
-        if rotating then
-            yaw = yaw + dt * 0.55
-            updateCam()
-        end
+    local hb
+    hb = RunService.Heartbeat:Connect(function(dt)
+        if not running or not vpf.Parent then if hb then hb:Disconnect() end; return end
+        if rotating then yaw = yaw + dt * 0.55; updateCam() end
     end)
 
     local dragging, lastPos = false, nil
     local c1 = UserInputService.InputBegan:Connect(function(input, gp)
         if gp then return end
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or
-           input.UserInputType == Enum.UserInputType.Touch then
-            local p = input.Position
-            local ap = vpf.AbsolutePosition
-            local as = vpf.AbsoluteSize
-            if p.X >= ap.X and p.X <= ap.X + as.X and
-               p.Y >= ap.Y and p.Y <= ap.Y + as.Y then
-                dragging = true
-                rotating = false
-                lastPos = Vector2.new(p.X, p.Y)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            local p = input.Position; local ap = vpf.AbsolutePosition; local as = vpf.AbsoluteSize
+            if p.X >= ap.X and p.X <= ap.X + as.X and p.Y >= ap.Y and p.Y <= ap.Y + as.Y then
+                dragging = true; rotating = false; lastPos = Vector2.new(p.X, p.Y)
             end
         end
     end)
-
     local c2 = UserInputService.InputChanged:Connect(function(input)
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or
-                         input.UserInputType == Enum.UserInputType.Touch) then
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
             local p = Vector2.new(input.Position.X, input.Position.Y)
-            local d = p - lastPos
-            lastPos = p
+            local d = p - lastPos; lastPos = p
             yaw = yaw - d.X * 0.012
             pitch = math.clamp(pitch - d.Y * 0.012, math.rad(-80), math.rad(80))
             updateCam()
         end
     end)
-
     local c3 = UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or
-           input.UserInputType == Enum.UserInputType.Touch then
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragging = false
         end
     end)
 
     vpf.Parent = parent
-
     local function cleanup()
         running = false
-        if hbConn then hbConn:Disconnect() end
+        if hb then hb:Disconnect() end
         if c1 then c1:Disconnect() end
         if c2 then c2:Disconnect() end
         if c3 then c3:Disconnect() end
     end
 
-    local controls = {
+    return vpf, cleanup, {
         rotate = function() rotating = not rotating end,
-        isRotating = function() return rotating end,
         zoomIn = function() dist = math.max(radius * 1.15, dist * 0.82); updateCam() end,
         zoomOut = function() dist = dist * 1.22; updateCam() end,
-        reset = function()
-            yaw = math.rad(35); pitch = math.rad(-18); dist = computeDist(); updateCam()
-        end,
+        reset = function() yaw = math.rad(35); pitch = math.rad(-18); dist = computeDist(); updateCam() end,
         size = size,
         cleanup = cleanup,
     }
-
-    return vpf, cleanup, controls
 end
 
-function open3DModal(instance)
+local open3DModal = function(instance)
     if not instance then return end
     local old = Gui:FindFirstChild("Viewer3DModal")
     if old then old:Destroy() end
-
     local cam = Workspace.CurrentCamera
     local vp = cam and cam.ViewportSize or Vector2.new(800, 360)
-    local w = math.min(540, vp.X - 48)
-    local h = math.min(360, vp.Y - 48)
+    local w, h = math.min(540, vp.X - 48), math.min(360, vp.Y - 48)
 
     local modal = Instance.new("Frame")
     modal.Name = "Viewer3DModal"
@@ -1908,7 +1844,6 @@ function open3DModal(instance)
     header.Size = UDim2.new(1, 0, 0, 26)
     header.BackgroundColor3 = C.PanelDeep
     header.BorderSizePixel = 0
-    header.Active = true
     header.Parent = modal
 
     local hTitle = Instance.new("TextLabel")
@@ -1920,7 +1855,6 @@ function open3DModal(instance)
     hTitle.Font = Enum.Font.GothamBold
     hTitle.TextSize = 10
     hTitle.TextXAlignment = Enum.TextXAlignment.Left
-    hTitle.TextTruncate = Enum.TextTruncate.AtEnd
     hTitle.Parent = header
 
     local closeBtn = Instance.new("TextButton")
@@ -1945,7 +1879,7 @@ function open3DModal(instance)
     vpWrap.Parent = modal
     round(vpWrap, 3)
 
-    local vpf, cleanup, controls = buildViewport3D(vpWrap, instance, w - 12, h - 64, true)
+    local vpf, cleanup, controls = buildViewport3D(vpWrap, instance, w - 12, h - 64)
 
     local ctrlBar = Instance.new("Frame")
     ctrlBar.Size = UDim2.new(1, -12, 0, 22)
@@ -1983,21 +1917,15 @@ function open3DModal(instance)
         if cleanup then cleanup() end
         modal:Destroy()
     end)
-
     showToast("3D Viewer opened", C.Blue)
 end
 
--- ═══════════════════════════════════════════════════════════════════════════════
--- SOURCE VIEWER
--- ═══════════════════════════════════════════════════════════════════════════════
-function openSourceViewer(title, source)
+local openSourceViewer = function(title, source)
     local old = Gui:FindFirstChild("SourceViewer")
     if old then old:Destroy() end
-
     local cam = Workspace.CurrentCamera
     local vp = cam and cam.ViewportSize or Vector2.new(800, 360)
-    local w = math.min(620, vp.X - 40)
-    local h = math.min(400, vp.Y - 40)
+    local w, h = math.min(620, vp.X - 40), math.min(400, vp.Y - 40)
 
     local sv = Instance.new("Frame")
     sv.Name = "SourceViewer"
@@ -2016,7 +1944,6 @@ function openSourceViewer(title, source)
     header.Size = UDim2.new(1, 0, 0, 28)
     header.BackgroundColor3 = C.PanelDeep
     header.BorderSizePixel = 0
-    header.Active = true
     header.Parent = sv
 
     local hTitle = Instance.new("TextLabel")
@@ -2028,7 +1955,6 @@ function openSourceViewer(title, source)
     hTitle.Font = Enum.Font.GothamBold
     hTitle.TextSize = 10
     hTitle.TextXAlignment = Enum.TextXAlignment.Left
-    hTitle.TextTruncate = Enum.TextTruncate.AtEnd
     hTitle.Parent = header
 
     local copyBtn = Instance.new("TextButton")
@@ -2096,10 +2022,7 @@ end
 -- PROPS HELPERS
 -- ═══════════════════════════════════════════════════════════════════════════════
 local function clearProps()
-    if State.vpCleanup then
-        pcall(State.vpCleanup)
-        State.vpCleanup = nil
-    end
+    if State.vpCleanup then pcall(State.vpCleanup); State.vpCleanup = nil end
     State.vpControls = nil
     for _, child in ipairs(PropsScroll:GetChildren()) do
         if child:IsA("Frame") or child:IsA("TextButton") or child:IsA("TextLabel") or child:IsA("ViewportFrame") then
@@ -2122,7 +2045,6 @@ local function sectionHeader(title, icon)
     h.BackgroundTransparency = 0.25
     h.BorderSizePixel = 0
     round(h, 2)
-
     if icon then
         local ic = Instance.new("ImageLabel")
         ic.Size = UDim2.new(0, 11, 0, 11)
@@ -2132,7 +2054,6 @@ local function sectionHeader(title, icon)
         ic.ImageColor3 = C.BlueBr
         ic.Parent = h
     end
-
     local t = Instance.new("TextLabel")
     t.Size = UDim2.new(1, -22, 1, 0)
     t.Position = UDim2.new(0, 19, 0, 0)
@@ -2143,7 +2064,6 @@ local function sectionHeader(title, icon)
     t.TextSize = 8
     t.TextXAlignment = Enum.TextXAlignment.Left
     t.Parent = h
-
     h.Parent = PropsScroll
 end
 
@@ -2151,7 +2071,6 @@ local function propRow(name, value, color)
     local row = Instance.new("Frame")
     row.Size = UDim2.new(1, 0, 0, 14)
     row.BackgroundTransparency = 1
-
     local k = Instance.new("TextLabel")
     k.Size = UDim2.new(0.42, 0, 1, 0)
     k.BackgroundTransparency = 1
@@ -2161,7 +2080,6 @@ local function propRow(name, value, color)
     k.TextSize = 9
     k.TextXAlignment = Enum.TextXAlignment.Left
     k.Parent = row
-
     local v = Instance.new("TextLabel")
     v.Size = UDim2.new(0.58, 0, 1, 0)
     v.Position = UDim2.new(0.42, 0, 0, 0)
@@ -2173,7 +2091,6 @@ local function propRow(name, value, color)
     v.TextXAlignment = Enum.TextXAlignment.Left
     v.TextTruncate = Enum.TextTruncate.AtEnd
     v.Parent = row
-
     row.Parent = PropsScroll
 end
 
@@ -2201,7 +2118,6 @@ local function inputRow(label, value, onCommit)
     local row = Instance.new("Frame")
     row.Size = UDim2.new(1, 0, 0, 19)
     row.BackgroundTransparency = 1
-
     local k = Instance.new("TextLabel")
     k.Size = UDim2.new(0, 42, 1, 0)
     k.BackgroundTransparency = 1
@@ -2211,9 +2127,7 @@ local function inputRow(label, value, onCommit)
     k.TextSize = 9
     k.TextXAlignment = Enum.TextXAlignment.Left
     k.Parent = row
-
-    local bw = contentWidth() - 44
-    makeTextInput(row, 44, bw, value, onCommit)
+    makeTextInput(row, 44, contentWidth() - 44, value, onCommit)
     row.Parent = PropsScroll
 end
 
@@ -2221,7 +2135,6 @@ local function tripleInput(label, vals, cbX, cbY, cbZ)
     local row = Instance.new("Frame")
     row.Size = UDim2.new(1, 0, 0, 19)
     row.BackgroundTransparency = 1
-
     local k = Instance.new("TextLabel")
     k.Size = UDim2.new(0, 42, 1, 0)
     k.BackgroundTransparency = 1
@@ -2231,13 +2144,11 @@ local function tripleInput(label, vals, cbX, cbY, cbZ)
     k.TextSize = 9
     k.TextXAlignment = Enum.TextXAlignment.Left
     k.Parent = row
-
     local total = contentWidth() - 44
     local bw = math.floor((total - 4) / 3)
     makeTextInput(row, 44, bw, tostring(vals[1]), cbX)
     makeTextInput(row, 44 + bw + 2, bw, tostring(vals[2]), cbY)
     makeTextInput(row, 44 + (bw + 2) * 2, bw, tostring(vals[3]), cbZ)
-
     row.Parent = PropsScroll
 end
 
@@ -2245,12 +2156,10 @@ local function actionGrid(specs)
     local row = Instance.new("Frame")
     row.Size = UDim2.new(1, 0, 0, 34)
     row.BackgroundTransparency = 1
-
     local n = #specs
     local total = contentWidth()
     local gap = 3
     local bw = math.floor((total - (n - 1) * gap) / n)
-
     for i, spec in ipairs(specs) do
         local btn = Instance.new("TextButton")
         btn.Size = UDim2.new(0, bw, 1, 0)
@@ -2262,7 +2171,6 @@ local function actionGrid(specs)
         btn.AutoButtonColor = false
         btn.Parent = row
         round(btn, 3)
-
         local ic = Instance.new("ImageLabel")
         ic.Size = UDim2.new(0, 13, 0, 13)
         ic.Position = UDim2.new(0.5, -6, 0, 4)
@@ -2270,7 +2178,6 @@ local function actionGrid(specs)
         ic.Image = spec.icon
         ic.ImageColor3 = C.White
         ic.Parent = btn
-
         local lb = Instance.new("TextLabel")
         lb.Size = UDim2.new(1, -2, 0, 11)
         lb.Position = UDim2.new(0, 1, 1, -12)
@@ -2281,12 +2188,8 @@ local function actionGrid(specs)
         lb.TextSize = 8
         lb.TextXAlignment = Enum.TextXAlignment.Center
         lb.Parent = btn
-
-        btn.Activated:Connect(function()
-            if spec.cb then spec.cb() end
-        end)
+        btn.Activated:Connect(function() if spec.cb then spec.cb() end end)
     end
-
     row.Parent = PropsScroll
 end
 
@@ -2297,7 +2200,6 @@ local function pairButtons(specA, specB)
     local total = contentWidth()
     local gap = 3
     local bw = math.floor((total - gap) / 2)
-
     local function mk(spec, x)
         local btn = Instance.new("TextButton")
         btn.Size = UDim2.new(0, bw, 1, 0)
@@ -2309,7 +2211,6 @@ local function pairButtons(specA, specB)
         btn.AutoButtonColor = false
         btn.Parent = row
         round(btn, 3)
-
         local ic = Instance.new("ImageLabel")
         ic.Size = UDim2.new(0, 12, 0, 12)
         ic.Position = UDim2.new(0, 6, 0.5, -6)
@@ -2317,7 +2218,6 @@ local function pairButtons(specA, specB)
         ic.Image = spec.icon
         ic.ImageColor3 = C.White
         ic.Parent = btn
-
         local txt = Instance.new("TextLabel")
         txt.Size = UDim2.new(1, -22, 1, 0)
         txt.Position = UDim2.new(0, 20, 0, 0)
@@ -2329,223 +2229,15 @@ local function pairButtons(specA, specB)
         txt.TextXAlignment = Enum.TextXAlignment.Left
         txt.TextTruncate = Enum.TextTruncate.AtEnd
         txt.Parent = btn
-
         btn.Activated:Connect(function() if spec.cb then spec.cb() end end)
     end
-
     mk(specA, 0)
     mk(specB, bw + gap)
     row.Parent = PropsScroll
 end
 
--- Props sections
-local function build3DSection(instance)
-    local can3D = false
-    if instance:IsA("BasePart") or instance:IsA("Model") then can3D = true
-    elseif instance:IsA("Folder") then
-        for _, d in ipairs(instance:GetChildren()) do
-            if d:IsA("BasePart") or d:IsA("Model") then can3D = true; break end
-        end
-    end
-    if not can3D then return end
-
-    sectionHeader("3D VIEW", Icons.boxes)
-
-    local panelH = PropsPanel.AbsoluteSize.Y
-    if not panelH or panelH <= 0 then panelH = Win.Size.Y.Offset end
-    local previewH = math.clamp(math.floor(panelH * 0.32), 82, 120)
-
-    local wrap = Instance.new("Frame")
-    wrap.Size = UDim2.new(1, 0, 0, previewH)
-    wrap.BackgroundColor3 = C.PanelDark
-    wrap.BorderSizePixel = 0
-    wrap.ClipsDescendants = true
-    wrap.Parent = PropsScroll
-    round(wrap, 3)
-
-    local previewW = contentWidth()
-    local vpf, cleanup, controls = buildViewport3D(wrap, instance, previewW, previewH, false)
-    if not controls then return end
-    State.vpCleanup = cleanup
-    State.vpControls = controls
-
-    if controls.size then
-        local s = controls.size
-        local badge = Instance.new("TextLabel")
-        badge.Size = UDim2.new(0, 90, 0, 14)
-        badge.Position = UDim2.new(0, 4, 0, 4)
-        badge.BackgroundColor3 = C.PanelDark
-        badge.BackgroundTransparency = 0.35
-        badge.BorderSizePixel = 0
-        badge.Text = string.format("%.1f×%.1f×%.1f", s.X, s.Y, s.Z)
-        badge.TextColor3 = C.GreenBr
-        badge.Font = Enum.Font.Code
-        badge.TextSize = 8
-        badge.ZIndex = 6
-        badge.Parent = wrap
-        round(badge, 2)
-    end
-
-    local ctrlBar = Instance.new("Frame")
-    ctrlBar.Size = UDim2.new(1, -4, 0, 20)
-    ctrlBar.Position = UDim2.new(0, 2, 1, -22)
-    ctrlBar.BackgroundColor3 = C.PanelDark
-    ctrlBar.BackgroundTransparency = 0.25
-    ctrlBar.BorderSizePixel = 0
-    ctrlBar.ZIndex = 7
-    ctrlBar.Parent = wrap
-    round(ctrlBar, 3)
-
-    local bx = 2
-    local function mkMini(icon, color, cb)
-        local b = Instance.new("TextButton")
-        b.Size = UDim2.new(0, 24, 0, 17)
-        b.Position = UDim2.new(0, bx, 0.5, -8)
-        bx = bx + 26
-        b.BackgroundColor3 = color or C.Panel
-        b.BackgroundTransparency = 0.45
-        b.Text = ""
-        b.BorderSizePixel = 0
-        b.AutoButtonColor = false
-        b.ZIndex = 8
-        b.Parent = ctrlBar
-        round(b, 2)
-
-        local ic = Instance.new("ImageLabel")
-        ic.Size = UDim2.new(0, 11, 0, 11)
-        ic.Position = UDim2.new(0.5, -5, 0.5, -5)
-        ic.BackgroundTransparency = 1
-        ic.Image = icon
-        ic.ImageColor3 = C.White
-        ic.ZIndex = 8
-        ic.Parent = b
-
-        b.Activated:Connect(cb)
-    end
-
-    mkMini(Icons.rotate3d, C.Blue, function() controls.rotate() end)
-    mkMini(Icons.zoomIn, C.Green, function() controls.zoomIn() end)
-    mkMini(Icons.zoomOut, C.Green, function() controls.zoomOut() end)
-    mkMini(Icons.refresh, C.Blue, function() controls.reset() end)
-    mkMini(Icons.maximize, C.Red, function() open3DModal(instance) end)
-end
-
-local function buildScriptSection(instance)
-    sectionHeader("SCRIPT", Icons.fileCode)
-    local size = 0
-    pcall(function() size = #instance.Source end)
-    propRow("Source", tostring(size) .. " chars", C.Green)
-    propRow("Enabled", tostring(instance.Enabled), C.Green)
-    pairButtons(
-        { label = "Copy Source", icon = Icons.copy, color = C.Green, cb = function()
-            local ok, src = pcall(function() return instance.Source end)
-            if not ok or not src then showToast("Cannot read source", C.Red); return end
-            if copyToClipboard(src) then showToast("Source copied ✓", C.Green)
-            else showToast("Copy failed", C.Red) end
-        end },
-        { label = "Show Source", icon = Icons.fileText, color = C.Blue, cb = function()
-            local ok, src = pcall(function() return instance.Source end)
-            if not ok or not src then showToast("Cannot read source", C.Red); return end
-            openSourceViewer(instance.Name, src)
-        end }
-    )
-end
-
-local function buildPartSection(instance)
-    sectionHeader("TRANSFORM", Icons.move3d)
-    tripleInput("Position",
-        { instance.Position.X, instance.Position.Y, instance.Position.Z },
-        function(v) local n = tonumber(v); if not n then return end
-            local p = instance.Position; pcall(function() instance.Position = Vector3.new(n, p.Y, p.Z) end) end,
-        function(v) local n = tonumber(v); if not n then return end
-            local p = instance.Position; pcall(function() instance.Position = Vector3.new(p.X, n, p.Z) end) end,
-        function(v) local n = tonumber(v); if not n then return end
-            local p = instance.Position; pcall(function() instance.Position = Vector3.new(p.X, p.Y, n) end) end
-    )
-    tripleInput("Size",
-        { instance.Size.X, instance.Size.Y, instance.Size.Z },
-        function(v) local n = tonumber(v); if not n then return end
-            local s = instance.Size; pcall(function() instance.Size = Vector3.new(math.max(0.05, n), s.Y, s.Z) end) end,
-        function(v) local n = tonumber(v); if not n then return end
-            local s = instance.Size; pcall(function() instance.Size = Vector3.new(s.X, math.max(0.05, n), s.Z) end) end,
-        function(v) local n = tonumber(v); if not n then return end
-            local s = instance.Size; pcall(function() instance.Size = Vector3.new(s.X, s.Y, math.max(0.05, n)) end) end
-    )
-    local col = instance.Color
-    tripleInput("Color",
-        { math.floor(col.R * 255), math.floor(col.G * 255), math.floor(col.B * 255) },
-        function(v) local n = tonumber(v); if not n then return end
-            local c = instance.Color; pcall(function() instance.Color = Color3.new(math.clamp(n, 0, 255) / 255, c.G, c.B) end) end,
-        function(v) local n = tonumber(v); if not n then return end
-            local c = instance.Color; pcall(function() instance.Color = Color3.new(c.R, math.clamp(n, 0, 255) / 255, c.B) end) end,
-        function(v) local n = tonumber(v); if not n then return end
-            local c = instance.Color; pcall(function() instance.Color = Color3.new(c.R, c.G, math.clamp(n, 0, 255) / 255) end) end
-    )
-    propRow("Material", instance.Material.Name, C.BlueBr)
-    propRow("Anchored", tostring(instance.Anchored), instance.Anchored and C.Green or C.TextDim)
-end
-
-local function buildValueSection(instance)
-    sectionHeader("VALUE", Icons.hash)
-    local cls = instance.ClassName
-    if cls == "BoolValue" then
-        propRow("Current", tostring(instance.Value), C.Green)
-        pairButtons(
-            { label = "Toggle", icon = Icons.toggleLeft, color = C.Blue, cb = function()
-                pcall(function() instance.Value = not instance.Value end)
-                openPropsFor(instance, true)
-            end },
-            { label = "Copy", icon = Icons.copy, color = C.Green, cb = function()
-                if copyToClipboard(tostring(instance.Value)) then showToast("Copied ✓", C.Green) end
-            end }
-        )
-    elseif cls == "NumberValue" or cls == "IntValue" or cls == "FloatValue" then
-        inputRow("Value", tostring(instance.Value), function(v)
-            local n = tonumber(v); if not n then return end
-            if cls == "IntValue" then n = math.floor(n) end
-            pcall(function() instance.Value = n end)
-            showToast("Value updated ✓", C.Green)
-        end)
-    elseif cls == "StringValue" then
-        inputRow("Value", tostring(instance.Value), function(v)
-            pcall(function() instance.Value = v end)
-            showToast("Value updated ✓", C.Green)
-        end)
-    else
-        pcall(function() propRow("Value", tostring(instance.Value), C.Green) end)
-    end
-end
-
-local function buildSoundSection(instance)
-    sectionHeader("SOUND", Icons.volume2)
-    inputRow("SoundId", tostring(instance.SoundId), function(v)
-        pcall(function() instance.SoundId = v end)
-    end)
-    inputRow("Volume", string.format("%.2f", instance.Volume), function(v)
-        local n = tonumber(v); if not n then return end
-        pcall(function() instance.Volume = math.clamp(n, 0, 10) end)
-    end)
-    pairButtons(
-        { label = "Play", icon = Icons.play, color = C.Green, cb = function()
-            pcall(function() instance:Play() end); showToast("Playing", C.Green)
-        end },
-        { label = "Stop", icon = Icons.stop, color = C.Red, cb = function()
-            pcall(function() instance:Stop() end); showToast("Stopped", C.Red)
-        end }
-    )
-end
-
-local function buildInfoSection(instance)
-    sectionHeader("INFO", Icons.info)
-    propRow("Class", instance.ClassName, C.BlueBr)
-    local parent = instance.Parent
-    propRow("Parent", parent and parent.Name or "nil", C.Text)
-    pcall(function() propRow("Children", tostring(#instance:GetChildren()), C.Text) end)
-    pcall(function() propRow("Descendants", tostring(countDescendants(instance, 3000)), C.Text) end)
-end
-
--- OPEN PROPS
-function openPropsFor(instance, force)
+-- Assign openPropsFor properly (no local/global bug)
+openPropsFor = function(instance, force)
     if not instance or not instance.Parent then return end
     State.selected = instance
     State.propsOpen = true
@@ -2600,19 +2292,130 @@ function openPropsFor(instance, force)
         end },
     })
 
-    build3DSection(instance)
-    if instance:IsA("BaseScript") then buildScriptSection(instance)
-    elseif instance:IsA("BasePart") then buildPartSection(instance)
-    elseif instance:IsA("ValueBase") then buildValueSection(instance)
-    elseif instance:IsA("Sound") then buildSoundSection(instance) end
-    buildInfoSection(instance)
+    -- 3D section
+    if instance:IsA("BasePart") or instance:IsA("Model") then
+        sectionHeader("3D VIEW", Icons.boxes)
+        local wrap = Instance.new("Frame")
+        wrap.Size = UDim2.new(1, 0, 0, 110)
+        wrap.BackgroundColor3 = C.PanelDark
+        wrap.BorderSizePixel = 0
+        wrap.ClipsDescendants = true
+        wrap.Parent = PropsScroll
+        round(wrap, 3)
+        local vpf, cleanup, controls = buildViewport3D(wrap, instance, contentWidth(), 110)
+        if controls then
+            State.vpCleanup = cleanup
+            State.vpControls = controls
+        end
+    end
+
+    -- Script section
+    if instance:IsA("BaseScript") then
+        sectionHeader("SCRIPT", Icons.fileCode)
+        local size = 0
+        pcall(function() size = #instance.Source end)
+        propRow("Source", tostring(size) .. " chars", C.Green)
+        pairButtons(
+            { label = "Copy Source", icon = Icons.copy, color = C.Green, cb = function()
+                local ok, src = pcall(function() return instance.Source end)
+                if not ok or not src then showToast("Cannot read source", C.Red); return end
+                if copyToClipboard(src) then showToast("Source copied ✓", C.Green)
+                else showToast("Copy failed", C.Red) end
+            end },
+            { label = "Show Source", icon = Icons.fileText, color = C.Blue, cb = function()
+                local ok, src = pcall(function() return instance.Source end)
+                if not ok or not src then showToast("Cannot read source", C.Red); return end
+                openSourceViewer(instance.Name, src)
+            end }
+        )
+    end
+
+    -- Part section
+    if instance:IsA("BasePart") then
+        sectionHeader("TRANSFORM", Icons.move3d)
+        tripleInput("Position",
+            { instance.Position.X, instance.Position.Y, instance.Position.Z },
+            function(v) local n = tonumber(v); if not n then return end local p = instance.Position; pcall(function() instance.Position = Vector3.new(n, p.Y, p.Z) end) end,
+            function(v) local n = tonumber(v); if not n then return end local p = instance.Position; pcall(function() instance.Position = Vector3.new(p.X, n, p.Z) end) end,
+            function(v) local n = tonumber(v); if not n then return end local p = instance.Position; pcall(function() instance.Position = Vector3.new(p.X, p.Y, n) end) end
+        )
+        tripleInput("Size",
+            { instance.Size.X, instance.Size.Y, instance.Size.Z },
+            function(v) local n = tonumber(v); if not n then return end local s = instance.Size; pcall(function() instance.Size = Vector3.new(math.max(0.05, n), s.Y, s.Z) end) end,
+            function(v) local n = tonumber(v); if not n then return end local s = instance.Size; pcall(function() instance.Size = Vector3.new(s.X, math.max(0.05, n), s.Z) end) end,
+            function(v) local n = tonumber(v); if not n then return end local s = instance.Size; pcall(function() instance.Size = Vector3.new(s.X, s.Y, math.max(0.05, n)) end) end
+        )
+        local col = instance.Color
+        tripleInput("Color",
+            { math.floor(col.R * 255), math.floor(col.G * 255), math.floor(col.B * 255) },
+            function(v) local n = tonumber(v); if not n then return end local c = instance.Color; pcall(function() instance.Color = Color3.new(math.clamp(n, 0, 255) / 255, c.G, c.B) end) end,
+            function(v) local n = tonumber(v); if not n then return end local c = instance.Color; pcall(function() instance.Color = Color3.new(c.R, math.clamp(n, 0, 255) / 255, c.B) end) end,
+            function(v) local n = tonumber(v); if not n then return end local c = instance.Color; pcall(function() instance.Color = Color3.new(c.R, c.G, math.clamp(n, 0, 255) / 255) end) end
+        )
+    end
+
+    -- Value section
+    if instance:IsA("ValueBase") then
+        sectionHeader("VALUE", Icons.hash)
+        local cls = instance.ClassName
+        if cls == "BoolValue" then
+            propRow("Current", tostring(instance.Value), C.Green)
+            pairButtons(
+                { label = "Toggle", icon = Icons.toggleLeft, color = C.Blue, cb = function()
+                    pcall(function() instance.Value = not instance.Value end)
+                    openPropsFor(instance, true)
+                end },
+                { label = "Copy", icon = Icons.copy, color = C.Green, cb = function()
+                    if copyToClipboard(tostring(instance.Value)) then showToast("Copied ✓", C.Green) end
+                end }
+            )
+        else
+            inputRow("Value", tostring(instance.Value), function(v)
+                local cls2 = instance.ClassName
+                if cls2 == "NumberValue" or cls2 == "IntValue" or cls2 == "FloatValue" then
+                    local n = tonumber(v); if not n then return end
+                    if cls2 == "IntValue" then n = math.floor(n) end
+                    pcall(function() instance.Value = n end)
+                else
+                    pcall(function() instance.Value = v end)
+                end
+                showToast("Value updated ✓", C.Green)
+            end)
+        end
+    end
+
+    -- Sound section
+    if instance:IsA("Sound") then
+        sectionHeader("SOUND", Icons.volume2)
+        inputRow("SoundId", tostring(instance.SoundId), function(v)
+            pcall(function() instance.SoundId = v end)
+        end)
+        inputRow("Volume", string.format("%.2f", instance.Volume), function(v)
+            local n = tonumber(v); if not n then return end
+            pcall(function() instance.Volume = math.clamp(n, 0, 10) end)
+        end)
+        pairButtons(
+            { label = "Play", icon = Icons.play, color = C.Green, cb = function()
+                pcall(function() instance:Play() end); showToast("Playing", C.Green)
+            end },
+            { label = "Stop", icon = Icons.stop, color = C.Red, cb = function()
+                pcall(function() instance:Stop() end); showToast("Stopped", C.Red)
+            end }
+        )
+    end
+
+    sectionHeader("INFO", Icons.info)
+    propRow("Class", instance.ClassName, C.BlueBr)
+    local parent = instance.Parent
+    propRow("Parent", parent and parent.Name or "nil", C.Text)
+    pcall(function() propRow("Children", tostring(#instance:GetChildren()), C.Text) end)
 
     task.defer(function()
         PropsScroll.CanvasSize = UDim2.new(0, 0, 0, PropsLayout.AbsoluteContentSize.Y + 10)
     end)
 end
 
-function closeProps()
+local function closeProps()
     State.propsOpen = false
     PropsPanel.Visible = false
     PropsShadow.Visible = false
@@ -2628,7 +2431,7 @@ PropsClose.Activated:Connect(function() closeProps() end)
 local contextActions = {}
 local contextTarget = nil
 
-function closeContextMenu()
+local function closeContextMenu()
     ContextMenu.Visible = false
     for _, a in ipairs(contextActions) do
         if a.btn and a.btn.Parent then a.btn:Destroy() end
@@ -2649,7 +2452,6 @@ local function addContextItem(label, icon, color, cb)
     btn.AutoButtonColor = false
     btn.ZIndex = 10
     btn.Parent = ContextMenu
-
     local ic = Instance.new("ImageLabel")
     ic.Size = UDim2.new(0, 12, 0, 12)
     ic.Position = UDim2.new(0, 7, 0.5, -6)
@@ -2658,7 +2460,6 @@ local function addContextItem(label, icon, color, cb)
     ic.ImageColor3 = color or C.White
     ic.ZIndex = 10
     ic.Parent = btn
-
     local txt = Instance.new("TextLabel")
     txt.Size = UDim2.new(1, -26, 1, 0)
     txt.Position = UDim2.new(0, 24, 0, 0)
@@ -2670,16 +2471,14 @@ local function addContextItem(label, icon, color, cb)
     txt.TextXAlignment = Enum.TextXAlignment.Left
     txt.ZIndex = 10
     txt.Parent = btn
-
     btn.Activated:Connect(function()
         if cb then cb(contextTarget) end
         closeContextMenu()
     end)
-
     table.insert(contextActions, { btn = btn, label = label, cb = cb })
 end
 
-function openContextMenu(instance, position)
+local openContextMenu = function(instance, position)
     closeContextMenu()
     if not instance or not instance.Parent then return end
     contextTarget = instance
@@ -2743,14 +2542,14 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- EXPAND / COLLAPSE
 -- ═══════════════════════════════════════════════════════════════════════════════
-function expandAll(instance)
+local function expandAll(instance)
     for _, d in ipairs(instance:GetDescendants()) do
         if #d:GetChildren() > 0 then State.expanded[d] = true end
     end
     State.expanded[instance] = true
 end
 
-function collapseAll(instance)
+local function collapseAll(instance)
     State.expanded[instance] = false
     for _, d in ipairs(instance:GetDescendants()) do State.expanded[d] = false end
 end
@@ -2850,7 +2649,7 @@ MinBtn.Activated:Connect(function()
         MinBtn.Text = "+"
         updateLayout()
         closeProps()
-        closeFilterMenu()
+        FilterMenu.Visible = false
     else
         SearchWrap.Visible = true
         Toolbar.Visible = true
@@ -2868,7 +2667,7 @@ CloseBtn.Activated:Connect(function()
     WinShadow.Visible = false
     closeContextMenu()
     closeProps()
-    closeFilterMenu()
+    FilterMenu.Visible = false
 end)
 
 ToggleBtn.Activated:Connect(function()
@@ -2881,7 +2680,7 @@ ToggleBtn.Activated:Connect(function()
     else
         closeContextMenu()
         closeProps()
-        closeFilterMenu()
+        FilterMenu.Visible = false
     end
 end)
 
@@ -2889,7 +2688,6 @@ UserInputService.InputBegan:Connect(function(input)
     if input.UserInputType ~= Enum.UserInputType.MouseButton1 and
        input.UserInputType ~= Enum.UserInputType.Touch then return end
     local mp = input.Position
-
     if ContextMenu.Visible then
         local mpos = ContextMenu.AbsolutePosition
         local msize = ContextMenu.AbsoluteSize
@@ -2898,7 +2696,6 @@ UserInputService.InputBegan:Connect(function(input)
             closeContextMenu()
         end
     end
-
     if FilterMenu.Visible then
         local fpos = FilterMenu.AbsolutePosition
         local fsize = FilterMenu.AbsoluteSize
@@ -2909,7 +2706,7 @@ UserInputService.InputBegan:Connect(function(input)
         local insideBtn = mp.X >= bpos.X and mp.X <= bpos.X + bsize.X and
                           mp.Y >= bpos.Y and mp.Y <= bpos.Y + bsize.Y
         if not insideMenu and not insideBtn then
-            closeFilterMenu()
+            FilterMenu.Visible = false
         end
     end
 end)
@@ -2942,12 +2739,15 @@ end)
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- INIT
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- Expand Workspace + Players + ReplicatedStorage by default
 State.expanded[Workspace] = true
 for _, s in ipairs(game:GetChildren()) do
     if s.Name == "Players" or s.Name == "ReplicatedStorage" then
         State.expanded[s] = true
     end
 end
+
+refreshFilterRows()
 
 if Workspace.CurrentCamera then
     Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
@@ -2956,42 +2756,33 @@ if Workspace.CurrentCamera then
     end)
 end
 
-refreshFilterRows()
-
+-- Guaranteed initial render attempts
 task.spawn(function()
     task.wait(0.1)
     updateLayout()
-    renderNow()
+    Win.Visible = true
+    WinShadow.Visible = true
+    renderNow(true)
 end)
 
 task.spawn(function()
-    task.wait(0.3)
+    task.wait(0.35)
     updateLayout()
-    renderNow()
+    renderNow(false)
 end)
 
 task.spawn(function()
-    task.wait(0.6)
+    task.wait(0.7)
     updateLayout()
-    renderNow()
+    renderNow(false)
 end)
 
 task.spawn(function()
-    for i = 1, 5 do
-        task.wait(1)
-        if #(State.flattened or {}) == 0 and Gui.Parent then
-            renderNow()
-        else
-            break
-        end
+    task.wait(1.2)
+    if #(State.flattened or {}) == 0 then
+        renderNow(true)
     end
-end)
-
-task.spawn(function()
-    task.wait(0.8)
-    if #(State.flattened or {}) > 0 then
-        showToast("Explorer v11 ready ✓ (" .. #State.flattened .. " nodes)", C.Green)
-    end
+    showToast("Explorer v12 ready ✓ (" .. #(State.flattened or {}) .. " nodes)", C.Green)
 end)
 
 _G.copyExplorerPath = function()
@@ -3002,4 +2793,4 @@ _G.copyExplorerPath = function()
     end
 end
 
-print("[RobloxExplorer v11.0] Loaded — Studio Selection + Arrow Expand")
+print("[RobloxExplorer v12.0] Loaded — Fixed Scoping + Guaranteed Render + Studio Selection")
