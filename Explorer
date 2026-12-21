@@ -1,11 +1,14 @@
 --═══════════════════════════════════════════════════════════════════════════════
--- ROBLOX EXPLORER v8.0 — FIXED PATHS + WORLD PICK + SMART ICON/EMOJI
+-- ROBLOX EXPLORER v9.0 — STABLE MOBILE EDITION (FIXED BLANK UI)
 --═══════════════════════════════════════════════════════════════════════════════
---  Fixes:
---   • Tap row = Select + Toggle Expand (like Studio) — fixes Workspace not expanding
---   • Valid path: workspace.Fuel.Fuel (fixes UgcWorkspace bug)
---   • Pick Part button: tap part in world to select it in Explorer
---   • Accurate class->icon mapping + meaningful emoji fallback
+--  Fixes from v8:
+--   • Toolbar: plain Frame (no ScrollingFrame) — always visible on mobile
+--   • Tree: no freeze; direct render with pcall per row
+--   • Workspace expanded by default so items show immediately
+--   • Correct paths: workspace.Fuel.Fuel (not UgcWorkspace...)
+--   • Tap row = Select + Toggle expand (like Studio)
+--   • Pick Part button (tap part in world to select)
+--   • Icons + meaningful emoji fallback
 --═══════════════════════════════════════════════════════════════════════════════
 
 local Players          = game:GetService("Players")
@@ -19,14 +22,14 @@ local Workspace        = game:GetService("Workspace")
 -- CONFIG
 -- ═══════════════════════════════════════════════════════════════════════════════
 local CFG = {
-    WIN_W            = 278,
+    WIN_W            = 274,
     WIN_MAX_H        = 640,
-    PROPS_W          = 216,
-    RIGHT_MARGIN     = 40,
-    TOP_MARGIN       = 12,
+    PROPS_W          = 214,
+    RIGHT_MARGIN     = 38,
+    TOP_MARGIN       = 10,
     TITLE_H          = 26,
     SEARCH_H         = 24,
-    TOOLBAR_H        = 24,
+    TOOLBAR_H        = 26,
     FOOTER_H         = 20,
     ROW_H            = 23,
     INDENT           = 12,
@@ -36,14 +39,10 @@ local CFG = {
     LONGPRESS_DELAY  = 0.45,
     MOVE_THRESHOLD   = 12,
     REFRESH_INTERVAL = 2.0,
-    SCROLL_DEBOUNCE  = 0.025,
     MAX_DEPTH        = 40,
     MAX_NODES        = 12000,
-    SCROLL_ANIM_TIME = 0.20,
-    AUTO_REFRESH     = true,
     MAX_3D_PARTS     = 500,
-    CORNER           = 3,
-    PANEL_TRANS      = 0.10,
+    AUTO_REFRESH     = true,
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -79,26 +78,21 @@ local C = {
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- ICON ASSETS (from provided icon list — verified IDs)
+-- ICONS
 -- ═══════════════════════════════════════════════════════════════════════════════
 local Icons = {
     chevronRight    = "rbxassetid://10709791437",
     chevronDown     = "rbxassetid://10709790948",
-    chevronLeft     = "rbxassetid://10709791281",
-    chevronUp       = "rbxassetid://10709791523",
     chevronsRight   = "rbxassetid://10709797382",
     chevronsDown    = "rbxassetid://10709796864",
     arrowLeft       = "rbxassetid://10709768114",
     arrowRight      = "rbxassetid://10709768347",
     arrowUp         = "rbxassetid://10709768939",
     arrowDown       = "rbxassetid://10709767827",
-
     box             = "rbxassetid://10709782497",
     boxes           = "rbxassetid://10709782582",
-    toybrick        = "rbxassetid://10747361919",
     folder          = "rbxassetid://10723387563",
     folderOpen      = "rbxassetid://10723386277",
-    folderCog       = "rbxassetid://10723385213",
     frame           = "rbxassetid://10723394389",
     hexagon         = "rbxassetid://10723407092",
     circle          = "rbxassetid://10709798174",
@@ -110,16 +104,12 @@ local Icons = {
     fileText        = "rbxassetid://10723367380",
     fileJson        = "rbxassetid://10723364435",
     file            = "rbxassetid://10723374641",
-    code            = "rbxassetid://10709810463",
-    terminal        = "rbxassetid://10734982144",
     signal          = "rbxassetid://10734961133",
     activity        = "rbxassetid://10709752035",
     monitor         = "rbxassetid://10734896881",
     type            = "rbxassetid://10747364761",
     image           = "rbxassetid://10723415040",
     grid            = "rbxassetid://10723404936",
-    layout          = "rbxassetid://10723425376",
-    layers          = "rbxassetid://10723424505",
     volume2         = "rbxassetid://10747375679",
     volumeX         = "rbxassetid://10747375880",
     speaker         = "rbxassetid://10734965419",
@@ -142,25 +132,20 @@ local Icons = {
     plane           = "rbxassetid://10734922971",
     cart            = "rbxassetid://10734952479",
     gamepad         = "rbxassetid://10723395457",
-    joystick        = "rbxassetid://10723416527",
     tag             = "rbxassetid://10734976528",
     trash           = "rbxassetid://10747362393",
     download        = "rbxassetid://10723344270",
     upload          = "rbxassetid://10747366434",
     award           = "rbxassetid://10709769406",
-    trophy          = "rbxassetid://10747363809",
     phone           = "rbxassetid://10734963940",
     languages       = "rbxassetid://10723417703",
     navigation      = "rbxassetid://10734906744",
     compass         = "rbxassetid://10709811445",
-    map             = "rbxassetid://10734886202",
     mapPin          = "rbxassetid://10734886004",
     shield          = "rbxassetid://10734951847",
     shieldCheck     = "rbxassetid://10734951367",
     messageCircle   = "rbxassetid://10734888000",
-    messageSquare   = "rbxassetid://10734888228",
     mic             = "rbxassetid://10734888864",
-    headphones      = "rbxassetid://10723406165",
     palette         = "rbxassetid://10734910430",
     paintBucket     = "rbxassetid://10734909847",
     brush           = "rbxassetid://10709782758",
@@ -173,12 +158,10 @@ local Icons = {
     settings        = "rbxassetid://10734950309",
     wrench          = "rbxassetid://10747383470",
     hammer          = "rbxassetid://10723405360",
-    wrench2         = "rbxassetid://10747383470",
     gem             = "rbxassetid://10723396000",
     star            = "rbxassetid://10734966248",
     starOff         = "rbxassetid://10734966097",
     hash            = "rbxassetid://10723405975",
-    atSign          = "rbxassetid://10709769286",
     toggleLeft      = "rbxassetid://10734984834",
     link            = "rbxassetid://10723426722",
     move3d          = "rbxassetid://10734898756",
@@ -189,12 +172,10 @@ local Icons = {
     zoomIn          = "rbxassetid://10747384552",
     zoomOut         = "rbxassetid://10747384679",
     maximize        = "rbxassetid://10734886735",
-    shrink          = "rbxassetid://10734953073",
     lock            = "rbxassetid://10723434711",
     unlock          = "rbxassetid://10747366027",
     key             = "rbxassetid://10723416652",
     copy            = "rbxassetid://10709812159",
-    clipboard       = "rbxassetid://10709799288",
     edit            = "rbxassetid://10734883598",
     pencil          = "rbxassetid://10734919691",
     plus            = "rbxassetid://10734924532",
@@ -202,27 +183,18 @@ local Icons = {
     x               = "rbxassetid://10747384394",
     check           = "rbxassetid://10709790644",
     checkCircle     = "rbxassetid://10709790387",
-    alertCircle     = "rbxassetid://10709752996",
-    alertTriangle   = "rbxassetid://10709753149",
     info            = "rbxassetid://10723415903",
-    helpCircle      = "rbxassetid://10723406988",
     eye             = "rbxassetid://10723346959",
     eyeOff          = "rbxassetid://10723346871",
     clock           = "rbxassetid://10709805144",
-    timer           = "rbxassetid://10734984606",
-    hourglass       = "rbxassetid://10723407498",
     history         = "rbxassetid://10723407335",
     bookmark        = "rbxassetid://10709782154",
-    bookmarkPlus    = "rbxassetid://10709782044",
     home            = "rbxassetid://10723407389",
     building        = "rbxassetid://10709783051",
     list            = "rbxassetid://10723433811",
-    listChecks      = "rbxassetid://10734884548",
     filter          = "rbxassetid://10723375128",
     lightning       = "rbxassetid://10734930466",
-    power           = "rbxassetid://10734930466",
     flame           = "rbxassetid://10723376114",
-    fire            = "rbxassetid://10723376114",
     computer        = "rbxassetid://10734896881",
     motor           = "rbxassetid://10709810948",
     weld            = "rbxassetid://10709810948",
@@ -230,23 +202,14 @@ local Icons = {
     mountain        = "rbxassetid://10734897956",
     trees           = "rbxassetid://10747363016",
     leaf            = "rbxassetid://10723425539",
-    flower          = "rbxassetid://10747830374",
     flag            = "rbxassetid://10723375890",
     droplet         = "rbxassetid://10723344432",
     waves           = "rbxassetid://10747376931",
     wind            = "rbxassetid://10747382750",
-    tornado         = "rbxassetid://10734985247",
-    snowflake       = "rbxassetid://10734964600",
     target          = "rbxassetid://10734977012",
     crosshair       = "rbxassetid://10709818534",
     locate          = "rbxassetid://10723434557",
     pointer         = "rbxassetid://10734929723",
-    mouse           = "rbxassetid://10734898592",
-    mousePointer    = "rbxassetid://10734898476",
-    filePlus        = "rbxassetid://10723365877",
-    fileCog         = "rbxassetid://10723356830",
-    fileCheck       = "rbxassetid://10723356210",
-    fileX           = "rbxassetid://10723374544",
     smartphone      = "rbxassetid://10734963940",
     planet          = "rbxassetid://10723398002",
     broadcast       = "rbxassetid://10734961919",
@@ -255,156 +218,97 @@ local Icons = {
     rocket          = "rbxassetid://10734934585",
     skull           = "rbxassetid://10734962068",
     sword           = "rbxassetid://10734975486",
-    wand            = "rbxassetid://10747376565",
     sparkles        = "rbxassetid://10734966248",
-    atom            = "rbxassetid://10709769286",
-    cpu             = "rbxassetid://10709813383",
-    hardDrive       = "rbxassetid://10723405749",
-    network         = "rbxassetid://10734906975",
-    bug             = "rbxassetid://10709782845",
-    wand2           = "rbxassetid://10747376565",
 }
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- CLASS → ICON KEY (accurate mapping)
+-- CLASS → ICON KEY
 -- ═══════════════════════════════════════════════════════════════════════════════
 local ClassIconKey = {
-    -- Physical / Parts
-    Part = "box", MeshPart = "box", WedgePart = "box", CornerWedgePart = "box",
-    TrussPart = "box", UnionOperation = "box", NegateOperation = "box",
-    IntersectOperation = "box", Seat = "box", VehicleSeat = "box",
-    SkateboardPlatform = "box", SpawnLocation = "pin", Terrain = "mountain",
-    SpecialMesh = "gem", CharacterMesh = "gem", SurfaceAppearance = "palette",
-    MaterialVariant = "palette",
-    -- Containers
-    Model = "boxes", Folder = "folder", Configuration = "settings",
-    Actor = "user", WorldModel = "globe", Workspace = "globe", PackageLink = "boxes",
-    -- Scripts
-    Script = "fileTerminal", LocalScript = "fileCode", ModuleScript = "fileCode",
-    PluginAction = "cog", PluginMenu = "list", PluginToolbar = "sliders", PluginGui = "monitor",
-    -- Signals / Remotes
-    RemoteEvent = "signal", RemoteFunction = "signal", UnreliableRemoteEvent = "signal",
-    BindableEvent = "signal", BindableFunction = "signal",
-    -- GUI
-    ScreenGui = "monitor", BillboardGui = "monitor", SurfaceGui = "monitor",
-    Frame = "frame", ScrollingFrame = "frame", ViewportFrame = "frame", CanvasGroup = "frame",
-    TextLabel = "type", TextButton = "type", TextBox = "type",
-    ImageLabel = "image", ImageButton = "image", VideoFrame = "video",
-    UIListLayout = "grid", UIGridLayout = "grid", UITableLayout = "grid", UIPageLayout = "grid",
-    UIPadding = "frame", UICorner = "circle", UIStroke = "circle", UIScale = "circle",
-    UIAspectRatioConstraint = "circle", UISizeConstraint = "circle",
-    UITextSizeConstraint = "circle", UIFlexItem = "grid",
-    Highlight = "paintBucket", SelectionBox = "hexagon", SelectionSphere = "circle",
-    -- Audio
-    Sound = "volume2", SoundGroup = "volume2",
-    EqualizerSoundEffect = "sliders", ReverbSoundEffect = "sliders",
-    PitchShiftSoundEffect = "sliders", ChorusSoundEffect = "sliders",
-    EchoSoundEffect = "sliders", DistortionSoundEffect = "sliders",
-    AudioPlayer = "music", AudioDeviceInput = "mic", AudioDeviceOutput = "speaker",
-    AudioEmitter = "speaker", AudioListener = "headphones",
-    -- Players / Characters
-    Humanoid = "humanoid", Player = "user", Players = "users",
-    HumanoidDescription = "user", Accessory = "shirt", Hat = "shirt",
-    Shirt = "shirt", Pants = "shirt", BodyColors = "palette",
-    ShirtGraphic = "shirt", Backpack = "backpack", Tool = "wrench",
-    Animation = "activity", Animator = "activity", AnimationController = "activity",
-    Motor6D = "motor", Weld = "weld", WeldConstraint = "weld",
-    HingeConstraint = "weld", BallSocketConstraint = "weld",
-    SlidingBallConstraint = "weld", SpringConstraint = "weld",
-    RopeConstraint = "weld", RodConstraint = "weld",
-    Attachment = "attachment", DragDetector = "pin",
-    -- Services
-    Lighting = "sun", ReplicatedStorage = "database", ReplicatedFirst = "database",
-    ServerStorage = "database", ServerScriptService = "server",
-    StarterGui = "monitor", StarterPack = "backpack", StarterPlayer = "user",
-    Teams = "users", SoundService = "volume2",
-    Chat = "messageCircle", TextChatService = "messageCircle",
-    TeleportService = "plane", MarketplaceService = "cart",
-    TweenService = "activity", RunService = "activity",
-    UserInputService = "gamepad", HttpService = "globe",
-    PhysicsService = "activity", CollectionService = "tag",
-    Debris = "trash", ContentProvider = "cloud", InsertService = "download",
-    BadgeService = "award", DataStoreService = "database", GroupService = "users",
-    GuiService = "monitor", LocalizationService = "languages",
-    PathfindingService = "navigation", PolicyService = "shield",
-    ProximityPromptService = "messageCircle", Stats = "activity",
-    VoiceChatService = "mic", Selection = "check",
-    -- Values
-    NumberValue = "hash", IntValue = "hash", FloatValue = "hash",
-    StringValue = "type", BoolValue = "toggleLeft", ObjectValue = "link",
-    Vector2Value = "move3d", Vector3Value = "move3d", CFrameValue = "move3d",
-    Color3Value = "palette", BrickColorValue = "palette", RayValue = "activity",
-    Region3Value = "box", InstanceValue = "link",
-    -- Effects / Lights
-    PointLight = "lightning", SpotLight = "lightning", SurfaceLight = "lightning",
-    ParticleEmitter = "sparkles", Trail = "activity", Beam = "activity",
-    Fire = "flame", Smoke = "cloud", Sparkles = "sparkles", Explosion = "flame",
-    Sky = "cloud", Atmosphere = "cloud", Cloud = "cloud",
-    -- Misc
-    Camera = "camera", ClickDetector = "pointer", ProximityPrompt = "messageCircle",
-    Dialog = "messageCircle", DialogChoice = "messageCircle",
-    Decal = "image", Texture = "image", Instance = "circle",
-    DataModel = "globe", Layer = "layers",
+    Part="box", MeshPart="box", WedgePart="box", CornerWedgePart="box", TrussPart="box",
+    UnionOperation="box", NegateOperation="box", IntersectOperation="box", Seat="box",
+    VehicleSeat="box", SpawnLocation="pin", Terrain="mountain", SpecialMesh="gem",
+    CharacterMesh="gem", SurfaceAppearance="palette", MaterialVariant="palette",
+    Model="boxes", Folder="folder", Configuration="settings", Actor="user",
+    WorldModel="globe", Workspace="globe",
+    Script="fileTerminal", LocalScript="fileCode", ModuleScript="fileCode",
+    RemoteEvent="signal", RemoteFunction="signal", UnreliableRemoteEvent="signal",
+    BindableEvent="signal", BindableFunction="signal",
+    ScreenGui="monitor", BillboardGui="monitor", SurfaceGui="monitor",
+    Frame="frame", ScrollingFrame="frame", ViewportFrame="frame", CanvasGroup="frame",
+    TextLabel="type", TextButton="type", TextBox="type",
+    ImageLabel="image", ImageButton="image", VideoFrame="video",
+    UIListLayout="grid", UIGridLayout="grid", UITableLayout="grid", UIPageLayout="grid",
+    UIPadding="frame", UICorner="circle", UIStroke="circle", UIScale="circle",
+    UIAspectRatioConstraint="circle", UISizeConstraint="circle", UITextSizeConstraint="circle",
+    Highlight="paintBucket", SelectionBox="hexagon", SelectionSphere="circle",
+    Sound="volume2", SoundGroup="volume2",
+    EqualizerSoundEffect="sliders", ReverbSoundEffect="sliders", PitchShiftSoundEffect="sliders",
+    ChorusSoundEffect="sliders", EchoSoundEffect="sliders", DistortionSoundEffect="sliders",
+    AudioPlayer="music", AudioDeviceInput="mic", AudioDeviceOutput="speaker",
+    AudioEmitter="speaker", AudioListener="headphones",
+    Humanoid="humanoid", Player="user", Players="users", HumanoidDescription="user",
+    Accessory="shirt", Hat="shirt", Shirt="shirt", Pants="shirt", BodyColors="palette",
+    ShirtGraphic="shirt", Backpack="backpack", Tool="wrench",
+    Animation="activity", Animator="activity", AnimationController="activity",
+    Motor6D="motor", Weld="weld", WeldConstraint="weld", HingeConstraint="weld",
+    BallSocketConstraint="weld", SlidingBallConstraint="weld", SpringConstraint="weld",
+    RopeConstraint="weld", RodConstraint="weld", Attachment="attachment",
+    Lighting="sun", ReplicatedStorage="database", ReplicatedFirst="database",
+    ServerStorage="database", ServerScriptService="server",
+    StarterGui="monitor", StarterPack="backpack", StarterPlayer="user",
+    Teams="users", SoundService="volume2", Chat="messageCircle", TextChatService="messageCircle",
+    TeleportService="plane", MarketplaceService="cart", TweenService="activity",
+    RunService="activity", UserInputService="gamepad", HttpService="globe",
+    PhysicsService="activity", CollectionService="tag", Debris="trash",
+    ContentProvider="cloud", InsertService="download", BadgeService="award",
+    DataStoreService="database", GroupService="users", GuiService="monitor",
+    LocalizationService="languages", PathfindingService="navigation",
+    PolicyService="shield", ProximityPromptService="messageCircle",
+    Stats="activity", VoiceChatService="mic", Selection="check",
+    NumberValue="hash", IntValue="hash", FloatValue="hash", StringValue="type",
+    BoolValue="toggleLeft", ObjectValue="link", Vector2Value="move3d",
+    Vector3Value="move3d", CFrameValue="move3d", Color3Value="palette",
+    BrickColorValue="palette", RayValue="activity", Region3Value="box", InstanceValue="link",
+    PointLight="lightning", SpotLight="lightning", SurfaceLight="lightning",
+    ParticleEmitter="sparkles", Trail="activity", Beam="activity",
+    Fire="flame", Smoke="cloud", Sparkles="sparkles", Explosion="flame",
+    Sky="cloud", Atmosphere="cloud", Cloud="cloud",
+    Camera="camera", ClickDetector="pointer", ProximityPrompt="messageCircle",
+    Dialog="messageCircle", DialogChoice="messageCircle", Decal="image", Texture="image",
+    Instance="circle", DataModel="globe", DragDetector="pin", Layer="layers",
 }
 
--- Meaningful emoji fallback when no icon matches (never random)
+-- Meaningful emoji fallback
 local EmojiByClass = {
-    Part = "🧊", MeshPart = "🧊", WedgePart = "📐", CornerWedgePart = "📐",
-    TrussPart = "🏗️", Seat = "🪑", VehicleSeat = "🪑", SpawnLocation = "🏁",
-    Terrain = "⛰️", UnionOperation = "🧊", NegateOperation = "🕳️",
-    Model = "🧩", Folder = "📁", Configuration = "🛠️",
-    Script = "📜", LocalScript = "📜", ModuleScript = "🧾",
-    RemoteEvent = "📡", RemoteFunction = "📡", UnreliableRemoteEvent = "📡",
-    BindableEvent = "🔗", BindableFunction = "🔗",
-    ScreenGui = "🖥️", BillboardGui = "💬", SurfaceGui = "🖼️",
-    Frame = "🔲", ScrollingFrame = "📜", TextLabel = "🔤", TextButton = "🔘",
-    TextBox = "⌨️", ImageLabel = "🖼️", ImageButton = "🖼️",
-    UIListLayout = "📏", UIGridLayout = "🔢", UICorner = "⭕", UIStroke = "🖊️",
-    Sound = "🔊", SoundGroup = "🎚️",
-    Humanoid = "🧍", Player = "👤", Players = "👥", Backpack = "🎒", Tool = "🔧",
-    Animation = "🎞️", Animator = "🎞️",
-    Attachment = "📌", Motor6D = "⚙️", Weld = "⚙️", WeldConstraint = "⚙️",
-    Workspace = "🌍", Lighting = "💡", ReplicatedStorage = "🗃️",
-    ServerStorage = "🗃️", ServerScriptService = "🧠",
-    StarterGui = "🖥️", StarterPack = "🎒", StarterPlayer = "🚶",
-    Teams = "👥", Chat = "💬", TextChatService = "💬",
-    TeleportService = "✈️", MarketplaceService = "🛒",
-    RunService = "⚡", TweenService = "🎞️", UserInputService = "🎮",
-    HttpService = "🌐", PhysicsService = "⚛️", CollectionService = "🏷️",
-    Debris = "🗑️", DataStoreService = "💾", Stats = "📊",
-    NumberValue = "🔢", IntValue = "🔢", FloatValue = "🔢",
-    StringValue = "🔤", BoolValue = "🔘", ObjectValue = "🔗",
-    Vector2Value = "📐", Vector3Value = "🧭", CFrameValue = "🎯",
-    Color3Value = "🎨", BrickColorValue = "🎨",
-    PointLight = "💡", SpotLight = "🔦", SurfaceLight = "🔦",
-    ParticleEmitter = "✨", Trail = "🌈", Beam = "⚡",
-    Fire = "🔥", Smoke = "💨", Sparkles = "✨", Explosion = "💥",
-    Sky = "☁️", Atmosphere = "🌫️", Cloud = "☁️",
-    Camera = "📷", ClickDetector = "🖱️", ProximityPrompt = "❕",
-    Decal = "🖼️", Texture = "🧱",
+    Part="🧊", MeshPart="🧊", WedgePart="📐", CornerWedgePart="📐", TrussPart="🏗️",
+    Seat="🪑", VehicleSeat="🪑", SpawnLocation="🏁", Terrain="⛰️",
+    UnionOperation="🧊", NegateOperation="🕳️", Model="🧩", Folder="📁",
+    Script="📜", LocalScript="📜", ModuleScript="🧾",
+    RemoteEvent="📡", RemoteFunction="📡", BindableEvent="🔗", BindableFunction="🔗",
+    ScreenGui="🖥️", BillboardGui="💬", SurfaceGui="🖼️",
+    Frame="🔲", TextLabel="🔤", TextButton="🔘", TextBox="⌨️", ImageLabel="🖼️",
+    Sound="🔊", Humanoid="🧍", Player="👤", Players="👥", Backpack="🎒", Tool="🔧",
+    Workspace="🌍", Lighting="💡", ReplicatedStorage="🗃️", ServerStorage="🗃️",
+    ServerScriptService="🧠", StarterGui="🖥️", StarterPack="🎒", StarterPlayer="🚶",
+    RunService="⚡", UserInputService="🎮", HttpService="🌐",
+    NumberValue="🔢", StringValue="🔤", BoolValue="🔘", Vector3Value="🧭", Color3Value="🎨",
+    PointLight="💡", ParticleEmitter="✨", Fire="🔥", Smoke="💨", Camera="📷",
+    ClickDetector="🖱️", Decal="🖼️", Texture="🧱",
 }
 
 local function getIconInfo(instance)
     local cls = instance.ClassName
     local key = ClassIconKey[cls] or ClassIconKey[instance.Name]
     if key and Icons[key] then
-        return { kind = "icon", id = Icons[key], key = key }
+        return { kind = "icon", id = Icons[key] }
     end
-    -- inheritance-based icon
-    if instance:IsA("BasePart") then
-        return { kind = "icon", id = Icons.box, key = "box" }
-    elseif instance:IsA("Model") then
-        return { kind = "icon", id = Icons.boxes, key = "boxes" }
-    elseif instance:IsA("LuaSourceContainer") then
-        return { kind = "icon", id = Icons.fileCode, key = "fileCode" }
-    elseif instance:IsA("ValueBase") then
-        return { kind = "icon", id = Icons.hash, key = "hash" }
-    elseif instance:IsA("GuiObject") then
-        return { kind = "icon", id = Icons.frame, key = "frame" }
-    elseif instance:IsA("Sound") then
-        return { kind = "icon", id = Icons.volume2, key = "volume2" }
-    end
-    -- meaningful emoji fallback
+    if instance:IsA("BasePart") then return { kind = "icon", id = Icons.box } end
+    if instance:IsA("Model") then return { kind = "icon", id = Icons.boxes } end
+    if instance:IsA("LuaSourceContainer") then return { kind = "icon", id = Icons.fileCode } end
+    if instance:IsA("ValueBase") then return { kind = "icon", id = Icons.hash } end
+    if instance:IsA("GuiObject") then return { kind = "icon", id = Icons.frame } end
+    if instance:IsA("Sound") then return { kind = "icon", id = Icons.volume2 } end
     local emoji = EmojiByClass[cls] or EmojiByClass[instance.Name]
     if not emoji then
         if instance.Parent == game then emoji = "⚙️"
@@ -421,8 +325,7 @@ local function getIconColor(instance)
        or instance.ClassName == "UnreliableRemoteEvent" then return C.Red end
     if instance:IsA("ValueBase") or instance:IsA("Sound") then return C.GreenBr end
     if instance:IsA("LayerCollector") or instance:IsA("GuiObject") then return C.BlueBr end
-    if instance:IsA("BasePart") then return C.Green end
-    if instance:IsA("Model") then return C.GreenBr end
+    if instance:IsA("BasePart") or instance:IsA("Model") then return C.Green end
     if instance:IsA("Folder") then return C.Blue end
     if instance == Workspace then return C.GreenBr end
     if instance.Parent == game then return C.BlueBr end
@@ -483,36 +386,28 @@ local function copyToClipboard(text)
 end
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- FIXED PATH BUILDER (workspace.Fuel.Fuel instead of UgcWorkspace...)
+-- FIXED PATH BUILDER → workspace.Fuel.Fuel
 -- ─────────────────────────────────────────────────────────────────────────────
-local function servicePath(service)
+local ServiceNames = {
+    Players = true, Lighting = true, ReplicatedStorage = true, ReplicatedFirst = true,
+    ServerScriptService = true, ServerStorage = true, StarterGui = true, StarterPack = true,
+    StarterPlayer = true, SoundService = true, Teams = true, TextChatService = true,
+    Chat = true, TeleportService = true, MarketplaceService = true, RunService = true,
+    TweenService = true, UserInputService = true, HttpService = true, PhysicsService = true,
+    CollectionService = true, Debris = true, ContentProvider = true, DataStoreService = true,
+    Stats = true, GuiService = true, PathfindingService = true, LocalizationService = true,
+    PolicyService = true, VoiceChatService = true, Selection = true,
+    ProximityPromptService = true, InsertService = true, BadgeService = true,
+    GroupService = true, SocialService = true, Workspace = true,
+}
+
+local function rootOfPath(service)
     local cls = service.ClassName
     if service == Workspace or cls == "Workspace" then return "workspace" end
-    local known = {
-        Players = "Players", Lighting = "Lighting",
-        ReplicatedStorage = "ReplicatedStorage", ReplicatedFirst = "ReplicatedFirst",
-        ServerScriptService = "ServerScriptService", ServerStorage = "ServerStorage",
-        StarterGui = "StarterGui", StarterPack = "StarterPack", StarterPlayer = "StarterPlayer",
-        SoundService = "SoundService", Teams = "Teams",
-        TextChatService = "TextChatService", Chat = "Chat",
-        TeleportService = "TeleportService", MarketplaceService = "MarketplaceService",
-        RunService = "RunService", TweenService = "TweenService",
-        UserInputService = "UserInputService", HttpService = "HttpService",
-        PhysicsService = "PhysicsService", CollectionService = "CollectionService",
-        Debris = "Debris", ContentProvider = "ContentProvider",
-        DataStoreService = "DataStoreService", Stats = "Stats",
-        GuiService = "GuiService", PathfindingService = "PathfindingService",
-        LocalizationService = "LocalizationService", PolicyService = "PolicyService",
-        VoiceChatService = "VoiceChatService", Selection = "Selection",
-        ProximityPromptService = "ProximityPromptService",
-    }
-    if known[cls] then
-        return string.format('game:GetService("%s")', cls)
-    end
-    -- fallback: try GetService
-    local ok, svc = pcall(function() return game:GetService(cls) end)
-    if ok and svc == service then
-        return string.format('game:GetService("%s")', cls)
+    if cls == "Players" then return "game:GetService('Players')" end
+    if cls == "Lighting" then return "game:GetService('Lighting')" end
+    if ServiceNames[cls] then
+        return "game:GetService('" .. cls .. "')"
     end
     return "game." .. cls
 end
@@ -525,7 +420,7 @@ local function pathOf(instance)
     while cur and cur ~= game do
         local parent = cur.Parent
         if not parent or parent == game then
-            table.insert(parts, 1, servicePath(cur))
+            table.insert(parts, 1, rootOfPath(cur))
         else
             local n = cur.Name
             if n:match("^[%a_][%w_]*$") then
@@ -593,7 +488,7 @@ end
 
 for _, name in ipairs({
     "RobloxExplorer", "RobloxExplorerV2", "RobloxExplorerV3", "RobloxExplorerV4",
-    "RobloxExplorerV5", "RobloxExplorerV6", "RobloxExplorerV7", "RobloxExplorerV8"
+    "RobloxExplorerV5", "RobloxExplorerV6", "RobloxExplorerV7", "RobloxExplorerV8", "RobloxExplorerV9"
 }) do
     local old = getParentGui():FindFirstChild(name)
     if old then old:Destroy() end
@@ -604,7 +499,7 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 local function round(obj, r)
     local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, r or CFG.CORNER)
+    c.CornerRadius = UDim.new(0, r or 3)
     c.Parent = obj
     return c
 end
@@ -669,7 +564,7 @@ end
 -- GUI ROOT
 -- ═══════════════════════════════════════════════════════════════════════════════
 local Gui = Instance.new("ScreenGui")
-Gui.Name = "RobloxExplorerV8"
+Gui.Name = "RobloxExplorerV9"
 Gui.ResetOnSpawn = false
 Gui.IgnoreGuiInset = true
 Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -707,12 +602,12 @@ Gui.Destroying:Connect(function()
 end)
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- TOGGLE BUTTON (right edge)
+-- TOGGLE BUTTON
 -- ═══════════════════════════════════════════════════════════════════════════════
 local ToggleBtn = Instance.new("TextButton")
 ToggleBtn.Name = "ExplorerToggle"
 ToggleBtn.Size = UDim2.new(0, 30, 0, 30)
-ToggleBtn.Position = UDim2.new(1, -36, 0, CFG.TOP_MARGIN + 2)
+ToggleBtn.Position = UDim2.new(1, -34, 0, CFG.TOP_MARGIN + 2)
 ToggleBtn.BackgroundColor3 = C.Panel
 ToggleBtn.BackgroundTransparency = 0.08
 ToggleBtn.Text = ""
@@ -732,20 +627,10 @@ ToggleIcon.Image = Icons.search
 ToggleIcon.ImageColor3 = C.GreenBr
 ToggleIcon.Parent = ToggleBtn
 
-local ToggleBadge = Instance.new("Frame")
-ToggleBadge.Size = UDim2.new(0, 8, 0, 8)
-ToggleBadge.Position = UDim2.new(1, -10, 0, 2)
-ToggleBadge.BackgroundColor3 = C.Red
-ToggleBadge.BorderSizePixel = 0
-ToggleBadge.Visible = false
-ToggleBadge.Parent = ToggleBtn
-round(ToggleBadge, 4)
-
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- MAIN WINDOW
 -- ═══════════════════════════════════════════════════════════════════════════════
 local WinShadow = Instance.new("Frame")
-WinShadow.Name = "WinShadow"
 WinShadow.AnchorPoint = Vector2.new(1, 0)
 WinShadow.Position = UDim2.new(1, -(CFG.RIGHT_MARGIN - 4), 0, CFG.TOP_MARGIN + 4)
 WinShadow.Size = UDim2.new(0, CFG.WIN_W, 0, 330)
@@ -762,7 +647,7 @@ Win.AnchorPoint = Vector2.new(1, 0)
 Win.Position = UDim2.new(1, -CFG.RIGHT_MARGIN, 0, CFG.TOP_MARGIN)
 Win.Size = UDim2.new(0, CFG.WIN_W, 0, 330)
 Win.BackgroundColor3 = C.WinTop
-Win.BackgroundTransparency = CFG.PANEL_TRANS
+Win.BackgroundTransparency = 0.08
 Win.BorderSizePixel = 0
 Win.Active = false
 Win.ClipsDescendants = true
@@ -772,9 +657,7 @@ round(Win, 4)
 stroke(Win, C.Border, 1)
 gradient(Win, C.WinTop, C.WinBottom, 90)
 
--- ═══════════════════════════════════════════════════════════════════════════════
--- TITLE BAR
--- ═══════════════════════════════════════════════════════════════════════════════
+-- Title Bar
 local TitleBar = Instance.new("Frame")
 TitleBar.Name = "TitleBar"
 TitleBar.Size = UDim2.new(1, 0, 0, CFG.TITLE_H)
@@ -828,7 +711,7 @@ TitleBadge.Position = UDim2.new(1, -84, 0.5, -7)
 TitleBadge.BackgroundColor3 = C.Panel
 TitleBadge.BackgroundTransparency = 0.35
 TitleBadge.BorderSizePixel = 0
-TitleBadge.Text = "v8"
+TitleBadge.Text = "v9"
 TitleBadge.TextColor3 = C.TextDim
 TitleBadge.Font = Enum.Font.Code
 TitleBadge.TextSize = 9
@@ -848,7 +731,6 @@ MinBtn.BorderSizePixel = 0
 MinBtn.AutoButtonColor = false
 MinBtn.Parent = TitleBar
 round(MinBtn, 3)
-stroke(MinBtn, C.Blue, 1, 0.5)
 
 local CloseBtn = Instance.new("TextButton")
 CloseBtn.Size = UDim2.new(0, 22, 0, 18)
@@ -863,11 +745,8 @@ CloseBtn.BorderSizePixel = 0
 CloseBtn.AutoButtonColor = false
 CloseBtn.Parent = TitleBar
 round(CloseBtn, 3)
-stroke(CloseBtn, C.Red, 1, 0.5)
 
--- ═══════════════════════════════════════════════════════════════════════════════
--- SEARCH BAR
--- ═══════════════════════════════════════════════════════════════════════════════
+-- Search Bar
 local SearchWrap = Instance.new("Frame")
 SearchWrap.Size = UDim2.new(1, -12, 0, CFG.SEARCH_H)
 SearchWrap.Position = UDim2.new(0, 6, 0, CFG.TITLE_H + 4)
@@ -900,9 +779,6 @@ SearchBox.TextXAlignment = Enum.TextXAlignment.Left
 SearchBox.ClearTextOnFocus = false
 SearchBox.Parent = SearchWrap
 
-SearchBox.Focused:Connect(function() SearchStroke.Color = C.Blue; SearchStroke.Transparency = 0.2 end)
-SearchBox.FocusLost:Connect(function() SearchStroke.Color = C.Border; SearchStroke.Transparency = 0 end)
-
 local ClearSearch = Instance.new("TextButton")
 ClearSearch.Size = UDim2.new(0, 18, 0, 18)
 ClearSearch.Position = UDim2.new(1, -20, 0.5, -9)
@@ -916,49 +792,42 @@ ClearSearch.AutoButtonColor = false
 ClearSearch.Parent = SearchWrap
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- TOOLBAR (horizontal scroll)
+-- TOOLBAR (PLAIN FRAME — FIXES BLANK TOOLBAR ON MOBILE)
 -- ═══════════════════════════════════════════════════════════════════════════════
 local TOOLBAR_Y = CFG.TITLE_H + CFG.SEARCH_H + 8
 
-local Toolbar = Instance.new("ScrollingFrame")
+local Toolbar = Instance.new("Frame")
 Toolbar.Name = "Toolbar"
 Toolbar.Size = UDim2.new(1, -12, 0, CFG.TOOLBAR_H)
 Toolbar.Position = UDim2.new(0, 6, 0, TOOLBAR_Y)
 Toolbar.BackgroundColor3 = C.PanelDeep
 Toolbar.BackgroundTransparency = 0.08
 Toolbar.BorderSizePixel = 0
-Toolbar.ScrollBarThickness = 0
-Toolbar.ScrollingDirection = Enum.ScrollingDirection.X
-Toolbar.CanvasSize = UDim2.new(0, 0, 0, 0)
-Toolbar.AutomaticCanvasSize = Enum.AutomaticSize.X
 Toolbar.Active = false
 Toolbar.ZIndex = 2
 Toolbar.Parent = Win
 round(Toolbar, 3)
 stroke(Toolbar, C.Border, 1)
 
-local ToolLayout = Instance.new("UIListLayout")
-ToolLayout.FillDirection = Enum.FillDirection.Horizontal
-ToolLayout.Padding = UDim.new(0, 2)
-ToolLayout.SortOrder = Enum.SortOrder.LayoutOrder
-ToolLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-ToolLayout.Parent = Toolbar
-padding(Toolbar, 2, 2, 1, 1)
+local toolButtons = {}
+local toolSlot = 0
+local TOOL_SLOT_W = 25
 
-local toolOrder = 0
-local function makeToolBtn(icon, color, cb, active)
-    toolOrder = toolOrder + 1
+local function makeToolBtn(icon, color)
+    local x = 2 + toolSlot * TOOL_SLOT_W
+    toolSlot = toolSlot + 1
+
     local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(0, 24, 0, CFG.TOOLBAR_H - 4)
-    btn.BackgroundColor3 = active and color or C.Panel
-    btn.BackgroundTransparency = active and 0.35 or 0.5
+    btn.Size = UDim2.new(0, TOOL_SLOT_W - 2, 0, CFG.TOOLBAR_H - 6)
+    btn.Position = UDim2.new(0, x, 0, 3)
+    btn.BackgroundColor3 = C.Panel
+    btn.BackgroundTransparency = 0.5
     btn.Text = ""
     btn.BorderSizePixel = 0
     btn.AutoButtonColor = false
-    btn.LayoutOrder = toolOrder
+    btn.ZIndex = 2
     btn.Parent = Toolbar
     round(btn, 3)
-    local st = stroke(btn, active and color or C.Border, 1, active and 0.3 or 0.6)
 
     local ic = Instance.new("ImageLabel")
     ic.Size = UDim2.new(0, 12, 0, 12)
@@ -966,38 +835,25 @@ local function makeToolBtn(icon, color, cb, active)
     ic.BackgroundTransparency = 1
     ic.Image = icon
     ic.ImageColor3 = C.White
+    ic.ZIndex = 2
     ic.Parent = btn
 
-    if cb then
-        btn.Activated:Connect(function() cb(btn, ic, st) end)
-    end
-    return btn, ic, st
+    table.insert(toolButtons, {btn = btn, ic = ic})
+    return btn, ic
 end
 
-local BtnFilter = makeToolBtn(Icons.filter, C.Green, nil, false)
-local BtnExpand    = makeToolBtn(Icons.chevronsDown,  C.Green, nil, false)
-local BtnCollapse  = makeToolBtn(Icons.chevronsRight, C.Blue,  nil, false)
-local BtnRefresh   = makeToolBtn(Icons.refresh,       C.Blue,  nil, false)
-local BtnBookmark  = makeToolBtn(Icons.star,          C.Green, nil, false)
-local Btn3D        = makeToolBtn(Icons.boxes,         C.Blue,  nil, false)
-local BtnPick      = makeToolBtn(Icons.crosshair,     C.Green, nil, false)
-local BtnProps     = makeToolBtn(Icons.sliders,       C.Green, nil, false)
-local BtnCopy      = makeToolBtn(Icons.copy,          C.Blue,  nil, false)
-local BtnBack      = makeToolBtn(Icons.arrowLeft,     C.Blue,  nil, false)
-local BtnFwd       = makeToolBtn(Icons.arrowRight,    C.Blue,  nil, false)
-
-local function refreshFilterBtn()
-    if not BtnFilter then return end
-    local active = State.cat ~= "all"
-    BtnFilter.BackgroundColor3 = active and C.GreenDark or C.Panel
-    BtnFilter.BackgroundTransparency = active and 0.35 or 0.5
-end
-
-local function refreshPickBtn()
-    if not BtnPick then return end
-    BtnPick.BackgroundColor3 = State.pickMode and C.Green or C.Panel
-    BtnPick.BackgroundTransparency = State.pickMode and 0.15 or 0.5
-end
+-- 10 buttons × 25 = 250px (fits 274 - 12 = 262)
+local BtnFilter   = makeToolBtn(Icons.filter, C.Green)
+local BtnExpand   = makeToolBtn(Icons.chevronsDown, C.Green)
+local BtnCollapse = makeToolBtn(Icons.chevronsRight, C.Blue)
+local BtnRefresh  = makeToolBtn(Icons.refresh, C.Blue)
+local BtnBookmark = makeToolBtn(Icons.star, C.Green)
+local Btn3D       = makeToolBtn(Icons.boxes, C.Blue)
+local BtnPick     = makeToolBtn(Icons.crosshair, C.Green)
+local BtnProps    = makeToolBtn(Icons.sliders, C.Green)
+local BtnCopy     = makeToolBtn(Icons.copy, C.Blue)
+local BtnBack     = makeToolBtn(Icons.arrowLeft, C.Blue)
+local BtnFwd      = makeToolBtn(Icons.arrowRight, C.Blue)
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- TREE CONTAINER
@@ -1053,7 +909,7 @@ local FooterText = Instance.new("TextLabel")
 FooterText.Size = UDim2.new(1, -40, 1, 0)
 FooterText.Position = UDim2.new(0, 7, 0, 0)
 FooterText.BackgroundTransparency = 1
-FooterText.Text = "Tap row = Select + Expand · 2×Tap = Copy"
+FooterText.Text = "Tap row = Select + Expand"
 FooterText.TextColor3 = C.TextDim
 FooterText.Font = Enum.Font.Code
 FooterText.TextSize = 8
@@ -1073,22 +929,22 @@ FooterCount.TextXAlignment = Enum.TextXAlignment.Right
 FooterCount.Parent = Footer
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- FILTER MENU (dropdown)
+-- FILTER MENU
 -- ═══════════════════════════════════════════════════════════════════════════════
 local FilterCats = {
-    all    = { label = "All",     icon = Icons.list,      test = function() return true end },
-    part   = { label = "Parts",   icon = Icons.box,       test = function(i) return i:IsA("BasePart") end },
-    model  = { label = "Models",  icon = Icons.boxes,     test = function(i) return i:IsA("Model") end },
-    script = { label = "Scripts", icon = Icons.fileCode,  test = function(i) return i:IsA("LuaSourceContainer") end },
-    remote = { label = "Remotes", icon = Icons.signal,    test = function(i)
+    all    = { label = "All",     icon = Icons.list,     test = function() return true end },
+    part   = { label = "Parts",   icon = Icons.box,      test = function(i) return i:IsA("BasePart") end },
+    model  = { label = "Models",  icon = Icons.boxes,    test = function(i) return i:IsA("Model") end },
+    script = { label = "Scripts", icon = Icons.fileCode, test = function(i) return i:IsA("LuaSourceContainer") end },
+    remote = { label = "Remotes", icon = Icons.signal,   test = function(i)
         return i:IsA("RemoteEvent") or i:IsA("RemoteFunction")
             or i:IsA("BindableEvent") or i:IsA("BindableFunction")
             or i.ClassName == "UnreliableRemoteEvent"
     end },
-    gui    = { label = "GUI",     icon = Icons.monitor,   test = function(i)
+    gui    = { label = "GUI",     icon = Icons.monitor,  test = function(i)
         return i:IsA("GuiObject") or i:IsA("LayerCollector")
     end },
-    value  = { label = "Values",  icon = Icons.hash,      test = function(i) return i:IsA("ValueBase") end },
+    value  = { label = "Values",  icon = Icons.hash,     test = function(i) return i:IsA("ValueBase") end },
 }
 local FilterOrder = { "all", "part", "model", "script", "remote", "gui", "value" }
 local filterMenuRows = {}
@@ -1134,7 +990,11 @@ local function refreshFilterRows()
         row.btn.BackgroundColor3 = active and C.PanelSel or C.Panel
         row.btn.BackgroundTransparency = active and 0.2 or 1
     end
-    refreshFilterBtn()
+    if BtnFilter then
+        local active = State.cat ~= "all"
+        BtnFilter.BackgroundColor3 = active and C.GreenDark or C.Panel
+        BtnFilter.BackgroundTransparency = active and 0.35 or 0.5
+    end
 end
 
 for i, id in ipairs(FilterOrder) do
@@ -1195,19 +1055,10 @@ function closeFilterMenu()
     FilterMenu.Visible = false
 end
 
-BtnFilter.Activated:Connect(function()
-    FilterMenu.Visible = not FilterMenu.Visible
-    if FilterMenu.Visible then
-        refreshFilterRows()
-        FilterMenu.Position = UDim2.new(0, 6, 0, TOOLBAR_Y + CFG.TOOLBAR_H + 2)
-    end
-end)
-
 -- ═══════════════════════════════════════════════════════════════════════════════
--- PROPS PANEL (left of Explorer)
+-- PROPS PANEL
 -- ═══════════════════════════════════════════════════════════════════════════════
 local PropsShadow = Instance.new("Frame")
-PropsShadow.Name = "PropsShadow"
 PropsShadow.AnchorPoint = Vector2.new(1, 0)
 PropsShadow.Position = UDim2.new(1, -(CFG.RIGHT_MARGIN + CFG.WIN_W), 0, CFG.TOP_MARGIN + 4)
 PropsShadow.Size = UDim2.new(0, CFG.PROPS_W, 0, 330)
@@ -1225,7 +1076,7 @@ PropsPanel.AnchorPoint = Vector2.new(1, 0)
 PropsPanel.Position = UDim2.new(1, -(CFG.RIGHT_MARGIN + CFG.WIN_W + 4), 0, CFG.TOP_MARGIN)
 PropsPanel.Size = UDim2.new(0, CFG.PROPS_W, 0, 330)
 PropsPanel.BackgroundColor3 = C.WinTop
-PropsPanel.BackgroundTransparency = CFG.PANEL_TRANS
+PropsPanel.BackgroundTransparency = 0.08
 PropsPanel.BorderSizePixel = 0
 PropsPanel.ClipsDescendants = true
 PropsPanel.Visible = false
@@ -1258,7 +1109,6 @@ PropsIconBadge.BackgroundTransparency = 0.35
 PropsIconBadge.BorderSizePixel = 0
 PropsIconBadge.Parent = PropsHeader
 round(PropsIconBadge, 3)
-stroke(PropsIconBadge, C.Blue, 1, 0.55)
 
 local PropsHeaderIcon = Instance.new("ImageLabel")
 PropsHeaderIcon.Size = UDim2.new(0, 11, 0, 11)
@@ -1269,11 +1119,11 @@ PropsHeaderIcon.ImageColor3 = C.BlueBr
 PropsHeaderIcon.Parent = PropsIconBadge
 
 local PropsHeaderEmoji = Instance.new("TextLabel")
-PropsHeaderEmoji.Size = UDim2.new(0, 12, 0, 12)
-PropsHeaderEmoji.Position = UDim2.new(0.5, -6, 0.5, -6)
+PropsHeaderEmoji.Size = UDim2.new(0, 14, 0, 14)
+PropsHeaderEmoji.Position = UDim2.new(0.5, -7, 0.5, -7)
 PropsHeaderEmoji.BackgroundTransparency = 1
 PropsHeaderEmoji.Text = ""
-PropsHeaderEmoji.TextSize = 11
+PropsHeaderEmoji.TextSize = 12
 PropsHeaderEmoji.Visible = false
 PropsHeaderEmoji.Parent = PropsIconBadge
 
@@ -1302,7 +1152,6 @@ PropsClose.BorderSizePixel = 0
 PropsClose.AutoButtonColor = false
 PropsClose.Parent = PropsHeader
 round(PropsClose, 3)
-stroke(PropsClose, C.Red, 1, 0.5)
 
 local PropsScroll = Instance.new("ScrollingFrame")
 PropsScroll.Size = UDim2.new(1, 0, 1, -CFG.TITLE_H)
@@ -1312,7 +1161,6 @@ PropsScroll.BorderSizePixel = 0
 PropsScroll.ScrollBarThickness = 3
 PropsScroll.ScrollBarImageColor3 = C.Blue
 PropsScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-PropsScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 PropsScroll.Parent = PropsPanel
 
 local PropsLayout = Instance.new("UIListLayout")
@@ -1321,17 +1169,10 @@ PropsLayout.SortOrder = Enum.SortOrder.LayoutOrder
 PropsLayout.Parent = PropsScroll
 padding(PropsScroll, 5, 5, 5, 5)
 
-PropsLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-    if PropsScroll and PropsScroll.Parent then
-        PropsScroll.CanvasSize = UDim2.new(0, 0, 0, PropsLayout.AbsoluteContentSize.Y + 10)
-    end
-end)
-
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- CONTEXT MENU
 -- ═══════════════════════════════════════════════════════════════════════════════
 local ContextMenu = Instance.new("Frame")
-ContextMenu.Name = "ContextMenu"
 ContextMenu.Size = UDim2.new(0, 176, 0, 0)
 ContextMenu.BackgroundColor3 = C.Panel
 ContextMenu.BackgroundTransparency = 0.03
@@ -1341,7 +1182,6 @@ ContextMenu.ZIndex = 10
 ContextMenu.Parent = Gui
 round(ContextMenu, 4)
 stroke(ContextMenu, C.BorderHi, 1)
-gradient(ContextMenu, C.Panel, C.PanelDeep, 90)
 
 local ContextHeader = Instance.new("Frame")
 ContextHeader.Size = UDim2.new(1, 0, 0, 20)
@@ -1365,7 +1205,6 @@ ContextHeaderText.Parent = ContextHeader
 -- TOAST
 -- ═══════════════════════════════════════════════════════════════════════════════
 local Toast = Instance.new("Frame")
-Toast.Name = "Toast"
 Toast.Size = UDim2.new(0, 220, 0, 26)
 Toast.Position = UDim2.new(0.5, -110, 0, 8)
 Toast.BackgroundColor3 = C.Panel
@@ -1376,7 +1215,6 @@ Toast.ZIndex = 20
 Toast.Parent = Gui
 round(Toast, 4)
 local ToastStroke = stroke(Toast, C.Green, 1.2)
-gradient(Toast, C.PanelHover, C.PanelDeep, 90)
 
 local ToastText = Instance.new("TextLabel")
 ToastText.Size = UDim2.new(1, -12, 1, 0)
@@ -1407,15 +1245,10 @@ function updateLayout()
     local vp = cam and cam.ViewportSize or Vector2.new(800, 360)
 
     State.compact = vp.Y < 440
-    if State.compact then
-        CFG.WIN_W   = 272
-        CFG.PROPS_W = 212
-        CFG.TOP_MARGIN = 10
-    else
-        CFG.WIN_W   = 304
-        CFG.PROPS_W = 232
-        CFG.TOP_MARGIN = 16
-    end
+    local w = State.compact and 272 or 304
+    CFG.WIN_W = w
+    CFG.PROPS_W = State.compact and 212 or 232
+    CFG.TOP_MARGIN = State.compact and 10 or 16
 
     local availH = math.max(210, vp.Y - CFG.TOP_MARGIN - 8)
     local h = math.min(CFG.WIN_MAX_H, availH)
@@ -1424,13 +1257,13 @@ function updateLayout()
 
     Win.Size = UDim2.new(0, CFG.WIN_W, 0, h)
     Win.Position = UDim2.new(1, -CFG.RIGHT_MARGIN, 0, CFG.TOP_MARGIN)
-    WinShadow.Size = UDim2.new(0, CFG.WIN_W, 0, h)
+    WinShadow.Size = Win.Size
     WinShadow.Position = UDim2.new(1, -(CFG.RIGHT_MARGIN - 4), 0, CFG.TOP_MARGIN + 4)
 
     ToggleBtn.Position = UDim2.new(1, -34, 0, CFG.TOP_MARGIN + 2)
 
     PropsPanel.Size = UDim2.new(0, CFG.PROPS_W, 0, h)
-    PropsShadow.Size = UDim2.new(0, CFG.PROPS_W, 0, h)
+    PropsShadow.Size = PropsPanel.Size
     if State.sideBySide then
         PropsPanel.AnchorPoint = Vector2.new(1, 0)
         PropsPanel.Position = UDim2.new(1, -(CFG.RIGHT_MARGIN + CFG.WIN_W + 4), 0, CFG.TOP_MARGIN)
@@ -1453,7 +1286,7 @@ function updateLayout()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- SELECTION / NAVIGATION
+-- SELECTION
 -- ═══════════════════════════════════════════════════════════════════════════════
 function scrollToInstance(instance, animate)
     local flat = State.flattened
@@ -1469,7 +1302,7 @@ function scrollToInstance(instance, animate)
                 local startT = tick()
                 local conn
                 conn = RunService.Heartbeat:Connect(function()
-                    local t = math.min(1, (tick() - startT) / CFG.SCROLL_ANIM_TIME)
+                    local t = math.min(1, (tick() - startT) / 0.20)
                     local eased = t * (2 - t)
                     Scroll.CanvasPosition = Vector2.new(0, startY + (targetY - startY) * eased)
                     if t >= 1 then conn:Disconnect() end
@@ -1497,12 +1330,6 @@ function selectInstance(instance, opts)
         end
     end
 
-    if opts.expandSelf then
-        if #instance:GetChildren() > 0 then
-            State.expanded[instance] = true
-        end
-    end
-
     if not opts.skipHistory then pushHistory(instance) end
 
     FooterText.Text = shortPath(instance, 56)
@@ -1513,17 +1340,13 @@ function selectInstance(instance, opts)
     end)
     setWorldHighlight(instance)
 
-    if opts.openProps ~= false then
-        openPropsFor(instance)
-    end
+    if opts.openProps ~= false then openPropsFor(instance) end
     scheduleRender()
-    if opts.scroll then
-        task.delay(0.08, function() scrollToInstance(instance, true) end)
-    end
+    if opts.scroll then task.delay(0.08, function() scrollToInstance(instance, true) end) end
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- TREE FLATTEN + FILTER
+-- TREE FLATTEN
 -- ═══════════════════════════════════════════════════════════════════════════════
 local function nodeMatches(instance, filter, catTest)
     if filter ~= "" then
@@ -1549,9 +1372,9 @@ end
 
 local function flattenTree()
     local nodes = {}
-    local filter = State.filter:lower()
-    local cat = FilterCats[State.cat]
-    local catTest = (State.cat ~= "all") and cat and cat.test or nil
+    local filter = (State.filter or ""):lower()
+    local cat = FilterCats[State.cat] or FilterCats.all
+    local catTest = (State.cat ~= "all") and cat.test or nil
     local filtering = (filter ~= "" or State.cat ~= "all")
     local count = 0
     local limit = CFG.MAX_NODES
@@ -1561,7 +1384,8 @@ local function flattenTree()
         if depth > CFG.MAX_DEPTH then return end
         if filtering and not subtreeMatches(instance, filter, catTest) then return end
 
-        local children = instance:GetChildren()
+        local ok, children = pcall(function() return instance:GetChildren() end)
+        if not ok then children = {} end
         local hasChildren = #children > 0
         local isExpanded = State.expanded[instance] == true
         if filtering and hasChildren then isExpanded = true end
@@ -1576,11 +1400,15 @@ local function flattenTree()
         count = count + 1
 
         if isExpanded then
-            for _, child in ipairs(children) do visit(child, depth + 1) end
+            for _, child in ipairs(children) do
+                pcall(function() visit(child, depth + 1) end)
+            end
         end
     end
 
-    for _, service in ipairs(game:GetChildren()) do visit(service, 0) end
+    for _, service in ipairs(game:GetChildren()) do
+        pcall(function() visit(service, 0) end)
+    end
     return nodes
 end
 
@@ -1616,19 +1444,6 @@ local function createRow(idx)
     accent.Visible = false
     accent.Parent = row
 
-    local guides = {}
-    for g = 1, 10 do
-        local gf = Instance.new("Frame")
-        gf.Size = UDim2.new(0, 1, 1, 0)
-        gf.BackgroundColor3 = C.Border
-        gf.BackgroundTransparency = 0.45
-        gf.BorderSizePixel = 0
-        gf.ZIndex = 1
-        gf.Visible = false
-        gf.Parent = row
-        guides[g] = gf
-    end
-
     local arrow = Instance.new("ImageLabel")
     arrow.Size = UDim2.new(0, 12, 0, 12)
     arrow.BackgroundTransparency = 1
@@ -1653,7 +1468,6 @@ local function createRow(idx)
     emoji.Text = ""
     emoji.TextColor3 = C.White
     emoji.TextSize = 12
-    emoji.TextScaled = false
     emoji.Font = Enum.Font.GothamBold
     emoji.ZIndex = 2
     emoji.Visible = false
@@ -1705,15 +1519,15 @@ local function createRow(idx)
     click.ZIndex = 3
     click.Parent = row
 
-    return {
-        frame = row, highlight = highlight, accent = accent, guides = guides,
+    local obj = {
+        frame = row, highlight = highlight, accent = accent,
         arrow = arrow, icon = icon, emoji = emoji, name = name, badge = badge,
         bookmark = bookmark, click = click,
     }
+    return obj
 end
 
--- Tap anywhere on row = Select + Toggle Expand (fixes Workspace not expanding)
-local function handleRowTap(row, idx, relX)
+local function handleRowTap(row, idx)
     local node = rowData[idx]
     if not node then return end
     local instance = node.instance
@@ -1723,28 +1537,17 @@ local function handleRowTap(row, idx, relX)
     local last = State.lastTap[instance]
 
     if last and (now - last) < CFG.DBLCLICK_DELAY then
-        -- Double-tap: copy path (fixed)
         local r = copyToClipboard(pathOf(instance))
         if r == true then showToast("Path copied: " .. shortPath(instance, 30), C.Green)
         elseif r == "file" then showToast("Saved to explorer_path.txt", C.Blue)
         else showToast("Clipboard unavailable", C.Red) end
-
-        row.highlight.BackgroundColor3 = C.GreenDark
-        row.highlight.BackgroundTransparency = 0.2
-        task.delay(0.28, function()
-            if row.highlight.Parent then
-                row.highlight.BackgroundColor3 = (State.selected == instance) and C.PanelSel or C.PanelHover
-                row.highlight.BackgroundTransparency = (State.selected == instance) and 0.15 or 1
-            end
-        end)
-
         State.lastTap[instance] = nil
         return
     end
 
     State.lastTap[instance] = now
 
-    -- Toggle expand if has children
+    -- Toggle expand (Studio-style)
     if node.hasChildren then
         State.expanded[instance] = not (State.expanded[instance] == true)
     end
@@ -1753,7 +1556,6 @@ local function handleRowTap(row, idx, relX)
         expandAncestors = false,
         openProps = true,
         skipHistory = false,
-        expandSelf = false,
     })
 end
 
@@ -1797,7 +1599,6 @@ local function bindRowOnce(row, idx)
         if pressedInput == input then
             local wasMoved = movedFar
             local wasLong = longPressFired
-            local startPos = pressStartPos
             local dur = tick() - pressStartTime
             pressedInput = nil
             pressStartPos = nil
@@ -1806,8 +1607,7 @@ local function bindRowOnce(row, idx)
             longPressFired = false
 
             if not wasMoved and not wasLong and dur < CFG.LONGPRESS_DELAY + 0.35 then
-                local relX = startPos.X - row.frame.AbsolutePosition.X
-                handleRowTap(row, idx, relX)
+                handleRowTap(row, idx)
             end
         end
     end)
@@ -1831,7 +1631,7 @@ end
 local function getRow(idx)
     if not rowPool[idx] then
         rowPool[idx] = createRow(idx)
-        bindRowOnce(rowPool[idx], idx)
+        pcall(function() bindRowOnce(rowPool[idx], idx) end)
     end
     return rowPool[idx]
 end
@@ -1845,17 +1645,6 @@ local function updateRow(row, node, idx)
     row.frame.Visible = true
 
     local baseX = depth * CFG.INDENT
-
-    for g = 1, 10 do
-        local gf = row.guides[g]
-        if g <= depth then
-            gf.Visible = true
-            gf.Position = UDim2.new(0, (g - 1) * CFG.INDENT + 10, 0, 0)
-            gf.BackgroundTransparency = 0.45
-        else
-            gf.Visible = false
-        end
-    end
 
     row.arrow.Position = UDim2.new(0, baseX + 4, 0.5, -6)
     if node.hasChildren then
@@ -1905,7 +1694,6 @@ local function updateRow(row, node, idx)
         row.highlight.BackgroundColor3 = C.PanelSel
         row.highlight.BackgroundTransparency = 0.15
         row.accent.Visible = true
-        row.accent.BackgroundColor3 = C.BlueBr
     else
         row.highlight.BackgroundColor3 = C.PanelHover
         row.highlight.BackgroundTransparency = 1
@@ -1914,66 +1702,62 @@ local function updateRow(row, node, idx)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- RENDER
+-- RENDER (STABLE — NO FREEZE)
 -- ═══════════════════════════════════════════════════════════════════════════════
-local renderDirty, renderRunning = false, false
+function renderNow()
+    local ok, err = pcall(function()
+        local nodes = flattenTree()
+        State.flattened = nodes
 
-local function renderNow()
-    if renderRunning then renderDirty = true; return end
-    renderRunning = true
-
-    local nodes = flattenTree()
-    State.flattened = nodes
-
-    local scrollY = Scroll.CanvasPosition.Y
-    local viewH = Scroll.AbsoluteSize.Y
-    if not viewH or viewH <= 0 then
-        viewH = TreeContainer.AbsoluteSize.Y
-        if not viewH or viewH <= 0 then viewH = 180 end
-    end
-
-    local startIdx = math.max(0, math.floor(scrollY / CFG.ROW_H) - CFG.RENDER_BUFFER)
-    local endIdx = math.min(#nodes - 1, math.ceil((scrollY + viewH) / CFG.ROW_H) + CFG.RENDER_BUFFER)
-
-    for idx = startIdx, endIdx do
-        local node = nodes[idx + 1]
-        if node then
-            local row = getRow(idx)
-            rowData[idx] = node
-            updateRow(row, node, idx)
-        else
-            rowData[idx] = nil
+        local scrollY = Scroll.CanvasPosition.Y
+        local viewH = Scroll.AbsoluteSize.Y
+        if not viewH or viewH <= 0 then
+            viewH = TreeContainer.AbsoluteSize.Y
+            if not viewH or viewH <= 0 then viewH = 180 end
         end
+
+        local startIdx = math.max(0, math.floor(scrollY / CFG.ROW_H) - CFG.RENDER_BUFFER)
+        local endIdx = math.min(#nodes - 1, math.ceil((scrollY + viewH) / CFG.ROW_H) + CFG.RENDER_BUFFER)
+
+        for idx = startIdx, endIdx do
+            local node = nodes[idx + 1]
+            if node then
+                local row = getRow(idx)
+                rowData[idx] = node
+                pcall(function() updateRow(row, node, idx) end)
+            else
+                rowData[idx] = nil
+            end
+        end
+
+        for i, row in pairs(rowPool) do
+            if i < startIdx or i > endIdx then row.frame.Visible = false end
+        end
+
+        Scroll.CanvasSize = UDim2.new(0, 0, 0, math.max(1, #nodes * CFG.ROW_H))
+
+        local maxScroll = math.max(0, #nodes * CFG.ROW_H - viewH)
+        if scrollY > maxScroll then
+            Scroll.CanvasPosition = Vector2.new(0, maxScroll)
+        end
+
+        FooterCount.Text = tostring(#nodes)
+        if #nodes > 0 then
+            FooterText.Text = #nodes .. " nodes · Tap=Select+Expand · 2×Tap=Copy"
+        else
+            FooterText.Text = "No results"
+        end
+    end)
+    if not ok then
+        warn("[Explorer v9] Render error:", err)
+        FooterText.Text = "Render error"
     end
-
-    for i, row in pairs(rowPool) do
-        if i < startIdx or i > endIdx then row.frame.Visible = false end
-    end
-
-    Scroll.CanvasSize = UDim2.new(0, 0, 0, math.max(1, #nodes * CFG.ROW_H))
-
-    local maxScroll = math.max(0, #nodes * CFG.ROW_H - viewH)
-    if scrollY > maxScroll then
-        Scroll.CanvasPosition = Vector2.new(0, maxScroll)
-    end
-
-    FooterCount.Text = tostring(#nodes)
-    local catLabel = FilterCats[State.cat].label
-    if #nodes > 0 then
-        local prefix = State.cat ~= "all" and ("[" .. catLabel .. "] ") or ""
-        FooterText.Text = prefix .. #nodes .. " nodes · Tap=Select+Expand · 2×Tap=Copy"
-    else
-        FooterText.Text = "No results"
-    end
-
-    renderRunning = false
-    if renderDirty then renderDirty = false; renderNow() end
 end
 
 function scheduleRender()
-    if renderDirty then return end
-    renderDirty = true
-    task.defer(function() renderDirty = false; renderNow() end)
+    task.defer(function()
+        pcall(renderNow)
+    end)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -1983,14 +1767,14 @@ local scrollPending = false
 Scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
     if scrollPending then return end
     scrollPending = true
-    task.delay(CFG.SCROLL_DEBOUNCE, function()
+    task.delay(0.03, function()
         scrollPending = false
-        scheduleRender()
+        pcall(renderNow)
     end)
 end)
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- PICK PART IN WORLD (tap on screen to select part)
+-- PICK PART IN WORLD
 -- ═══════════════════════════════════════════════════════════════════════════════
 local function pointInFrame(frame, pos)
     if not frame or not frame.Visible then return false end
@@ -2019,14 +1803,13 @@ local function performPick(pos)
     local ray = cam:ViewportPointToRay(pos.X, pos.Y)
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
-    local localChar = Players.LocalPlayer and Players.LocalPlayer.Character
     local exclude = {}
+    local localChar = Players.LocalPlayer and Players.LocalPlayer.Character
     if localChar then table.insert(exclude, localChar) end
     params.FilterDescendantsInstances = exclude
     local result = Workspace:Raycast(ray.Origin, ray.Direction * 2000, params)
     local hit = result and result.Instance
     if not hit then
-        -- retry without excluding character
         params.FilterDescendantsInstances = {}
         result = Workspace:Raycast(ray.Origin, ray.Direction * 2000, params)
         hit = result and result.Instance
@@ -2038,19 +1821,19 @@ local function performPick(pos)
             openProps = true,
             skipHistory = false,
         })
-        showToast("Selected part: " .. hit.Name, C.Green)
+        showToast("Selected: " .. hit.Name, C.Green)
         setPickMode(false)
     else
         showToast("No part there", C.Red)
     end
 end
 
-local pickDebounce = 0
-local pickDownPos = nil
-
 function setPickMode(enabled)
     State.pickMode = enabled
-    refreshPickBtn()
+    if BtnPick then
+        BtnPick.BackgroundColor3 = enabled and C.Green or C.Panel
+        BtnPick.BackgroundTransparency = enabled and 0.15 or 0.5
+    end
     if State.pickConn then
         State.pickConn:Disconnect()
         State.pickConn = nil
@@ -2059,7 +1842,7 @@ function setPickMode(enabled)
         showToast("Pick mode off", C.Blue)
         return
     end
-    showToast("👆 Tap a Part in the world to select it", C.Green)
+    showToast("👆 Tap a Part in the world", C.Green)
 
     State.pickConn = UserInputService.InputBegan:Connect(function(input, gp)
         if not State.pickMode then return end
@@ -2067,25 +1850,14 @@ function setPickMode(enabled)
            input.UserInputType == Enum.UserInputType.MouseButton1 then
             local pos = input.Position
             if isOverOwnGui(pos) then return end
-            if gp then return end
-            pickDownPos = pos
-            task.delay(0.12, function()
-                if State.pickMode and pickDownPos then
-                    local now = tick()
-                    if now - pickDebounce < 0.2 then return end
-                    pickDebounce = now
-                    local p = pickDownPos
-                    pickDownPos = nil
-                    performPick(p)
+            task.delay(0.1, function()
+                if State.pickMode then
+                    performPick(pos)
                 end
             end)
         end
     end)
 end
-
-BtnPick.Activated:Connect(function()
-    setPickMode(not State.pickMode)
-end)
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- 3D VIEWPORT
@@ -2146,11 +1918,11 @@ function buildViewport3D(parent, instance, w, h, isModal)
 
     local totalDesc = countDescendants(instance, CFG.MAX_3D_PARTS + 10)
     if totalDesc > CFG.MAX_3D_PARTS then
-        return fail("Too complex to preview\n(" .. totalDesc .. " descendants)")
+        return fail("Too complex\n(" .. totalDesc .. " parts)")
     end
 
     local clone = nil
-    local ok = pcall(function()
+    pcall(function()
         if instance:IsA("BasePart") then
             local m = Instance.new("Model")
             local c = instance:Clone()
@@ -2173,9 +1945,7 @@ function buildViewport3D(parent, instance, w, h, isModal)
         end
     end)
 
-    if not ok or not clone then
-        return fail("No 3D content")
-    end
+    if not clone then return fail("No 3D content") end
 
     for _, d in ipairs(clone:GetDescendants()) do
         if d:IsA("BasePart") then
@@ -2196,9 +1966,7 @@ function buildViewport3D(parent, instance, w, h, isModal)
     clone.Parent = world
 
     local center, size, radius = computeBounds(clone)
-    if not center then
-        return fail("No renderable parts")
-    end
+    if not center then return fail("No renderable parts") end
 
     local cam = Instance.new("Camera")
     cam.FieldOfView = 45
@@ -2210,7 +1978,6 @@ function buildViewport3D(parent, instance, w, h, isModal)
     local dist = radius * 3
     local rotating = true
     local running = true
-    local lastAspect = 0
 
     local function computeDist()
         local as = vpf.AbsoluteSize
@@ -2242,13 +2009,6 @@ function buildViewport3D(parent, instance, w, h, isModal)
             if hbConn then hbConn:Disconnect() end
             return
         end
-        local as = vpf.AbsoluteSize
-        local asp = as.X / math.max(1, as.Y)
-        if math.abs(asp - lastAspect) > 0.02 then
-            lastAspect = asp
-            dist = computeDist()
-            updateCam()
-        end
         if rotating then
             yaw = yaw + dt * 0.55
             updateCam()
@@ -2256,8 +2016,6 @@ function buildViewport3D(parent, instance, w, h, isModal)
     end)
 
     local dragging, lastPos = false, nil
-    local blockBottom = not isModal
-
     local c1 = UserInputService.InputBegan:Connect(function(input, gp)
         if gp then return end
         if input.UserInputType == Enum.UserInputType.MouseButton1 or
@@ -2267,9 +2025,6 @@ function buildViewport3D(parent, instance, w, h, isModal)
             local as = vpf.AbsoluteSize
             if p.X >= ap.X and p.X <= ap.X + as.X and
                p.Y >= ap.Y and p.Y <= ap.Y + as.Y then
-                if blockBottom and p.Y >= (ap.Y + as.Y - 24) then
-                    return
-                end
                 dragging = true
                 rotating = false
                 lastPos = Vector2.new(p.X, p.Y)
@@ -2315,7 +2070,6 @@ function buildViewport3D(parent, instance, w, h, isModal)
             yaw = math.rad(35); pitch = math.rad(-18); dist = computeDist(); updateCam()
         end,
         size = size,
-        radius = radius,
         cleanup = cleanup,
     }
 
@@ -2323,7 +2077,7 @@ function buildViewport3D(parent, instance, w, h, isModal)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- 3D POP-OUT MODAL
+-- 3D MODAL
 -- ═══════════════════════════════════════════════════════════════════════════════
 function open3DModal(instance)
     if not instance then return end
@@ -2347,7 +2101,6 @@ function open3DModal(instance)
     modal.Parent = Gui
     round(modal, 5)
     stroke(modal, C.BorderHi, 1.2)
-    gradient(modal, C.WinTop, C.WinBottom, 90)
 
     local header = Instance.new("Frame")
     header.Size = UDim2.new(1, 0, 0, 26)
@@ -2355,21 +2108,12 @@ function open3DModal(instance)
     header.BorderSizePixel = 0
     header.Active = true
     header.Parent = modal
-    gradient(header, C.PanelHover, C.PanelDark, 90)
-
-    local hIcon = Instance.new("ImageLabel")
-    hIcon.Size = UDim2.new(0, 12, 0, 12)
-    hIcon.Position = UDim2.new(0, 8, 0.5, -6)
-    hIcon.BackgroundTransparency = 1
-    hIcon.Image = Icons.boxes
-    hIcon.ImageColor3 = C.BlueBr
-    hIcon.Parent = header
 
     local hTitle = Instance.new("TextLabel")
     hTitle.Size = UDim2.new(1, -44, 1, 0)
-    hTitle.Position = UDim2.new(0, 26, 0, 0)
+    hTitle.Position = UDim2.new(0, 10, 0, 0)
     hTitle.BackgroundTransparency = 1
-    hTitle.Text = instance.Name .. " [" .. instance.ClassName .. "] — 3D View"
+    hTitle.Text = instance.Name .. " [" .. instance.ClassName .. "] — 3D"
     hTitle.TextColor3 = C.White
     hTitle.Font = Enum.Font.GothamBold
     hTitle.TextSize = 10
@@ -2391,82 +2135,49 @@ function open3DModal(instance)
     closeBtn.Parent = header
     round(closeBtn, 3)
 
-    local ctrlH = 26
     local vpWrap = Instance.new("Frame")
-    vpWrap.Size = UDim2.new(1, -12, 1, -(26 + ctrlH + 10))
+    vpWrap.Size = UDim2.new(1, -12, 1, -64)
     vpWrap.Position = UDim2.new(0, 6, 0, 32)
     vpWrap.BackgroundColor3 = C.PanelDark
     vpWrap.BorderSizePixel = 0
     vpWrap.Parent = modal
     round(vpWrap, 3)
-    stroke(vpWrap, C.Border, 1)
 
-    local vpf, cleanup, controls = buildViewport3D(vpWrap, instance, w - 12, h - 32 - ctrlH - 10, true)
+    local vpf, cleanup, controls = buildViewport3D(vpWrap, instance, w - 12, h - 64, true)
 
     local ctrlBar = Instance.new("Frame")
-    ctrlBar.Size = UDim2.new(1, -12, 0, ctrlH - 4)
-    ctrlBar.Position = UDim2.new(0, 6, 1, -(ctrlH - 1))
+    ctrlBar.Size = UDim2.new(1, -12, 0, 22)
+    ctrlBar.Position = UDim2.new(0, 6, 1, -26)
     ctrlBar.BackgroundTransparency = 1
     ctrlBar.Parent = modal
 
     local ctrlLayout = Instance.new("UIListLayout")
     ctrlLayout.FillDirection = Enum.FillDirection.Horizontal
     ctrlLayout.Padding = UDim.new(0, 4)
-    ctrlLayout.VerticalAlignment = Enum.VerticalAlignment.Center
     ctrlLayout.Parent = ctrlBar
 
-    local function mkCtrl(label, icon, color, cb)
+    local function mkCtrl(label, color, cb)
         local b = Instance.new("TextButton")
-        b.Size = UDim2.new(0, 74, 0, 20)
+        b.Size = UDim2.new(0, 66, 1, 0)
         b.BackgroundColor3 = color or C.Panel
         b.BackgroundTransparency = 0.5
-        b.Text = ""
+        b.Text = label
+        b.TextColor3 = C.White
+        b.Font = Enum.Font.GothamMedium
+        b.TextSize = 9
         b.BorderSizePixel = 0
         b.AutoButtonColor = false
         b.Parent = ctrlBar
         round(b, 3)
-        stroke(b, color or C.Border, 1, 0.5)
-
-        local ic = Instance.new("ImageLabel")
-        ic.Size = UDim2.new(0, 11, 0, 11)
-        ic.Position = UDim2.new(0, 5, 0.5, -6)
-        ic.BackgroundTransparency = 1
-        ic.Image = icon
-        ic.ImageColor3 = C.White
-        ic.Parent = b
-
-        local lb = Instance.new("TextLabel")
-        lb.Size = UDim2.new(1, -18, 1, 0)
-        lb.Position = UDim2.new(0, 17, 0, 0)
-        lb.BackgroundTransparency = 1
-        lb.Text = label
-        lb.TextColor3 = C.White
-        lb.Font = Enum.Font.GothamMedium
-        lb.TextSize = 9
-        lb.TextXAlignment = Enum.TextXAlignment.Left
-        lb.Parent = b
-
         b.Activated:Connect(cb)
         return b
     end
 
     if controls then
-        mkCtrl("Rotate", Icons.rotate3d, C.Blue, function() controls.rotate() end)
-        mkCtrl("Zoom +", Icons.zoomIn, C.Green, function() controls.zoomIn() end)
-        mkCtrl("Zoom −", Icons.zoomOut, C.Green, function() controls.zoomOut() end)
-        mkCtrl("Reset", Icons.refresh, C.Blue, function() controls.reset() end)
-        if instance:IsA("BasePart") then
-            mkCtrl("Camera", Icons.camera, C.Blue, function()
-                local c = Workspace.CurrentCamera
-                if c then
-                    pcall(function()
-                        local p = instance.Position
-                        c.CFrame = CFrame.new(p + Vector3.new(0, 5, 10), p)
-                    end)
-                    showToast("Camera moved ✓", C.Green)
-                end
-            end)
-        end
+        mkCtrl("Rotate", C.Blue, function() controls.rotate() end)
+        mkCtrl("Zoom +", C.Green, function() controls.zoomIn() end)
+        mkCtrl("Zoom −", C.Green, function() controls.zoomOut() end)
+        mkCtrl("Reset", C.Blue, function() controls.reset() end)
     end
 
     closeBtn.Activated:Connect(function()
@@ -2479,7 +2190,7 @@ function open3DModal(instance)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- SOURCE VIEWER MODAL
+-- SOURCE VIEWER
 -- ═══════════════════════════════════════════════════════════════════════════════
 function openSourceViewer(title, source)
     local old = Gui:FindFirstChild("SourceViewer")
@@ -2502,7 +2213,6 @@ function openSourceViewer(title, source)
     sv.Parent = Gui
     round(sv, 5)
     stroke(sv, C.Green, 1.3)
-    gradient(sv, C.WinTop, C.WinBottom, 90)
 
     local header = Instance.new("Frame")
     header.Size = UDim2.new(1, 0, 0, 28)
@@ -2510,21 +2220,12 @@ function openSourceViewer(title, source)
     header.BorderSizePixel = 0
     header.Active = true
     header.Parent = sv
-    gradient(header, C.PanelHover, C.PanelDark, 90)
-
-    local hIcon = Instance.new("ImageLabel")
-    hIcon.Size = UDim2.new(0, 12, 0, 12)
-    hIcon.Position = UDim2.new(0, 8, 0.5, -6)
-    hIcon.BackgroundTransparency = 1
-    hIcon.Image = Icons.fileCode
-    hIcon.ImageColor3 = C.GreenBr
-    hIcon.Parent = header
 
     local hTitle = Instance.new("TextLabel")
     hTitle.Size = UDim2.new(1, -90, 1, 0)
-    hTitle.Position = UDim2.new(0, 26, 0, 0)
+    hTitle.Position = UDim2.new(0, 10, 0, 0)
     hTitle.BackgroundTransparency = 1
-    hTitle.Text = title .. " — Source (" .. tostring(#source) .. " chars)"
+    hTitle.Text = title .. " (" .. tostring(#source) .. " chars)"
     hTitle.TextColor3 = C.White
     hTitle.Font = Enum.Font.GothamBold
     hTitle.TextSize = 10
@@ -2571,7 +2272,6 @@ function openSourceViewer(title, source)
     scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
     scroll.Parent = sv
     round(scroll, 3)
-    stroke(scroll, C.Border, 1)
 
     local codeLabel = Instance.new("TextLabel")
     codeLabel.Position = UDim2.new(0, 8, 0, 8)
@@ -2649,7 +2349,6 @@ local function sectionHeader(title, icon)
     t.Parent = h
 
     h.Parent = PropsScroll
-    return h
 end
 
 local function propRow(name, value, color)
@@ -2681,7 +2380,6 @@ local function propRow(name, value, color)
     v.Parent = row
 
     row.Parent = PropsScroll
-    return row
 end
 
 local function makeTextInput(parent, x, width, value, cb)
@@ -2697,8 +2395,6 @@ local function makeTextInput(parent, x, width, value, cb)
     box.TextXAlignment = Enum.TextXAlignment.Left
     box.ClearTextOnFocus = false
     round(box, 2)
-    stroke(box, C.Border, 1)
-    padding(box, 3, 2, 0, 0)
     box.Parent = parent
     box.FocusLost:Connect(function()
         if cb then pcall(cb, box.Text) end
@@ -2725,7 +2421,6 @@ local function inputRow(label, value, onCommit)
     local bw = contentWidth() - 44
     makeTextInput(row, 44, bw, value, onCommit)
     row.Parent = PropsScroll
-    return row
 end
 
 local function tripleInput(label, vals, cbX, cbY, cbZ)
@@ -2751,7 +2446,6 @@ local function tripleInput(label, vals, cbX, cbY, cbZ)
     makeTextInput(row, 44 + (bw + 2) * 2, bw, tostring(vals[3]), cbZ)
 
     row.Parent = PropsScroll
-    return row
 end
 
 local function actionGrid(specs)
@@ -2776,7 +2470,6 @@ local function actionGrid(specs)
         btn.AutoButtonColor = false
         btn.Parent = row
         round(btn, 3)
-        stroke(btn, spec.color or C.Blue, 1, 0.55)
 
         local ic = Instance.new("ImageLabel")
         ic.Size = UDim2.new(0, 13, 0, 13)
@@ -2803,7 +2496,6 @@ local function actionGrid(specs)
     end
 
     row.Parent = PropsScroll
-    return row
 end
 
 local function pairButtons(specA, specB)
@@ -2826,7 +2518,6 @@ local function pairButtons(specA, specB)
         btn.AutoButtonColor = false
         btn.Parent = row
         round(btn, 3)
-        stroke(btn, spec.color or C.Blue, 1, 0.55)
 
         local ic = Instance.new("ImageLabel")
         ic.Size = UDim2.new(0, 12, 0, 12)
@@ -2854,7 +2545,6 @@ local function pairButtons(specA, specB)
     mk(specA, 0)
     mk(specB, bw + gap)
     row.Parent = PropsScroll
-    return row
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -2862,8 +2552,7 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════════
 local function build3DSection(instance)
     local can3D = false
-    if instance:IsA("BasePart") or instance:IsA("Model") then
-        can3D = true
+    if instance:IsA("BasePart") or instance:IsA("Model") then can3D = true
     elseif instance:IsA("Folder") then
         for _, d in ipairs(instance:GetChildren()) do
             if d:IsA("BasePart") or d:IsA("Model") then can3D = true; break end
@@ -2875,8 +2564,7 @@ local function build3DSection(instance)
 
     local panelH = PropsPanel.AbsoluteSize.Y
     if not panelH or panelH <= 0 then panelH = Win.Size.Y.Offset end
-    local previewH = math.clamp(math.floor(panelH * 0.34), 84, 128)
-    if State.compact then previewH = math.clamp(previewH, 82, 112) end
+    local previewH = math.clamp(math.floor(panelH * 0.32), 82, 120)
 
     local wrap = Instance.new("Frame")
     wrap.Size = UDim2.new(1, 0, 0, previewH)
@@ -2885,7 +2573,6 @@ local function build3DSection(instance)
     wrap.ClipsDescendants = true
     wrap.Parent = PropsScroll
     round(wrap, 3)
-    stroke(wrap, C.Border, 1)
 
     local previewW = contentWidth()
     local vpf, cleanup, controls = buildViewport3D(wrap, instance, previewW, previewH, false)
@@ -2920,16 +2607,12 @@ local function build3DSection(instance)
     ctrlBar.Parent = wrap
     round(ctrlBar, 3)
 
-    local ctrlLayout = Instance.new("UIListLayout")
-    ctrlLayout.FillDirection = Enum.FillDirection.Horizontal
-    ctrlLayout.Padding = UDim.new(0, 2)
-    ctrlLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-    ctrlLayout.Parent = ctrlBar
-    padding(ctrlBar, 2, 2, 0, 0)
-
-    local function mkMini(icon, color, cb, isActiveFn)
+    local bx = 2
+    local function mkMini(icon, color, cb)
         local b = Instance.new("TextButton")
         b.Size = UDim2.new(0, 24, 0, 17)
+        b.Position = UDim2.new(0, bx, 0.5, -8)
+        bx = bx + 26
         b.BackgroundColor3 = color or C.Panel
         b.BackgroundTransparency = 0.45
         b.Text = ""
@@ -2938,7 +2621,6 @@ local function build3DSection(instance)
         b.ZIndex = 8
         b.Parent = ctrlBar
         round(b, 2)
-        stroke(b, color or C.Border, 1, 0.5)
 
         local ic = Instance.new("ImageLabel")
         ic.Size = UDim2.new(0, 11, 0, 11)
@@ -2949,18 +2631,10 @@ local function build3DSection(instance)
         ic.ZIndex = 8
         ic.Parent = b
 
-        b.Activated:Connect(function()
-            if cb then cb() end
-            if isActiveFn then
-                local on = isActiveFn()
-                b.BackgroundColor3 = on and C.Blue or (color or C.Panel)
-                b.BackgroundTransparency = on and 0.2 or 0.45
-            end
-        end)
-        return b
+        b.Activated:Connect(cb)
     end
 
-    mkMini(Icons.rotate3d, C.Blue, function() controls.rotate() end, controls.isRotating)
+    mkMini(Icons.rotate3d, C.Blue, function() controls.rotate() end)
     mkMini(Icons.zoomIn, C.Green, function() controls.zoomIn() end)
     mkMini(Icons.zoomOut, C.Green, function() controls.zoomOut() end)
     mkMini(Icons.refresh, C.Blue, function() controls.reset() end)
@@ -2977,21 +2651,14 @@ local function build3DSection(instance)
         end)
     end
     mkMini(Icons.maximize, C.Red, function() open3DModal(instance) end)
-
-    task.delay(0.05, function()
-        PropsScroll.CanvasSize = UDim2.new(0, 0, 0, PropsLayout.AbsoluteContentSize.Y + 10)
-    end)
 end
 
 local function buildScriptSection(instance)
     sectionHeader("SCRIPT", Icons.fileCode)
-
     local size = 0
     pcall(function() size = #instance.Source end)
     propRow("Source", tostring(size) .. " chars", C.Green)
     propRow("Enabled", tostring(instance.Enabled), C.Green)
-    local okClass, rc = pcall(function() return instance.RunContext.Name end)
-    if okClass and rc then propRow("RunContext", rc, C.BlueBr) end
 
     pairButtons(
         { label = "Copy Source", icon = Icons.copy, color = C.Green, cb = function()
@@ -3031,19 +2698,6 @@ local function buildPartSection(instance)
             local s = instance.Size; pcall(function() instance.Size = Vector3.new(s.X, s.Y, math.max(0.05, n)) end) end
     )
 
-    tripleInput("Rotation",
-        { instance.Orientation.X, instance.Orientation.Y, instance.Orientation.Z },
-        function(v) local n = tonumber(v); if not n then return end
-            local o = instance.Orientation
-            pcall(function() instance.CFrame = CFrame.new(instance.Position) * CFrame.Angles(math.rad(n), math.rad(o.Y), math.rad(o.Z)) end) end,
-        function(v) local n = tonumber(v); if not n then return end
-            local o = instance.Orientation
-            pcall(function() instance.CFrame = CFrame.new(instance.Position) * CFrame.Angles(math.rad(o.X), math.rad(n), math.rad(o.Z)) end) end,
-        function(v) local n = tonumber(v); if not n then return end
-            local o = instance.Orientation
-            pcall(function() instance.CFrame = CFrame.new(instance.Position) * CFrame.Angles(math.rad(o.X), math.rad(o.Y), math.rad(n)) end) end
-    )
-
     local col = instance.Color
     tripleInput("Color",
         { math.floor(col.R * 255), math.floor(col.G * 255), math.floor(col.B * 255) },
@@ -3062,7 +2716,6 @@ local function buildPartSection(instance)
 
     propRow("Material", instance.Material.Name, C.BlueBr)
     propRow("Anchored", tostring(instance.Anchored), instance.Anchored and C.Green or C.TextDim)
-    propRow("CanCollide", tostring(instance.CanCollide), instance.CanCollide and C.Green or C.TextDim)
 end
 
 local function buildValueSection(instance)
@@ -3113,8 +2766,6 @@ local function buildValueSection(instance)
             function(s) local n = tonumber(s); if not n then return end
                 local cur = instance.Value; pcall(function() instance.Value = Color3.new(cur.R, cur.G, math.clamp(n, 0, 255) / 255) end) end
         )
-    else
-        pcall(function() propRow("Value", tostring(instance.Value), C.Green) end)
     end
 end
 
@@ -3144,7 +2795,6 @@ local function buildInfoSection(instance)
     propRow("Parent", parent and parent.Name or "nil", C.Text)
     pcall(function() propRow("Children", tostring(#instance:GetChildren()), C.Text) end)
     pcall(function() propRow("Descendants", tostring(countDescendants(instance, 3000)), C.Text) end)
-    pcall(function() propRow("Archivable", tostring(instance.Archivable), instance.Archivable and C.Green or C.TextDim) end)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
@@ -3189,8 +2839,7 @@ function openPropsFor(instance, force)
             else showToast("Copy failed", C.Red) end
         end },
         { label = "Name", icon = Icons.type, color = C.Green, cb = function()
-            if copyToClipboard(instance.Name) then showToast("Name copied ✓", C.Green)
-            else showToast("Copy failed", C.Red) end
+            if copyToClipboard(instance.Name) then showToast("Name copied ✓", C.Green) end
         end },
         { label = "Clone", icon = Icons.copy, color = C.Blue, cb = function()
             pcall(function()
@@ -3314,25 +2963,20 @@ function openContextMenu(instance, position)
     addContextItem("Copy Path", Icons.copy, C.Green, function(t)
         local r = copyToClipboard(pathOf(t))
         if r == true then showToast("Path copied ✓", C.Green)
-        elseif r == "file" then showToast("Saved to file ✓", C.Blue)
+        elseif r == "file" then showToast("Saved ✓", C.Blue)
         else showToast("Clipboard failed", C.Red) end
     end)
     addContextItem("Copy Name", Icons.type, C.Green, function(t)
-        if copyToClipboard(t.Name) then showToast("Name copied ✓", C.Green)
-        else showToast("Clipboard failed", C.Red) end
+        if copyToClipboard(t.Name) then showToast("Name copied ✓", C.Green) end
     end)
     addContextItem("Copy Class", Icons.info, C.Green, function(t)
-        if copyToClipboard(t.ClassName) then showToast("Class copied ✓", C.Green)
-        else showToast("Clipboard failed", C.Red) end
+        if copyToClipboard(t.ClassName) then showToast("Class copied ✓", C.Green) end
     end)
     addContextItem("Select & Locate", Icons.target, C.Blue, function(t)
         selectInstance(t, { skipHistory = true, scroll = true, openProps = true })
     end)
-
     if instance:IsA("BasePart") or instance:IsA("Model") or instance:IsA("Folder") then
-        addContextItem("View 3D", Icons.boxes, C.Blue, function(t)
-            open3DModal(t)
-        end)
+        addContextItem("View 3D", Icons.boxes, C.Blue, function(t) open3DModal(t) end)
     end
     if instance:IsA("BaseScript") then
         addContextItem("View Source", Icons.fileCode, C.Blue, function(t)
@@ -3341,10 +2985,7 @@ function openContextMenu(instance, position)
             else showToast("Cannot read source", C.Red) end
         end)
     end
-
-    addContextItem("Properties", Icons.sliders, C.Blue, function(t)
-        openPropsFor(t, true)
-    end)
+    addContextItem("Properties", Icons.sliders, C.Blue, function(t) openPropsFor(t, true) end)
 
     if bm then
         addContextItem("Remove Bookmark", Icons.starOff, C.Red, function(t)
@@ -3355,15 +2996,11 @@ function openContextMenu(instance, position)
             toggleBookmark(t); showToast("Bookmarked ★", C.Green); scheduleRender()
         end)
     end
-
     addContextItem("Expand All Below", Icons.chevronsDown, C.Blue, function(t)
         expandAll(t); scheduleRender()
     end)
     addContextItem("Collapse All Below", Icons.chevronsRight, C.Blue, function(t)
         collapseAll(t); scheduleRender()
-    end)
-    addContextItem("Copy Parent Path", Icons.arrowUp, C.Blue, function(t)
-        if t.Parent and copyToClipboard(pathOf(t.Parent)) then showToast("Parent copied ✓", C.Blue) end
     end)
 
     local menuW = 176
@@ -3402,8 +3039,13 @@ local function collapseAllTop()
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- SEARCH / TOOLBAR / EVENTS
+-- BUTTONS / EVENTS
 -- ═══════════════════════════════════════════════════════════════════════════════
+BtnFilter.Activated:Connect(function()
+    FilterMenu.Visible = not FilterMenu.Visible
+    if FilterMenu.Visible then refreshFilterRows() end
+end)
+
 SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
     State.filter = SearchBox.Text
     scheduleRender()
@@ -3415,9 +3057,15 @@ ClearSearch.Activated:Connect(function()
     scheduleRender()
 end)
 
-BtnExpand.Activated:Connect(function() expandAllTop(); showToast("All expanded", C.Green); scheduleRender() end)
-BtnCollapse.Activated:Connect(function() collapseAllTop(); showToast("All collapsed", C.Blue); scheduleRender() end)
-BtnRefresh.Activated:Connect(function() showToast("Refreshed", C.Blue); scheduleRender() end)
+BtnExpand.Activated:Connect(function()
+    expandAllTop(); showToast("All expanded", C.Green); scheduleRender()
+end)
+BtnCollapse.Activated:Connect(function()
+    collapseAllTop(); showToast("All collapsed", C.Blue); scheduleRender()
+end)
+BtnRefresh.Activated:Connect(function()
+    showToast("Refreshed", C.Blue); scheduleRender()
+end)
 BtnBookmark.Activated:Connect(function()
     if not State.selected then showToast("Select something first", C.Red); return end
     local added = toggleBookmark(State.selected)
@@ -3429,8 +3077,11 @@ Btn3D.Activated:Connect(function()
     if State.selected:IsA("BasePart") or State.selected:IsA("Model") or State.selected:IsA("Folder") then
         open3DModal(State.selected)
     else
-        showToast("3D view only for Parts/Models", C.Red)
+        showToast("3D only for Parts/Models", C.Red)
     end
+end)
+BtnPick.Activated:Connect(function()
+    setPickMode(not State.pickMode)
 end)
 BtnProps.Activated:Connect(function()
     if not State.selected then showToast("Select something first", C.Red); return end
@@ -3440,7 +3091,7 @@ BtnCopy.Activated:Connect(function()
     if not State.selected then showToast("Select something first", C.Red); return end
     local r = copyToClipboard(pathOf(State.selected))
     if r == true then showToast("Path copied ✓", C.Green)
-    elseif r == "file" then showToast("Saved to explorer_path.txt", C.Blue)
+    elseif r == "file" then showToast("Saved to file ✓", C.Blue)
     else showToast("Clipboard unavailable", C.Red) end
 end)
 BtnBack.Activated:Connect(function()
@@ -3496,7 +3147,6 @@ CloseBtn.Activated:Connect(function()
     closeContextMenu()
     closeProps()
     closeFilterMenu()
-    ToggleBadge.Visible = true
 end)
 
 ToggleBtn.Activated:Connect(function()
@@ -3504,19 +3154,17 @@ ToggleBtn.Activated:Connect(function()
     Win.Visible = State.windowOpen
     WinShadow.Visible = State.windowOpen
     if State.windowOpen then
-        ToggleBadge.Visible = false
         updateLayout()
         scheduleRender()
     else
         closeContextMenu()
         closeProps()
         closeFilterMenu()
-        ToggleBadge.Visible = true
     end
 end)
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- OUTSIDE CLICK → CLOSE POPUPS
+-- OUTSIDE CLICK CLOSES POPUPS
 -- ═══════════════════════════════════════════════════════════════════════════════
 UserInputService.InputBegan:Connect(function(input)
     if input.UserInputType ~= Enum.UserInputType.MouseButton1 and
@@ -3548,26 +3196,7 @@ UserInputService.InputBegan:Connect(function(input)
 end)
 
 -- ═══════════════════════════════════════════════════════════════════════════════
--- KEYBOARD SHORTCUTS (desktop)
--- ═══════════════════════════════════════════════════════════════════════════════
-UserInputService.InputBegan:Connect(function(input, processed)
-    if processed then return end
-    if input.KeyCode == Enum.KeyCode.F5 then
-        scheduleRender(); showToast("Refreshed", C.Blue)
-    elseif input.KeyCode == Enum.KeyCode.Delete then
-        if State.selected and State.selected.Parent then
-            pcall(function() State.selected:Destroy() end)
-            showToast("Deleted", C.Red)
-            closeProps()
-            scheduleRender()
-        end
-    elseif input.KeyCode == Enum.KeyCode.F then
-        if not SearchBox:IsFocused() then SearchBox:CaptureFocus() end
-    end
-end)
-
--- ═══════════════════════════════════════════════════════════════════════════════
--- AUTO-REFRESH WATCHERS
+-- AUTO-REFRESH
 -- ═══════════════════════════════════════════════════════════════════════════════
 local watchers = {}
 local function watch(instance)
@@ -3596,6 +3225,8 @@ end)
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- INIT
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- Expand Workspace + Players + ReplicatedStorage by default
+State.expanded[Workspace] = true
 for _, s in ipairs(game:GetChildren()) do
     if s.Name == "Players" or s.Name == "ReplicatedStorage" then
         State.expanded[s] = true
@@ -3610,16 +3241,16 @@ if Workspace.CurrentCamera then
 end
 
 refreshFilterRows()
-refreshPickBtn()
 
+-- Delayed init to ensure sizes settled
 task.spawn(function()
-    task.wait(0.08)
+    task.wait(0.1)
     updateLayout()
-    scheduleRender()
-    task.wait(0.25)
+    renderNow()
+    task.wait(0.3)
     updateLayout()
-    scheduleRender()
-    showToast("Explorer v8.0 ready ✓", C.Green)
+    renderNow()
+    showToast("Explorer v9.0 ready ✓", C.Green)
 end)
 
 _G.copyExplorerPath = function()
@@ -3630,4 +3261,4 @@ _G.copyExplorerPath = function()
     end
 end
 
-print("[RobloxExplorer v8.0] Loaded — Fixed paths + World Pick + Smart Icons")
+print("[RobloxExplorer v9.0] Loaded — Stable Mobile Edition")
