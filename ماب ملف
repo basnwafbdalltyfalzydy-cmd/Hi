@@ -1,0 +1,568 @@
+workspace.enemies
+workspace.BossFolder
+esp سوي لهن اوتو فارم و
+
+Players.ioiok606.leaderstats.Cash
+Players.ioiok606.leaderstats.Level
+Players.ioiok606.leaderstats.Kills
+سويهن احصائيات لاعب
+
+-- workspace.zayaa32112.Guns.GunController
+-- إرسال أحداث للسيرفر (RemoteEvent) • التحكم بالكاميرا • حركة اللاعب أو الشخصية • التقاط إدخال اللاعب
+(function()
+	local v1 = game.Players.LocalPlayer
+	local v_u_2 = workspace.CurrentCamera
+	local _ = v1.Character
+	repeat
+		wait(0)
+		local v3 = v1.Character
+	until v3
+	local v_u_4 = v3:WaitForChild("Humanoid")
+	local v_u_5 = script.Parent
+	local v_u_6 = v_u_5:WaitForChild("Handle")
+	local v_u_7 = game:GetService("UserInputService")
+	local v_u_8 = v1.PlayerGui:WaitForChild("Aim")
+	local v9 = require(game.ReplicatedStorage:WaitForChild("ClientModules"):WaitForChild("ObjectPool"))
+	local v_u_10 = require(game.ReplicatedStorage:WaitForChild("GunData"))[v_u_5.Name]
+	local v_u_11 = require(game.ReplicatedStorage.MouseModule);
+	({}).bullets_per_shot = v_u_10.BulletsPerShot
+	local v_u_12 = v_u_10.Firerate
+	local v_u_13 = v_u_10.Length
+	local v_u_14 = v_u_10.Spread.Min
+	local v_u_15 = v_u_10.Spread.Max
+	local v_u_16 = v_u_14
+	local v_u_17 = v_u_10.Spread.Inc
+	local v_u_18 = v_u_10.Spread.Rec
+	local v_u_19 = v_u_10.BulletsPerShot
+	local _ = v_u_10.ShellSize
+	local _ = v_u_10.ShellColor
+	local _ = v_u_10.ShellPower
+	local v_u_20 = v_u_10.Automatic
+	local v21 = v_u_10.Type
+	local v_u_22 = {}
+	local v23 = Instance.new("Animation")
+	v23.Name = "EquipAnim"
+	v23.Parent = v_u_5
+	local v24 = Instance.new("Animation")
+	v24.Name = "IdleAnim"
+	v24.Parent = v_u_5
+	v_u_5:WaitForChild("EquipAnim").AnimationId = v21 == "AssaultRifle" and "rbxassetid://1180971748" or "rbxassetid://1180972485"
+	v_u_5:WaitForChild("IdleAnim").AnimationId = v21 == "AssaultRifle" and "rbxassetid://1180972937" or "rbxassetid://1180973290"
+	local _ = v21 == "AssaultRifle"
+	local v_u_25 = v9.new(v_u_12 * v_u_19)
+	local v26 = 0
+	local v_u_27 = tick()
+	local v28 = tick()
+	local v29 = false
+	local v30 = false
+	local v_u_31 = v30
+	local v_u_32 = v26
+	local v_u_33 = v28
+	local v_u_34 = v29
+	local v_u_35 = {}
+	local v_u_36 = false
+	for v37 = 1, 4 do
+		local v38 = nil
+		if v37 == 1 then
+			v38 = Vector2.new(0, 1)
+		elseif v37 == 2 then
+			v38 = Vector2.new(1, 0)
+		elseif v37 == 3 then
+			v38 = Vector2.new(0, -1)
+		elseif v37 == 4 then
+			v38 = Vector2.new(-1, 0)
+		end
+		local v39 = Instance.new("Frame")
+		v39.Size = UDim2.new(0, 1 + v38.x * 18, 0, 1 + v38.y * 18)
+		v39.BorderSizePixel = 1
+		v39.BackgroundColor3 = Color3.new(1, 1, 1)
+		v39.BorderColor3 = Color3.new(0.6, 0.6, 0.6)
+		v39.Position = UDim2.new(0, v38.x * 18, 0, v38.y * 18)
+		if v37 == 2 or v37 == 3 then
+			v39.Position = v39.Position + UDim2.new(0, v38.x, 0, v38.y)
+		end
+		v39.Visible = false
+		v39.Parent = v_u_8.Frame
+		v_u_35[#v_u_35 + 1] = {
+			["f"] = v39,
+			["dir"] = v38
+		}
+	end
+	game:GetService("UserInputService")
+	local v_u_40 = nil
+	v_u_7.InputBegan:connect(function(p_u_41, p42)
+		-- upvalues: (ref) v_u_40, (copy) v_u_7, (ref) v_u_31, (copy) v_u_5, (ref) v_u_34, (ref) v_u_33, (copy) v_u_12, (ref) v_u_32
+		if not p42 then
+			if p_u_41.UserInputType == Enum.UserInputType.MouseButton1 or (p_u_41.UserInputType == Enum.UserInputType.Touch or p_u_41.KeyCode == Enum.KeyCode.ButtonR2) then
+				if v_u_40 then
+					v_u_40:Disconnect()
+					v_u_40 = nil
+				end
+				v_u_40 = v_u_7.InputEnded:connect(function(p43, p44)
+					-- upvalues: (copy) p_u_41, (ref) v_u_40, (ref) v_u_31, (ref) v_u_5
+					if not p44 then
+						if p43 == p_u_41 then
+							v_u_40:Disconnect()
+							if v_u_31 then
+								v_u_31 = false
+								v_u_5.Origin.PointLight.Enabled = false
+							end
+						end
+					end
+				end)
+				if v_u_34 and tick() - v_u_33 > 1 / v_u_12 then
+					v_u_31 = true
+					v_u_32 = 1 / v_u_12 + 0.01
+				end
+			end
+		end
+	end)
+	local v_u_45 = 0
+	local function v_u_91(p46) -- name: updater
+		-- upvalues: (copy) v_u_5, (ref) v_u_36, (ref) v_u_16, (copy) v_u_11, (copy) v_u_35, (copy) v_u_8, (ref) v_u_34, (ref) v_u_27, (copy) v_u_6, (ref) v_u_31, (copy) v_u_4, (copy) v_u_20, (ref) v_u_32, (copy) v_u_12, (ref) v_u_33, (copy) v_u_19, (copy) v_u_13, (copy) v_u_10, (ref) v_u_45, (copy) v_u_2, (copy) v_u_25, (copy) v_u_17, (copy) v_u_14, (copy) v_u_15, (copy) v_u_18
+		if v_u_5.Equipped then
+			if v_u_36 then
+				local v47 = 2 + v_u_16 * 100
+				local v48 = Vector2.new(v_u_11.X, v_u_11.Y)
+				for _, v49 in next, v_u_35 do
+					local v50 = Vector2.new(v49.dir.x == -1 and 0.5 or 0, v49.dir.y == -1 and 0.5 or 0)
+					local v51 = v49.f
+					local v52 = UDim2.new
+					local v53 = v50.x + v49.dir.x * v47
+					local v54 = math.ceil(v53)
+					local v55 = v50.y + v49.dir.y * v47
+					v51.Position = v52(0, v54, 0, (math.ceil(v55)))
+				end
+				v_u_8.Frame.Position = UDim2.new(0, v48.X, 0, v48.Y)
+				if not v_u_34 and (v_u_36 and tick() - v_u_27 > 0.4) then
+					v_u_34 = true
+					v_u_6.Transparency = 0
+				end
+				v_u_5.Origin.PointLight.Enabled = false
+			end
+			if v_u_31 and v_u_4.Health > 0 then
+				if v_u_20 then
+					v_u_32 = v_u_32 + p46
+				elseif _G.Shiftlock then
+					v_u_32 = v_u_32 + p46 / 1.8
+				end
+				if v_u_32 > 1 / v_u_12 then
+					v_u_33 = tick()
+					local v56 = v_u_32 / (1 / v_u_12)
+					local v57 = math.floor(v56)
+					v_u_32 = 0
+					v_u_5.Origin.Fire:Emit(5)
+					v_u_6.Fire:Play()
+					v_u_5.Origin.PointLight.Enabled = true
+					local v58 = v_u_5.Origin.Position
+					for _ = 1, v_u_19 * v57 do
+						local v59 = v_u_16 * math.random() - v_u_16 / 2
+						local v60 = v_u_16 * math.random() - v_u_16 / 2
+						local v61 = v_u_16 * math.random() - v_u_16 / 2
+						local v62 = Vector3.new(v59, v60, v61) * 0.2
+						local v63 = (CFrame.new(v58, v_u_11.Hit.p) * CFrame.Angles(v62.x, v62.y, v62.z)).lookVector * v_u_13
+						local v64 = Ray.new(v58, v63)
+						local v65, v66, v67 = workspace:FindPartOnRayWithWhitelist(v64, {
+							workspace.map,
+							workspace.enemies,
+							workspace.BossFolder,
+							workspace.cosmetic
+						})
+						game.ReplicatedStorage.Gun:FireServer({
+							["Name"] = v_u_5.Name,
+							["Hit"] = v65,
+							["Origin"] = v58,
+							["Pos"] = v66,
+							["Normal"] = v67,
+							["Direction"] = v63
+						})
+						local v68 = v65 and v65.Parent
+						if v68 then
+							v68 = v65.Parent:FindFirstChild("Humanoid")
+						end
+						local v69 = CFrame.new(v58, v66)
+						local v70 = Instance.new("Attachment")
+						local v71 = Instance.new("Attachment")
+						local v72 = _G.trailPool:GetInstance("Trail", false, true)
+						v72.Enabled = true
+						v72.Color = v_u_10.BulletColor
+						v72.Attachment0 = v70
+						v72.Attachment1 = v71
+						v70.Position = v58
+						v71.Position = v58
+						v70.Parent = workspace.Terrain
+						v71.Parent = workspace.Terrain
+						v72.Parent = workspace.Terrain
+						local v73 = _G.Bullets
+						local v74 = {
+							["t"] = nil,
+							["a0"] = nil,
+							["a1"] = nil,
+							["l"] = nil,
+							["dir"] = nil,
+							["s"] = 0,
+							["t"] = v72,
+							["a0"] = v70,
+							["a1"] = v71,
+							["l"] = (v58 - v66).magnitude,
+							["dir"] = v69
+						}
+						table.insert(v73, v74)
+						if not v65 or v65.Transparency >= 1 and (not v68 and v65.Name ~= "Meteorite") then
+							continue
+						end
+						if v68 or v65.Name == "Meteorite" then
+							v_u_8.hitsound:Play()
+							v_u_45 = 0.5
+							if v65.Name == "Head" then
+								v_u_8.hitmarker.ImageColor3 = Color3.new(1, 0, 0)
+							else
+								v_u_8.hitmarker.ImageColor3 = Color3.new(1, 1, 1)
+							end
+						end
+						if v68 or (v65:FindFirstChildOfClass("SpecialMesh") or (v_u_2.CFrame.p - v66).magnitude >= 300) then
+							continue
+						end
+						local v75 = CFrame.new(v66, v66 + v67) * CFrame.new(0, 0, 0.05) * CFrame.Angles(0, 0, math.random() * 3.1415 * 2)
+						local v76 = v_u_25:GetInstance("Part", true)
+						local v77 = _G.ReturnPool
+						local v78 = {
+							["tick"] = nil,
+							["lifetime"] = 3,
+							["pool"] = nil,
+							["obj"] = nil,
+							["tick"] = tick(),
+							["pool"] = v_u_25,
+							["obj"] = v76
+						}
+						table.insert(v77, v78)
+						v76.CFrame = v75
+						v76.Decal.Color3 = v65.BrickColor.Color:lerp(Color3.new(0, 0, 0), 0.1)
+						if not v65.Anchored then
+							v76.Anchored = false
+							v76:BreakJoints()
+							local v79 = Instance.new("Weld")
+							v79.Part0 = v65
+							v79.Part1 = v76
+							local v80 = CFrame.new(v65.Position)
+							v79.C0 = v65.CFrame:inverse() * v80
+							v79.C1 = v75:inverse() * v80
+							v79.Parent = v76
+						end
+						v76.Parent = v65
+					end
+					local v81 = v_u_16 + v_u_17
+					local v82 = v_u_14
+					local v83 = v_u_15
+					v_u_16 = math.clamp(v81, v82, v83)
+				else
+					local v84 = v_u_16 - v_u_18 * p46
+					local v85 = v_u_14
+					local v86 = v_u_15
+					v_u_16 = math.clamp(v84, v85, v86)
+				end
+			else
+				local v87 = v_u_16 - v_u_18 * p46
+				local v88 = v_u_14
+				local v89 = v_u_15
+				v_u_16 = math.clamp(v87, v88, v89)
+			end
+			v_u_8.hitmarker.Position = UDim2.new(0, v_u_11.X - 20, 0, v_u_11.Y - 20)
+			v_u_8.hitmarker.ImageTransparency = 1 - v_u_45 * 2
+			v_u_8.hitmarker.Visible = v_u_45 > 0
+			local v90 = v_u_45 - p46
+			v_u_45 = math.clamp(v90, 0, 0.5)
+		end
+	end
+	v_u_5.Equipped:connect(function()
+		-- upvalues: (copy) v_u_91, (copy) v_u_5, (copy) v_u_10, (copy) v_u_6, (ref) v_u_36, (copy) v_u_8, (copy) v_u_35, (copy) v_u_7, (ref) v_u_27, (copy) v_u_22, (copy) v_u_4
+		con = game:GetService("RunService").Heartbeat:connect(v_u_91)
+		v_u_5.Origin.PointLight.Color = v_u_10.BulletColor.Keypoints[1].Value
+		v_u_6.Transparency = 1
+		v_u_36 = true
+		v_u_8.Frame.Visible = true
+		for _, v92 in next, v_u_35 do
+			v92.f.Visible = true
+		end
+		v_u_7.MouseIconEnabled = false
+		v_u_27 = tick()
+		v_u_6.Equip:Play()
+		v_u_22.Equip = v_u_4:LoadAnimation(v_u_5.EquipAnim)
+		v_u_22.Idle = v_u_4:LoadAnimation(v_u_5.IdleAnim)
+		v_u_22.Equip:Play(nil, nil, 2)
+		wait(0.1)
+		if v_u_36 then
+			v_u_22.Idle:Play()
+		end
+		_G.EnableMobileMouseLock(true)
+	end)
+	v_u_5.Unequipped:connect(function()
+		-- upvalues: (ref) v_u_36, (ref) v_u_34, (copy) v_u_8, (copy) v_u_35, (copy) v_u_7, (copy) v_u_22, (ref) v_u_31, (copy) v_u_5
+		con:disconnect()
+		con = nil
+		v_u_36 = false
+		v_u_34 = false
+		_G.EnableMobileMouseLock(false)
+		v_u_8.hitmarker.Visible = false
+		v_u_8.Frame.Visible = false
+		for _, v93 in next, v_u_35 do
+			v93.f.Visible = false
+		end
+		v_u_7.MouseIconEnabled = true
+		for _, v94 in next, v_u_22 do
+			v94:Stop()
+		end
+		if v_u_31 then
+			v_u_31 = false
+			v_u_5.Origin.PointLight.Enabled = false
+		end
+	end)
+	v_u_5.Destroying:connect(function()
+		-- upvalues: (ref) v_u_36, (ref) v_u_34, (copy) v_u_8, (copy) v_u_35, (copy) v_u_7, (copy) v_u_22, (ref) v_u_31, (copy) v_u_5
+		if con then
+			con:disconnect()
+			con = nil
+		end
+		v_u_36 = false
+		v_u_34 = false
+		v_u_8.hitmarker.Visible = false
+		v_u_8.Frame.Visible = false
+		for _, v95 in next, v_u_35 do
+			v95.f.Visible = false
+		end
+		v_u_7.MouseIconEnabled = true
+		for _, v96 in next, v_u_22 do
+			v96:Stop()
+		end
+		if v_u_31 then
+			v_u_31 = false
+			v_u_5.Origin.PointLight.Enabled = false
+		end
+	end)
+end)()
+
+-- workspace.zayaa32112.Guns.KnifeController
+-- استدعاء دوال السيرفر (RemoteFunction) • حركة اللاعب أو الشخصية • التقاط إدخال اللاعب
+game:GetService("Players")
+local v1 = game:GetService("ReplicatedStorage")
+local v_u_2 = v1:WaitForChild("forhackers")
+local v_u_3 = v_u_2.InvokeServer
+local v_u_4 = game:GetService("UserInputService")
+local v_u_5 = script.Parent
+local v_u_6 = v_u_5:WaitForChild("Handle")
+local v7 = game.Players.LocalPlayer
+local v_u_8 = v7.Character or v7.CharacterAdded:wait()
+local v_u_9 = v_u_8:WaitForChild("Humanoid")
+local v_u_10 = false
+local v_u_11 = false
+local v_u_12 = false
+local v_u_13 = require(game.ReplicatedStorage.MouseModule)
+local v_u_14 = v_u_5:WaitForChild("Idle")
+local v_u_15 = v_u_13.Icon
+local v_u_16 = require(v1:WaitForChild("KnifeData"))[v_u_5.Name]
+local v_u_17 = v7:WaitForChild("PlayerGui"):WaitForChild("Controls"):WaitForChild("Throw")
+v_u_17.Visible = false
+local v_u_18 = v7:WaitForChild("PlayerGui"):WaitForChild("MainInterface"):WaitForChild("HoldTo")
+v_u_18.Visible = false
+local v_u_19 = true
+local v_u_20 = false
+local v_u_21 = {}
+local v_u_22 = nil
+local v_u_23 = Instance.new("Animation")
+v_u_23.AnimationId = "rbxassetid://1251198151"
+local v_u_24 = Instance.new("Animation")
+v_u_24.AnimationId = "rbxassetid://1251201894"
+local v_u_25 = nil
+local v_u_26 = nil
+v_u_5.Equipped:connect(function()
+	-- upvalues: (copy) v_u_21, (copy) v_u_9, (copy) v_u_5, (ref) v_u_22, (copy) v_u_14, (ref) v_u_25, (copy) v_u_23, (ref) v_u_26, (copy) v_u_24, (copy) v_u_13, (ref) v_u_10, (ref) v_u_20, (copy) v_u_4, (copy) v_u_17, (copy) v_u_18
+	_G.EnableMobileMouseLock(true, true)
+	v_u_21[1] = v_u_9:LoadAnimation(v_u_5["Hit" .. 1])
+	v_u_21[2] = v_u_9:LoadAnimation(v_u_5["Hit" .. 2])
+	v_u_21[3] = v_u_9:LoadAnimation(v_u_5["Hit" .. 3])
+	v_u_22 = v_u_9:LoadAnimation(v_u_14)
+	v_u_25 = v_u_9:LoadAnimation(v_u_23)
+	v_u_26 = v_u_9:LoadAnimation(v_u_24)
+	v_u_22:Play()
+	v_u_13.Icon = "rbxasset://textures\\GunCursor.png"
+	v_u_10 = true
+	v_u_20 = false
+	if v_u_4.TouchEnabled then
+		v_u_17.Visible = true
+	else
+		v_u_18.Visible = true
+	end
+end)
+v_u_5.Unequipped:connect(function()
+	-- upvalues: (copy) v_u_13, (copy) v_u_15, (ref) v_u_10, (copy) v_u_17, (copy) v_u_18, (copy) v_u_21, (ref) v_u_22, (ref) v_u_25, (ref) v_u_26
+	_G.EnableMobileMouseLock(false)
+	v_u_13.Icon = v_u_15
+	v_u_10 = false
+	v_u_17.Visible = false
+	v_u_18.Visible = false
+	for _, v27 in pairs({
+		v_u_21[1],
+		v_u_21[2],
+		v_u_21[3],
+		v_u_22,
+		v_u_25,
+		v_u_26
+	}) do
+		v27:Stop(0)
+		v27:Destroy()
+	end
+end)
+v_u_5.Destroying:connect(function()
+	-- upvalues: (copy) v_u_13, (copy) v_u_15, (ref) v_u_10, (copy) v_u_17, (copy) v_u_18, (copy) v_u_21, (ref) v_u_22, (ref) v_u_25, (ref) v_u_26
+	v_u_13.Icon = v_u_15
+	v_u_10 = false
+	v_u_17.Visible = false
+	v_u_18.Visible = false
+	for _, v28 in pairs({
+		v_u_21[1],
+		v_u_21[2],
+		v_u_21[3],
+		v_u_22,
+		v_u_25,
+		v_u_26
+	}) do
+		v28:Stop(0)
+		v28:Destroy()
+	end
+end)
+continue = nil
+v_u_6.Touched:connect(function(p29)
+	-- upvalues: (copy) v_u_8
+	if p29.Parent and (p29.Parent:FindFirstChild("Humanoid") and (p29.Parent.Humanoid.Health > 0.001 and (p29.Parent ~= v_u_8 and (p29.Parent.Parent and (p29.Parent.Parent == workspace.enemies or p29.Parent.Parent == workspace.BossFolder))))) and not continue then
+		continue = p29
+	end
+end)
+function waitforhit() -- name: waitforhit
+	-- upvalues: (copy) v_u_16, (copy) v_u_6
+	local v30 = tick()
+	local v31 = nil
+	while tick() - v30 < v_u_16.Speed do
+		if continue then
+			v31 = continue
+			v_u_6.stab:Play()
+			break
+		end
+		wait(0)
+	end
+	continue = nil
+	return v31
+end
+local v_u_32 = 0
+v_u_4.InputBegan:connect(function(p33, p34)
+	-- upvalues: (ref) v_u_10, (copy) v_u_13, (copy) v_u_9, (ref) v_u_19, (ref) v_u_12, (ref) v_u_11, (copy) v_u_4, (ref) v_u_25, (ref) v_u_20
+	if not p34 then
+		if p33.UserInputType == Enum.UserInputType.MouseButton1 or (p33.UserInputType == Enum.UserInputType.Touch or p33.KeyCode == Enum.KeyCode.ButtonR2) then
+			if not v_u_10 then
+				return
+			end
+			v_u_13.Icon = "rbxasset://textures\\GunCursor.png"
+			if v_u_9.Health <= 0 then
+				return
+			end
+			v_u_19 = false
+			repeat
+				wait()
+			until not ((v_u_12 or v_u_11) and v_u_10)
+			if v_u_19 or not v_u_10 then
+				return
+			end
+			wait(0.2)
+			if not v_u_10 or (v_u_19 or (v_u_12 or (v_u_11 or v_u_4.TouchEnabled))) then
+				return
+			end
+			v_u_25:Play()
+			v_u_20 = true
+		end
+	end
+end)
+local function v_u_38() -- name: _throw
+	-- upvalues: (ref) v_u_25, (ref) v_u_26, (copy) v_u_16, (ref) v_u_20, (ref) v_u_12, (copy) v_u_5, (copy) v_u_4, (copy) v_u_13, (copy) v_u_3, (copy) v_u_2
+	local v35 = tick()
+	v_u_25:Stop()
+	v_u_26:Play(nil, nil, 1 / v_u_16.Speed)
+	v_u_20 = false
+	v_u_12 = v35
+	v_u_5.Handle.thrown:Play()
+	local v36 = v_u_4.TouchEnabled
+	if v36 then
+		v36 = not v_u_4.MouseEnabled
+	end
+	local v_u_37 = v36 and v_u_13.GetHit() or v_u_13.Hit
+	tick()
+	spawn(function()
+		-- upvalues: (ref) v_u_3, (ref) v_u_2, (ref) v_u_5, (copy) v_u_37
+		v_u_3(v_u_2, "throw", v_u_5.Name, v_u_37)
+	end)
+	repeat
+		wait(0)
+	until v_u_26.IsPlaying == false
+	wait(0.25)
+	if v_u_12 == v35 then
+		v_u_12 = false
+	end
+end
+v_u_4.InputEnded:connect(function(p39, p40)
+	-- upvalues: (copy) v_u_9, (ref) v_u_19, (ref) v_u_20, (ref) v_u_12, (ref) v_u_10, (copy) v_u_38, (ref) v_u_11, (ref) v_u_25, (ref) v_u_32, (copy) v_u_21, (copy) v_u_16, (copy) v_u_6, (copy) v_u_3, (copy) v_u_2, (copy) v_u_5
+	if not p40 then
+		if p39.UserInputType == Enum.UserInputType.MouseButton1 or (p39.UserInputType == Enum.UserInputType.Touch or p39.KeyCode == Enum.KeyCode.ButtonR2) then
+			if v_u_9.Health <= 0 then
+				return
+			end
+			v_u_19 = true
+			if v_u_20 then
+				if v_u_12 or not v_u_10 then
+					return
+				end
+				v_u_38()
+			else
+				if v_u_12 or (v_u_11 or not v_u_10) then
+					return
+				end
+				if v_u_25.IsPlaying then
+					v_u_25:Stop()
+				end
+				v_u_32 = v_u_32 % 3 + 1
+				local v41 = v_u_21[v_u_32]
+				v41:Play(nil, nil, 0.6 / v_u_16.Speed)
+				v_u_6.slash:Play()
+				v_u_11 = true
+				tick()
+				spawn(function()
+					-- upvalues: (ref) v_u_3, (ref) v_u_2, (ref) v_u_5
+					v_u_3(v_u_2, "hit", v_u_5.Name, waitforhit())
+				end)
+				repeat
+					wait(0)
+				until v41.IsPlaying == false
+				v_u_11 = false
+			end
+			v_u_20 = false
+		end
+	end
+end)
+if v_u_4.TouchEnabled then
+	v_u_17.MouseButton1Click:connect(function()
+		-- upvalues: (copy) v_u_9, (ref) v_u_10, (ref) v_u_12, (ref) v_u_25, (ref) v_u_20, (copy) v_u_38
+		if v_u_9.Health <= 0 then
+			return
+		elseif v_u_10 and not v_u_12 then
+			v_u_25:Play()
+			v_u_20 = true
+			if _G.Shiftlock then
+				v_u_38()
+			end
+		end
+	end)
+	local v42 = v7:WaitForChild("PlayerGui"):WaitForChild("TouchGui"):WaitForChild("TouchControlFrame"):WaitForChild("JumpButton")
+	v42.Size = v_u_17.Size
+	v_u_17.Position = UDim2.new(v42.Position.X.Scale, v42.Position.X.Offset, v42.Position.Y.Scale, v42.Position.Y.Offset - v_u_17.Size.Y.Offset)
+end
+
+انضمه اسحله مفيد ل اوتو فارم و اوتو ضرب اعداء قريبين
+
+مفيد حته لا يطلع لاعب برا ماب map ملف اسمه  workspace و صح في في 
