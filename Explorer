@@ -1,876 +1,959 @@
---═══════════════════════════════════════════════════════════════════════════════
--- DEXRE COMPLETE REPLICA v15.4 — FULL FIXED SINGLE-FILE MOBILE EDITION
--- مطور علاوي 👾 | Safe Parent Fallback + Full UI + Explorer + Props + Preview
---═══════════════════════════════════════════════════════════════════════════════
+-- [[ ALAWI GOD EXPLORER & NUM-CODEX v4.0 | مطور علاوي 👾 ]]
+-- Single-file mobile-safe Luau suite: Studio-like Explorer, Remote/Diff Lab,
+-- Numeric Code Cipher/Shortener (Codec + Runner), Icon Vault & Decompile Inspector.
 
-local Players           = game:GetService("Players")
-local UserInputService  = game:GetService("UserInputService")
-local CoreGui           = game:GetService("CoreGui")
-local RunService        = game:GetService("RunService")
-local Selection         = game:GetService("Selection")
-local Workspace         = game:GetService("Workspace")
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local HttpService = game:GetService("HttpService")
+local GuiService = game:GetService("GuiService")
 
-local spawn = task and task.spawn or spawn
-local delay = task and task.delay or delay
+local LocalPlayer = Players.LocalPlayer
 
--- ═══════════════════════════════════════════════════════════════════════════════
--- CONFIG
--- ═══════════════════════════════════════════════════════════════════════════════
-local CFG = {
-    WIN_W        = 304,
-    WIN_H        = 372,
-    ROW_H        = 23,
-    INDENT       = 13,
-    ARROW_W      = 20,
-    DBLCLICK     = 0.35,
-    LONGPRESS    = 0.45,
-    MOVE_TH      = 12,
-    MAX_DEPTH    = 45,
-    MAX_NODES    = 6500,
-    MAX_3D_PARTS = 450,
-    MAX_LOGS     = 250,
+-- // 1. Safe Service & Executor Capability Layer
+local _cloneref = cloneref or function(obj) return obj end
+local function safeService(name)
+	local ok, srv = pcall(function()
+		return _cloneref(game:GetService(name))
+	end)
+	return ok and srv or game:FindFirstChild(name)
+end
+
+local Workspace = safeService("Workspace")
+local ReplicatedStorage = safeService("ReplicatedStorage")
+local ReplicatedFirst = safeService("ReplicatedFirst")
+local StarterPlayer = safeService("StarterPlayer")
+local Lighting = safeService("Lighting")
+local SoundService = safeService("SoundService")
+local Teams = safeService("Teams")
+local Chat = safeService("Chat")
+
+local Caps = {
+	clipboard = type(setclipboard) == "function",
+	decompile = type(decompile) == "function",
+	bytecode = type(getscriptbytecode) == "function",
+	closure = type(getscriptclosure) == "function",
+	constants = debug and type(debug.getconstants) == "function",
+	upvalues = debug and type(debug.getupvalues) == "function",
+	touch = type(firetouchinterest) == "function",
+	click = type(fireclickdetector) == "function",
+	hookmeta = type(hookmetamethod) == "function" and type(getnamecallmethod) == "function",
+	gethui = type(gethui) == "function",
+	request = type(request) == "function" or (syn and type(syn.request) == "function"),
 }
 
--- ═══════════════════════════════════════════════════════════════════════════════
--- COLORS
--- ═══════════════════════════════════════════════════════════════════════════════
-local C = {
-    Bg       = Color3.fromRGB(30, 30, 34),
-    BgDark   = Color3.fromRGB(22, 22, 25),
-    BgDeep   = Color3.fromRGB(15, 15, 18),
-    BgMenu   = Color3.fromRGB(36, 36, 40),
-    Hover    = Color3.fromRGB(52, 52, 60),
-    Input    = Color3.fromRGB(22, 22, 26),
-
-    Text     = Color3.fromRGB(232, 232, 235),
-    TextDim  = Color3.fromRGB(150, 150, 160),
-    White    = Color3.fromRGB(255, 255, 255),
-
-    Green    = Color3.fromRGB(74, 205, 120),
-    GreenBr  = Color3.fromRGB(110, 235, 150),
-    Red      = Color3.fromRGB(235, 78, 78),
-    Blue     = Color3.fromRGB(62, 152, 240),
-    BlueBr   = Color3.fromRGB(100, 185, 255),
-    Yellow   = Color3.fromRGB(235, 200, 65),
-    Orange   = Color3.fromRGB(235, 140, 65),
-
-    Border   = Color3.fromRGB(58, 58, 66),
+-- // 2. Unified Icon Vault (Merged from Icons (1).txt + Safe Fallbacks)
+local IconVault = {
+	-- Core UI & Actions
+	code = "rbxassetid://130978036895504",
+	code_legacy = "rbxassetid://10709807111",
+	remote = "rbxassetid://85611589536956",
+	remote_legacy = "rbxassetid://10734931596",
+	flame = "rbxassetid://98218034436456",
+	pointer = "rbxassetid://107150227368485",
+	image = "rbxassetid://112751259236831",
+	folder = "rbxassetid://80846616596607",
+	folder_open = "rbxassetid://76018996254888",
+	file = "rbxassetid://74748492079329",
+	event = "rbxassetid://130551565616516",
+	close = "rbxassetid://110786993356448",
+	copy = "rbxassetid://78979572434545",
+	play = "rbxassetid://135609604299893",
+	view = "rbxassetid://100033680381365",
+	search = "rbxassetid://121018724060431",
+	shield = "rbxassetid://110987169760162",
+	lock = "rbxassetid://134724289526879",
+	key = "rbxassetid://96510194465420",
+	terminal = "rbxassetid://106783148545356",
+	cpu = "rbxassetid://77549309870247",
+	network = "rbxassetid://127410729922644",
+	radar = "rbxassetid://138528222906635",
+	sparkles = "rbxassetid://138635884129147",
+	chevron_right = "rbxassetid://92473583511724",
+	chevron_down = "rbxassetid://134243273101015",
+	box = "rbxassetid://101768155599700",
+	wrench = "rbxassetid://112148279212860",
+	database = "rbxassetid://126791525623846",
+	skull = "rbxassetid://137726256442333",
+	ghost = "rbxassetid://113822048130017",
+	bot = "rbxassetid://80451686744860",
+	refresh = "rbxassetid://138133190015277",
+	diff = "rbxassetid://135052708609715",
 }
 
--- ═══════════════════════════════════════════════════════════════════════════════
--- ICONS
--- ═══════════════════════════════════════════════════════════════════════════════
-local Icons = {
-    chevronRight  = "rbxassetid://92473583511724",
-    chevronDown   = "rbxassetid://134243273101015",
-    chevronsRight = "rbxassetid://139121276490483",
-    arrowUp       = "rbxassetid://89282378235317",
-    box           = "rbxassetid://101768155599700",
-    boxSelect     = "rbxassetid://121016142178467",
-    boxes         = "rbxassetid://136372617578355",
-    folder        = "rbxassetid://80846616596607",
-    folderPlus    = "rbxassetid://91865663406119",
-    fileCode      = "rbxassetid://130978036895504",
-    fileTerminal  = "rbxassetid://116757454755476",
-    signal        = "rbxassetid://78424889355261",
-    monitor       = "rbxassetid://72664649203050",
-    volume2       = "rbxassetid://89344380902620",
-    sliders       = "rbxassetid://85538382643347",
-    user          = "rbxassetid://81589895647169",
-    users         = "rbxassetid://115398113982385",
-    shirt         = "rbxassetid://106579555405966",
-    backpack      = "rbxassetid://140420225386018",
-    globe         = "rbxassetid://114238209622913",
-    sun           = "rbxassetid://110150589884127",
-    database      = "rbxassetid://126791525623846",
-    server        = "rbxassetid://92188766517878",
-    wrench        = "rbxassetid://112148279212860",
-    hash          = "rbxassetid://82890331678520",
-    cog           = "rbxassetid://116544501716299",
-    settings      = "rbxassetid://80758916183665",
-    copy          = "rbxassetid://78979572434545",
-    clipboard     = "rbxassetid://89601995828423",
-    clipboardCopy = "rbxassetid://125851897718493",
-    scissors      = "rbxassetid://118665510911274",
-    pencil        = "rbxassetid://137986121120732",
-    trash         = "rbxassetid://106723740584310",
-    trash2        = "rbxassetid://109843431391323",
-    download      = "rbxassetid://134814648082393",
-    save          = "rbxassetid://126116963775616",
-    info          = "rbxassetid://124560466474914",
-    lightning     = "rbxassetid://130551565616516",
-    camera        = "rbxassetid://79950339943067",
-    bookOpen      = "rbxassetid://129845326810392",
-    messageCircle = "rbxassetid://127255077587058",
-    mountain      = "rbxassetid://73269957566415",
-    navigation    = "rbxassetid://79308213542922",
-    sparkles      = "rbxassetid://138635884129147",
-    layers        = "rbxassetid://81973586053257",
+local ClassIcons = {
+	Folder = IconVault.folder,
+	Configuration = IconVault.wrench,
+	LocalScript = IconVault.code,
+	ModuleScript = "rbxassetid://116757454755476",
+	Script = "rbxassetid://130150477351734",
+	RemoteEvent = IconVault.remote,
+	RemoteFunction = "rbxassetid://127410729922644",
+	UnreliableRemoteEvent = "rbxassetid://134210267818039",
+	BindableEvent = "rbxassetid://126201866476775",
+	BindableFunction = "rbxassetid://105112438805988",
+	TouchTransmitter = IconVault.flame,
+	ClickDetector = IconVault.pointer,
+	ProximityPrompt = "rbxassetid://107150227368485",
+	Tool = "rbxassetid://85341033903792",
+	Part = IconVault.box,
+	MeshPart = "rbxassetid://127592089339199",
+	Model = "rbxassetid://107643418926671",
+	Humanoid = "rbxassetid://81589895647169",
+	ScreenGui = "rbxassetid://72664649203050",
+	Frame = "rbxassetid://109080612832751",
+	TextButton = "rbxassetid://92615117311099",
+	ImageLabel = IconVault.image,
+	Sound = "rbxassetid://113343203848535",
+	Animation = "rbxassetid://120978945609706",
 }
 
--- ═══════════════════════════════════════════════════════════════════════════════
--- CLASS → ICON + COLOR + EMOJI
--- ═══════════════════════════════════════════════════════════════════════════════
-local function getMeta(instance)
-    local cls = instance.ClassName
-    if instance == Workspace or cls == "Workspace" then return Icons.globe, C.BlueBr, "🌍" end
-    if cls == "Camera" then return Icons.camera, C.TextDim, "📷" end
-    if cls == "Terrain" then return Icons.mountain, C.Green, "⛰️" end
-    if cls == "Folder" then return Icons.folder, C.Yellow, "📁" end
-    if cls == "Model" then return Icons.boxes, C.BlueBr, "🧩" end
-    if instance:IsA("BasePart") then return Icons.box, C.Green, "🧱" end
-    if cls == "Humanoid" then return Icons.user, C.Orange, "🧍" end
-    if cls == "Script" then return Icons.fileCode, C.BlueBr, "📜" end
-    if cls == "LocalScript" then return Icons.fileCode, C.GreenBr, "💻" end
-    if cls == "ModuleScript" then return Icons.fileCode, C.Yellow, "📦" end
-    if cls == "RemoteEvent" then return Icons.signal, C.Red, "📡" end
-    if cls == "RemoteFunction" then return Icons.signal, C.Orange, "⚡" end
-    if cls == "BindableEvent" then return Icons.signal, C.Yellow, "🔗" end
-    if cls == "Sound" then return Icons.volume2, C.GreenBr, "🔊" end
-    if instance:IsA("ValueBase") then return Icons.hash, C.GreenBr, "🔢" end
-    if instance:IsA("GuiObject") or instance:IsA("LayerCollector") then return Icons.monitor, C.BlueBr, "🖥️" end
-    if cls == "Players" then return Icons.users, C.BlueBr, "👥" end
-    if cls == "Lighting" then return Icons.sun, C.Yellow, "☀️" end
-    if cls == "ReplicatedStorage" or cls == "ServerStorage" then return Icons.database, C.BlueBr, "🗄️" end
-    if cls == "ServerScriptService" then return Icons.server, C.Green, "🖥️" end
-    if cls == "StarterGui" then return Icons.monitor, C.BlueBr, "🎛️" end
-    if cls == "StarterPack" then return Icons.backpack, C.Green, "🎒" end
-    if cls == "StarterPlayer" then return Icons.user, C.Orange, "🕹️" end
-    if cls == "TextChatService" then return Icons.messageCircle, C.BlueBr, "💬" end
-    if cls == "Tool" then return Icons.wrench, C.Yellow, "🔧" end
-    if cls == "Accessory" or cls == "Shirt" or cls == "Pants" then return Icons.shirt, C.Orange, "👕" end
-    if cls == "ParticleEmitter" or cls == "Fire" or cls == "Smoke" then return Icons.sparkles, C.Orange, "🔥" end
-    if instance.Parent == game then return Icons.cog, C.BlueBr, "⚙️" end
-    return Icons.box, C.White, "🔹"
+local function getClassIcon(inst)
+	if not inst then return IconVault.file end
+	for cls, id in pairs(ClassIcons) do
+		if inst:IsA(cls) then
+			return id
+		end
+	end
+	return IconVault.file
 end
 
--- ═══════════════════════════════════════════════════════════════════════════════
--- NUMERIC ENCODING / DECODING (PLAIN BYTE ARRAY)
--- ═══════════════════════════════════════════════════════════════════════════════
-local function encodeNumbers(text)
-    local out = {}
-    for i = 1, #text do out[i] = tostring(string.byte(text, i)) end
-    return "local raw={" .. table.concat(out, ",") .. "} local chars={} for i=1,#raw do chars[i]=string.char(raw[i]) end local decoded=table.concat(chars)"
-end
+-- // 3. ALAWI-NUM-CODEX v4: Numeric Cipher, Compression & Executor Shortcodes
+local NumCodex = {}
 
-local function decodeNumbers(encoded)
-    local listStr = encoded:match("local%s+raw%s*=%s*{(.-)}")
-    if not listStr then return nil end
-    local chars = {}
-    for num in listStr:gmatch("%d+") do
-        local b = tonumber(num)
-        if b and b >= 0 and b <= 255 then table.insert(chars, string.char(b)) end
-    end
-    return table.concat(chars)
-end
-
--- ═══════════════════════════════════════════════════════════════════════════════
--- PATH & CLIPBOARD
--- ═══════════════════════════════════════════════════════════════════════════════
-local ServiceNames = {
-    Players=true, Lighting=true, ReplicatedStorage=true, ReplicatedFirst=true,
-    ServerScriptService=true, ServerStorage=true, StarterGui=true, StarterPack=true,
-    StarterPlayer=true, SoundService=true, Teams=true, TextChatService=true,
-    Chat=true, TeleportService=true, MarketplaceService=true, RunService=true,
-    TweenService=true, UserInputService=true, HttpService=true, CollectionService=true,
-    Debris=true, Stats=true, GuiService=true, Workspace=true,
+local Shortcodes = {
+	["[GS]"] = "game:GetService(",
+	["[LP]"] = "game:GetService('Players').LocalPlayer",
+	["[RS]"] = "game:GetService('ReplicatedStorage')",
+	["[WS]"] = "workspace",
+	["[FS]"] = ":FireServer(",
+	["[IS]"] = ":InvokeServer(",
+	["[FC]"] = ":FindFirstChild(",
+	["[WC]"] = ":WaitForChild(",
+	["[TS]"] = "task.spawn(function()",
+	["[TW]"] = "task.wait(",
 }
 
-local function pathOf(instance)
-    if not instance then return "nil" end
-    if instance == game then return "game" end
-    local parts, cur = {}, instance
-    while cur and cur ~= game do
-        local p = cur.Parent
-        if not p or p == game then
-            if cur == Workspace or cur.ClassName == "Workspace" then
-                table.insert(parts, 1, "workspace")
-            elseif ServiceNames[cur.ClassName] then
-                table.insert(parts, 1, string.format('game:GetService("%s")', cur.ClassName))
-            else
-                table.insert(parts, 1, cur.Name)
-            end
-        else
-            local n = cur.Name
-            if n:match("^[%a_][%w_]*$") then table.insert(parts, 1, "." .. n)
-            else table.insert(parts, 1, string.format('["%s"]', n:gsub('"', '\\"'))) end
-        end
-        cur = p
-    end
-    return table.concat(parts)
+local function crc32Lite(str)
+	local hash = 2166136261
+	for i = 1, #str do
+		hash = bit32.bxor(hash, string.byte(str, i))
+		hash = (hash * 16777619) % 4294967296
+	end
+	return hash
 end
 
-local function copyText(text)
-    if type(setclipboard) == "function" and pcall(setclipboard, text) then return true end
-    if type(toclipboard) == "function" and pcall(toclipboard, text) then return true end
-    return false
+local function keyStream(seed, len)
+	local out = {}
+	local state = (tonumber(seed) or 1337) % 4294967296
+	if state == 0 then state = 7331337 end
+	for i = 1, len do
+		state = bit32.bxor(state, bit32.lshift(state, 13))
+		state = bit32.bxor(state, bit32.rshift(state, 17))
+		state = bit32.bxor(state, bit32.lshift(state, 5))
+		state = state % 4294967296
+		out[i] = state % 256
+	end
+	return out
 end
 
--- ═══════════════════════════════════════════════════════════════════════════════
--- SAFE GUI PARENT (FALLBACK CHAIN)
--- ═══════════════════════════════════════════════════════════════════════════════
-local function parentGui()
-    if type(gethui) == "function" then
-        local ok, h = pcall(gethui)
-        if ok and typeof(h) == "Instance" then return h end
-    end
-    local okCore = pcall(function() return CoreGui:GetChildren() end)
-    if okCore then return CoreGui end
-    local lp = Players.LocalPlayer
-    return lp and (lp:FindFirstChildOfClass("PlayerGui") or lp:WaitForChild("PlayerGui", 5)) or CoreGui
+function NumCodex.ExpandShortcodes(src)
+	local out = src
+	for tag, expansion in pairs(Shortcodes) do
+		out = out:gsub(tag:gsub("([%[%]])", "%%%1"), expansion)
+	end
+	return out
 end
 
-local RootParent = parentGui()
+-- Encodes any Lua source into a numeric payload string: ALW4#<seed>#<crc>#<3-digit-bytes...>
+function NumCodex.Encode(source, numericSeed)
+	local expanded = NumCodex.ExpandShortcodes(source or "")
+	local seed = tonumber(numericSeed) or ((os.clock() * 100000) % 899999 + 100000)
+	seed = math.floor(seed)
+	local checksum = crc32Lite(expanded)
+	local ks = keyStream(seed, #expanded)
+	local chunks = {}
 
-for _, n in ipairs({"DexRE_Replica","RobloxExplorerV13","RobloxExplorerV12","RobloxExplorerV14","RobloxExplorerV15"}) do
-    local old = RootParent:FindFirstChild(n)
-    if old then pcall(function() old:Destroy() end) end
+	for i = 1, #expanded do
+		local b = string.byte(expanded, i)
+		local enc = bit32.bxor(b, ks[i])
+		chunks[i] = string.format("%03d", enc)
+	end
+
+	return string.format("ALW4#%d#%u#%s", seed, checksum, table.concat(chunks, "."))
 end
 
-local Gui = Instance.new("ScreenGui")
-Gui.Name = "DexRE_Replica"
-Gui.ResetOnSpawn = false
-Gui.IgnoreGuiInset = true
-Gui.DisplayOrder = 2147483647
-Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-Gui.Parent = RootParent
+function NumCodex.Decode(payload)
+	if type(payload) ~= "string" then
+		return nil, "Payload ليس نصاً"
+	end
+	local prefix, seedStr, crcStr, body = payload:match("^(ALW4)#(%d+)#(%d+)#(.+)$")
+	if not prefix or not body then
+		return nil, "صيغة ALW4 غير صالحة"
+	end
 
-local function corner(o, r)
-    local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, r or 4); c.Parent = o; return c
-end
-local function stroke(o, c, t, tr)
-    local s = Instance.new("UIStroke"); s.Color = c or C.Border; s.Thickness = t or 1
-    s.Transparency = tr or 0; s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; s.Parent = o; return s
-end
-local function draggable(win, handle)
-    local drag, ds, sp = false, nil, nil
-    handle.InputBegan:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-            drag = true; ds = i.Position; sp = win.Position
-        end
-    end)
-    handle.InputEnded:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-            drag = false
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(i)
-        if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
-            local d = i.Position - ds
-            win.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
-        end
-    end)
+	local seed = tonumber(seedStr)
+	local expectedCrc = tonumber(crcStr)
+	local bytes = {}
+
+	for token in body:gmatch("[^%.]+") do
+		local num = tonumber(token)
+		if not num or num < 0 or num > 255 then
+			return nil, "قيمة رقمية خارج النطاق"
+		end
+		table.insert(bytes, num)
+	end
+
+	local ks = keyStream(seed, #bytes)
+	local chars = {}
+	for i = 1, #bytes do
+		local dec = bit32.bxor(bytes[i], ks[i])
+		chars[i] = string.char(dec)
+	end
+
+	local decoded = table.concat(chars)
+	local actualCrc = crc32Lite(decoded)
+	if actualCrc ~= expectedCrc then
+		return nil, string.format("فشل التحقق (CRC %u != %u)", actualCrc, expectedCrc)
+	end
+
+	return decoded, nil
 end
 
--- ═══════════════════════════════════════════════════════════════════════════════
--- STATE & FORWARD DECLARATIONS
--- ═══════════════════════════════════════════════════════════════════════════════
-local State = {
-    expanded     = {},
-    selected     = nil,
-    filter       = "",
-    propFilter   = "",
-    lastTap      = {},
-    flat         = {},
-    rowPool      = {},
-    pickMode     = false,
-    explorerOpen = false,
-    hubOpen      = false,
-    copiedObj    = nil,
+function NumCodex.BuildExecutorRunner(payload)
+	local escaped = payload:gsub("\\", "\\\\"):gsub('"', '\\"')
+	return table.concat({
+		'-- [[ ALAWI-NUM-CODEX v4 EXECUTOR LOADER ]]',
+		'local PAYLOAD = "' .. escaped .. '"',
+		'local function _crc(s) local h=2166136261 for i=1,#s do h=bit32.bxor(h,s:byte(i)); h=(h*16777619)%4294967296 end return h end',
+		'local function _ks(seed,n) local t,st={},(seed%4294967296); if st==0 then st=7331337 end for i=1,n do st=bit32.bxor(st,bit32.lshift(st,13)); st=bit32.bxor(st,bit32.rshift(st,17)); st=bit32.bxor(st,bit32.lshift(st,5)); st=st%4294967296; t[i]=st%256 end return t end',
+		'local _,seed,crc,body = PAYLOAD:match("^(ALW4)#(%d+)#(%d+)#(.+)$")',
+		'local ks,out,idx = _ks(tonumber(seed), 16384), {}, 0',
+		'for tok in body:gmatch("[^%.]+") do idx+=1; out[idx]=string.char(bit32.bxor(tonumber(tok), ks[((idx-1)%16384)+1])) end',
+		'local code = table.concat(out)',
+		'assert(_crc(code) == tonumber(crc), "ALW4 CRC Mismatch")',
+		'local fn = loadstring or load; assert(fn, "No loadstring"); fn(code)()',
+	}, "\n")
+end
+
+-- // 4. Safe Helpers & Multi-Format Path Builders
+local function getGuiParent()
+	if Caps.gethui then
+		local ok, hui = pcall(gethui)
+		if ok and hui then return hui end
+	end
+	local ok, core = pcall(function() return safeService("CoreGui") end)
+	if ok and core then return core end
+	return LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local function copyToClip(text)
+	if Caps.clipboard then
+		local ok = pcall(setclipboard, text)
+		return ok
+	end
+	return false
+end
+
+local function getFullPath(inst)
+	if not inst or not inst.Parent then return "Destroyed" end
+	local parts = {}
+	local curr = inst
+	while curr and curr ~= game do
+		local n = curr.Name
+		if n:match("^[%a_][%w_]*$") then
+			table.insert(parts, 1, n)
+		else
+			table.insert(parts, 1, '["' .. n:gsub('"', '\\"') .. '"]')
+		end
+		curr = curr.Parent
+	end
+	if parts[1] == "Workspace" then parts[1] = "workspace" end
+	return table.concat(parts, ".")
+end
+
+local function getWaitForChildPath(inst)
+	if not inst or not inst.Parent then return "nil" end
+	local parts = {}
+	local curr = inst
+	while curr and curr ~= game do
+		table.insert(parts, 1, curr.Name)
+		curr = curr.Parent
+	end
+	local root = table.remove(parts, 1)
+	local expr = (root == "Workspace") and "workspace" or ('game:GetService("' .. root .. '")')
+	for _, seg in ipairs(parts) do
+		expr ..= string.format(':WaitForChild("%s")', seg:gsub('"', '\\"'))
+	end
+	return expr
+end
+
+local function normalizeAssetId(raw)
+	if type(raw) ~= "string" or raw == "" then return nil end
+	local digits = raw:match("(%d+)")
+	return digits and ("rbxassetid://" .. digits) or raw
+end
+
+local function getIconAssetId(obj)
+	if not obj then return nil end
+	local ok, val = pcall(function()
+		if obj:IsA("Decal") or obj:IsA("Texture") then return obj.Texture
+		elseif obj:IsA("ImageLabel") or obj:IsA("ImageButton") then return obj.Image
+		elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") then return obj.Texture
+		elseif obj:IsA("Sky") then return obj.SkyboxBk end
+		return nil
+	end)
+	if ok and type(val) == "string" and val ~= "" then
+		return normalizeAssetId(val)
+	end
+	return nil
+end
+
+-- // 5. Script Decompiler + Constants/Upvalues Dump + Purpose Analyzer
+local function extractScriptIntelligence(scriptObj)
+	if not scriptObj then return "-- لا يوجد سكربت", "غير معروف" end
+
+	local chunks = {}
+	local gotFull = false
+
+	if Caps.decompile and (scriptObj:IsA("LocalScript") or scriptObj:IsA("ModuleScript")) then
+		local ok, src = pcall(decompile, scriptObj)
+		if ok and type(src) == "string" and #src:gsub("%s+", "") > 0 then
+			table.insert(chunks, src)
+			gotFull = true
+		end
+	end
+
+	if not gotFull and Caps.closure then
+		local okCls, cls = pcall(getscriptclosure, scriptObj)
+		if okCls and type(cls) == "function" then
+			if Caps.constants then
+				local okC, consts = pcall(debug.getconstants, cls)
+				if okC and type(consts) == "table" and #consts > 0 then
+					table.insert(chunks, "-- [Constants Dump]")
+					for k, v in pairs(consts) do
+						if type(v) == "string" or type(v) == "number" or type(v) == "boolean" then
+							table.insert(chunks, string.format("-- [%s] = %s", tostring(k), tostring(v)))
+						end
+					end
+				end
+			end
+			if Caps.upvalues then
+				local okU, ups = pcall(debug.getupvalues, cls)
+				if okU and type(ups) == "table" and #ups > 0 then
+					table.insert(chunks, "-- [Upvalues Dump]")
+					for k, v in pairs(ups) do
+						table.insert(chunks, string.format("-- up[%s] (%s) = %s", tostring(k), typeof(v), tostring(v)))
+					end
+				end
+			end
+		end
+	end
+
+	if #chunks == 0 and Caps.bytecode then
+		local okB, bc = pcall(getscriptbytecode, scriptObj)
+		if okB and bc then
+			table.insert(chunks, string.format("-- Bytecode detected (%d bytes) | Decompile غير متاح في المنفذ الحالي.", #tostring(bc)))
+		end
+	end
+
+	local body = (#chunks > 0) and table.concat(chunks, "\n") or "-- تعذر استخراج الكود أو الثوابت."
+
+	-- Purpose Analyzer
+	local reasons = {}
+	local hay = (scriptObj.Name .. " " .. getFullPath(scriptObj) .. " " .. body):lower()
+	local rules = {
+		{ "fireserver", "إرسال أحداث للسيرفر (RemoteEvent)" },
+		{ "invokeserver", "استدعاء دوال السيرفر (RemoteFunction)" },
+		{ "leaderstats", "إدارة الإحصائيات والرصيد" },
+		{ "camera", "التحكم بالكاميرا" },
+		{ "humanoid", "حركة اللاعب أو الشخصية" },
+		{ "tool", "إدارة الأدوات والأسلحة" },
+		{ "tweenservice", "حركات انتقالية (Tween)" },
+		{ "userinputservice", "التقاط إدخال اللاعب" },
+	}
+	for _, r in ipairs(rules) do
+		if hay:find(r[1], 1, true) then
+			table.insert(reasons, r[2])
+		end
+	end
+
+	local purpose = (#reasons > 0) and table.concat(reasons, " • ") or "منطق عام (راجع الكود/الثوابت)"
+	return body, purpose
+end
+
+-- // 6. Diff Snapshot Engine (Before / After State Comparison)
+local Snapshot = { before = {}, after = {}, lastReport = "لا يوجد تقرير مقارنة بعد." }
+
+local function captureRootsSnapshot()
+	local map = {}
+	local roots = { Workspace, ReplicatedStorage, LocalPlayer:FindFirstChild("PlayerGui"), LocalPlayer:FindFirstChild("Backpack") }
+	for _, r in ipairs(roots) do
+		if r then
+			local ok, desc = pcall(function() return r:GetDescendants() end)
+			if ok and desc then
+				for i = 1, math.min(#desc, 2500) do
+					local obj = desc[i]
+					map[getFullPath(obj)] = obj.ClassName
+				end
+			end
+		end
+	end
+	return map
+end
+
+local function computeDiff(beforeMap, afterMap)
+	local added, removed = {}, {}
+	for path, cls in pairs(afterMap) do
+		if not beforeMap[path] then
+			table.insert(added, "+ [" .. cls .. "] " .. path)
+		end
+	end
+	for path, cls in pairs(beforeMap) do
+		if not afterMap[path] then
+			table.insert(removed, "- [" .. cls .. "] " .. path)
+		end
+	end
+	table.sort(added)
+	table.sort(removed)
+	return string.format("Diff Report | +%d Added | -%d Removed\n\n%s\n%s",
+		#added, #removed,
+		table.concat(added, "\n"),
+		table.concat(removed, "\n")
+	)
+end
+
+-- // 7. Remote Spy Tracer (Optional Safe Hook)
+local RemoteLogs = {}
+local RemoteSpyEnabled = false
+
+local function pushRemoteLog(method, remote, args)
+	if #RemoteLogs >= 250 then table.remove(RemoteLogs) end
+	local argPreview = {}
+	for i = 1, math.min(#args, 4) do
+		table.insert(argPreview, tostring(args[i]))
+	end
+	table.insert(RemoteLogs, 1, {
+		name = remote and remote.Name or "Remote",
+		kind = method,
+		path = remote and getFullPath(remote) or "Unknown",
+		detail = "Args: " .. table.concat(argPreview, ", "),
+		copyText = string.format("-- %s: %s\n-- Args: %s\n%s:%s(%s)",
+			method, getFullPath(remote), table.concat(argPreview, ", "),
+			getFullPath(remote), method, table.concat(argPreview, ", ")),
+	})
+end
+
+local function enableRemoteSpy()
+	if RemoteSpyEnabled or not Caps.hookmeta then return false, "hookmetamethod غير متوفر" end
+	RemoteSpyEnabled = true
+	local oldNamecall
+	oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+		local method = getnamecallmethod()
+		if (method == "FireServer" or method == "InvokeServer") and typeof(self) == "Instance" then
+			if self:IsA("RemoteEvent") or self:IsA("RemoteFunction") or self:IsA("UnreliableRemoteEvent") then
+				pcall(pushRemoteLog, method, self, { ... })
+			end
+		end
+		return oldNamecall(self, ...)
+	end)
+	return true, "Remote Spy Active"
+end
+
+-- // 8. Safe Triggers (No Character Teleport)
+local function triggerTouch(touchInst)
+	local part = touchInst and touchInst.Parent
+	if not (part and part:IsA("BasePart")) then return false, "No Part" end
+	if not Caps.touch then return false, "No Touch API" end
+	local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+	local target = hrp or part
+	local ok = pcall(function()
+		firetouchinterest(target, part, 0)
+		task.wait(0.02)
+		firetouchinterest(target, part, 1)
+	end)
+	return ok, ok and "Fired" or "Err"
+end
+
+local function triggerClick(clickInst)
+	if not (clickInst and clickInst:IsA("ClickDetector")) then return false, "Invalid" end
+	if not Caps.click then return false, "No Click API" end
+	local ok = pcall(fireclickdetector, clickInst)
+	return ok, ok and "Clicked" or "Err"
+end
+
+-- // 9. GUI Setup + Movable Toggle Button (Clamped to Screen)
+local guiParent = getGuiParent()
+local GUI_NAME = "AlawiGodExplorerGUI"
+if guiParent:FindFirstChild(GUI_NAME) then
+	guiParent[GUI_NAME]:Destroy()
+end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = GUI_NAME
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = guiParent
+
+local function applyThemeGradient(frame, transparency)
+	local grad = Instance.new("UIGradient")
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(68, 68, 72)),
+		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(22, 22, 25)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 5, 7)),
+	})
+	grad.Rotation = 0
+	grad.Parent = frame
+	if transparency then frame.BackgroundTransparency = transparency end
+end
+
+local function applyNeonStroke(frame, color1, color2)
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 1.4
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, color1 or Color3.fromRGB(168, 85, 247)),
+		ColorSequenceKeypoint.new(1, color2 or Color3.fromRGB(255, 115, 25)),
+	})
+	g.Parent = stroke
+	stroke.Parent = frame
+end
+
+local function makeClampedDraggable(handle, target)
+	local dragging = false
+	local dragStart, startPos
+	handle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = target.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then dragging = false end
+			end)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local delta = input.Position - dragStart
+			local vp = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+			local x = math.clamp(startPos.X.Offset + delta.X, 4, math.max(4, vp.X - target.AbsoluteSize.X - 4))
+			local y = math.clamp(startPos.Y.Offset + delta.Y, 4, math.max(4, vp.Y - target.AbsoluteSize.Y - 4))
+			target.Position = UDim2.new(0, x, 0, y)
+		end
+	end)
+end
+
+-- Movable Toggle Pill (مطور علاوي 👾)
+local toggleBtn = Instance.new("ImageButton")
+toggleBtn.Name = "AlawiToggle"
+toggleBtn.Size = UDim2.new(0, 44, 0, 44)
+toggleBtn.Position = UDim2.new(0, 14, 0.5, -22)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+toggleBtn.Image = IconVault.sparkles
+toggleBtn.ImageColor3 = Color3.fromRGB(255, 140, 40)
+toggleBtn.ZIndex = 50
+toggleBtn.Parent = screenGui
+Instance.new("UICorner", toggleBtn).CornerRadius = UDim.new(0, 12)
+applyNeonStroke(toggleBtn, Color3.fromRGB(168, 85, 247), Color3.fromRGB(255, 120, 30))
+
+-- Main Studio-Style Window
+local mainWin = Instance.new("Frame")
+mainWin.Name = "MainWindow"
+mainWin.Size = UDim2.new(0, 430, 0, 276)
+mainWin.Position = UDim2.new(0.5, -215, 0.5, -138)
+mainWin.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+mainWin.BorderSizePixel = 0
+mainWin.Active = true
+mainWin.Parent = screenGui
+Instance.new("UICorner", mainWin).CornerRadius = UDim.new(0, 10)
+applyThemeGradient(mainWin, 0)
+applyNeonStroke(mainWin, Color3.fromRGB(145, 70, 255), Color3.fromRGB(255, 110, 30))
+
+toggleBtn.MouseButton1Click:Connect(function()
+	mainWin.Visible = not mainWin.Visible
+end)
+
+local topBar = Instance.new("Frame")
+topBar.Size = UDim2.new(1, 0, 0, 28)
+topBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+topBar.BorderSizePixel = 0
+topBar.Parent = mainWin
+Instance.new("UICorner", topBar).CornerRadius = UDim.new(0, 10)
+applyThemeGradient(topBar, 0.15)
+makeClampedDraggable(topBar, mainWin)
+
+local titleLbl = Instance.new("TextLabel")
+titleLbl.Size = UDim2.new(1, -90, 1, 0)
+titleLbl.Position = UDim2.new(0, 10, 0, 0)
+titleLbl.BackgroundTransparency = 1
+titleLbl.Text = "👾 ALAWI GOD EXPLORER v4 • مطور علاوي"
+titleLbl.Font = Enum.Font.GothamBold
+titleLbl.TextSize = 12
+titleLbl.TextColor3 = Color3.fromRGB(255, 165, 65)
+titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+titleLbl.Parent = topBar
+
+local closeBtn = Instance.new("ImageButton")
+closeBtn.Size = UDim2.new(0, 18, 0, 18)
+closeBtn.Position = UDim2.new(1, -24, 0.5, -9)
+closeBtn.BackgroundTransparency = 1
+closeBtn.Image = IconVault.close
+closeBtn.ImageColor3 = Color3.fromRGB(255, 95, 95)
+closeBtn.Parent = topBar
+closeBtn.MouseButton1Click:Connect(function() mainWin.Visible = false end)
+
+-- Left Sidebar Tabs
+local sideBar = Instance.new("Frame")
+sideBar.Size = UDim2.new(0, 96, 1, -34)
+sideBar.Position = UDim2.new(0, 5, 0, 31)
+sideBar.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
+sideBar.BorderSizePixel = 0
+sideBar.Parent = mainWin
+Instance.new("UICorner", sideBar).CornerRadius = UDim.new(0, 8)
+
+local sideLayout = Instance.new("UIListLayout")
+sideLayout.Padding = UDim.new(0, 4)
+sideLayout.Parent = sideBar
+
+-- Content Area
+local contentArea = Instance.new("Frame")
+contentArea.Size = UDim2.new(1, -110, 1, -34)
+contentArea.Position = UDim2.new(0, 105, 0, 31)
+contentArea.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+contentArea.BorderSizePixel = 0
+contentArea.Parent = mainWin
+Instance.new("UICorner", contentArea).CornerRadius = UDim.new(0, 8)
+
+local pages = {}
+local function makePage(name)
+	local p = Instance.new("Frame")
+	p.Name = name
+	p.Size = UDim2.new(1, 0, 1, 0)
+	p.BackgroundTransparency = 1
+	p.Visible = false
+	p.Parent = contentArea
+	pages[name] = p
+	return p
+end
+
+local function showPage(name)
+	for k, p in pairs(pages) do p.Visible = (k == name) end
+end
+
+-- // 10. Tab 1: Studio-Style Explorer + Properties
+local explorerPage = makePage("Explorer")
+local expTree = Instance.new("ScrollingFrame")
+expTree.Size = UDim2.new(0.58, -4, 1, -32)
+expTree.Position = UDim2.new(0, 4, 0, 28)
+expTree.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
+expTree.ScrollBarThickness = 3
+expTree.AutomaticCanvasSize = Enum.AutomaticSize.Y
+expTree.CanvasSize = UDim2.new(0, 0, 0, 0)
+expTree.Parent = explorerPage
+Instance.new("UICorner", expTree).CornerRadius = UDim.new(0, 6)
+Instance.new("UIListLayout", expTree).Padding = UDim.new(0, 2)
+
+local propBox = Instance.new("TextBox")
+propBox.Size = UDim2.new(0.42, -6, 1, -32)
+propBox.Position = UDim2.new(0.58, 2, 0, 28)
+propBox.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+propBox.MultiLine = true
+propBox.TextEditable = false
+propBox.ClearTextOnFocus = false
+propBox.TextXAlignment = Enum.TextXAlignment.Left
+propBox.TextYAlignment = Enum.TextYAlignment.Top
+propBox.Font = Enum.Font.Code
+propBox.TextSize = 10
+propBox.TextColor3 = Color3.fromRGB(215, 225, 255)
+propBox.Text = "اختر عنصراً من الشجرة..."
+propBox.Parent = explorerPage
+Instance.new("UICorner", propBox).CornerRadius = UDim.new(0, 6)
+
+local selectedInstance = nil
+local expandedNodes = setmetatable({}, { __mode = "k" })
+
+local function describeInstance(inst)
+	if not inst or not inst.Parent then return "Destroyed" end
+	local attrs = {}
+	for k, v in pairs(inst:GetAttributes()) do
+		table.insert(attrs, string.format("  %s = %s", k, tostring(v)))
+	end
+	return table.concat({
+		"Name: " .. inst.Name,
+		"Class: " .. inst.ClassName,
+		"Path: " .. getFullPath(inst),
+		"WaitForChild:\n" .. getWaitForChildPath(inst),
+		"Children: " .. tostring(#inst:GetChildren()),
+		"Attributes:\n" .. (#attrs > 0 and table.concat(attrs, "\n") or "  (none)"),
+	}, "\n")
+end
+
+local function clearChildrenUI(frame)
+	for _, c in ipairs(frame:GetChildren()) do
+		if c:IsA("Frame") or c:IsA("TextButton") then c:Destroy() end
+	end
+end
+
+local function rebuildExplorer()
+	clearChildrenUI(expTree)
+	local roots = { Workspace, ReplicatedStorage, ReplicatedFirst, StarterPlayer, Lighting, SoundService, LocalPlayer }
+
+	local function addNode(inst, depth)
+		if not inst or not inst.Parent or inst == screenGui then return end
+		local kids = inst:GetChildren()
+		local hasKids = #kids > 0
+		local isOpen = expandedNodes[inst] == true
+
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, -4, 0, 22)
+		row.BackgroundColor3 = (selectedInstance == inst) and Color3.fromRGB(65, 35, 110) or Color3.fromRGB(28, 28, 36)
+		row.BorderSizePixel = 0
+		row.Parent = expTree
+		Instance.new("UICorner", row).CornerRadius = UDim.new(0, 4)
+
+		local indent = depth * 12
+		if hasKids then
+			local arrow = Instance.new("TextButton")
+			arrow.Size = UDim2.new(0, 14, 1, 0)
+			arrow.Position = UDim2.new(0, indent + 2, 0, 0)
+			arrow.BackgroundTransparency = 1
+			arrow.Text = isOpen and "▾" or "▸"
+			arrow.TextColor3 = Color3.fromRGB(255, 165, 65)
+			arrow.TextSize = 11
+			arrow.Parent = row
+			arrow.MouseButton1Click:Connect(function()
+				expandedNodes[inst] = not isOpen
+				rebuildExplorer()
+			end)
+		end
+
+		local ic = Instance.new("ImageLabel")
+		ic.Size = UDim2.new(0, 14, 0, 14)
+		ic.Position = UDim2.new(0, indent + 16, 0.5, -7)
+		ic.BackgroundTransparency = 1
+		ic.Image = getClassIcon(inst)
+		ic.Parent = row
+
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(1, -(indent + 34), 1, 0)
+		btn.Position = UDim2.new(0, indent + 32, 0, 0)
+		btn.BackgroundTransparency = 1
+		btn.Text = inst.Name
+		btn.Font = Enum.Font.Code
+		btn.TextSize = 10
+		btn.TextColor3 = Color3.fromRGB(235, 235, 242)
+		btn.TextXAlignment = Enum.TextXAlignment.Left
+		btn.TextTruncate = Enum.TextTruncate.AtEnd
+		btn.Parent = row
+		btn.MouseButton1Click:Connect(function()
+			selectedInstance = inst
+			propBox.Text = describeInstance(inst)
+			rebuildExplorer()
+		end)
+
+		if isOpen then
+			for i = 1, math.min(#kids, 80) do
+				addNode(kids[i], depth + 1)
+			end
+		end
+	end
+
+	for _, r in ipairs(roots) do addNode(r, 0) end
+end
+
+local expBar = Instance.new("Frame")
+expBar.Size = UDim2.new(1, -8, 0, 22)
+expBar.Position = UDim2.new(0, 4, 0, 4)
+expBar.BackgroundTransparency = 1
+expBar.Parent = explorerPage
+
+local function makeSmallBtn(parent, x, w, txt, cb)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(0, w, 1, 0)
+	b.Position = UDim2.new(0, x, 0, 0)
+	b.BackgroundColor3 = Color3.fromRGB(42, 42, 54)
+	b.Text = txt
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 10
+	b.TextColor3 = Color3.fromRGB(255, 255, 255)
+	b.Parent = parent
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
+	b.MouseButton1Click:Connect(cb)
+	return b
+end
+
+makeSmallBtn(expBar, 0, 62, "Refresh", rebuildExplorer)
+makeSmallBtn(expBar, 66, 72, "Copy Path", function()
+	if selectedInstance then copyToClip(getFullPath(selectedInstance)) end
+end)
+makeSmallBtn(expBar, 142, 76, "Copy Wait", function()
+	if selectedInstance then copyToClip(getWaitForChildPath(selectedInstance)) end
+end)
+
+-- // 11. Tab 2: ALAWI-NUM-CODEX (Numeric Cipher + Executor Loader)
+local codecPage = makePage("NumCodex")
+local codecInput = Instance.new("TextBox")
+codecInput.Size = UDim2.new(1, -8, 0.45, -8)
+codecInput.Position = UDim2.new(0, 4, 0, 4)
+codecInput.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
+codecInput.MultiLine = true
+codecInput.ClearTextOnFocus = false
+codecInput.TextXAlignment = Enum.TextXAlignment.Left
+codecInput.TextYAlignment = Enum.TextYAlignment.Top
+codecInput.Font = Enum.Font.Code
+codecInput.TextSize = 10
+codecInput.TextColor3 = Color3.fromRGB(145, 245, 195)
+codecInput.PlaceholderText = "اكتب كود Luau أو استخدم [GS] [LP] [FS]..."
+codecInput.Text = "[GS]\"Players\").LocalPlayer"
+codecInput.Parent = codecPage
+Instance.new("UICorner", codecInput).CornerRadius = UDim.new(0, 6)
+
+local codecOutput = Instance.new("TextBox")
+codecOutput.Size = UDim2.new(1, -8, 0.42, -8)
+codecOutput.Position = UDim2.new(0, 4, 0.54, 0)
+codecOutput.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
+codecOutput.MultiLine = true
+codecOutput.ClearTextOnFocus = false
+codecOutput.TextXAlignment = Enum.TextXAlignment.Left
+codecOutput.TextYAlignment = Enum.TextYAlignment.Top
+codecOutput.Font = Enum.Font.Code
+codecOutput.TextSize = 9
+codecOutput.TextColor3 = Color3.fromRGB(255, 195, 110)
+codecOutput.Text = "ALW4 Output..."
+codecOutput.Parent = codecPage
+Instance.new("UICorner", codecOutput).CornerRadius = UDim.new(0, 6)
+
+local codecActions = Instance.new("Frame")
+codecActions.Size = UDim2.new(1, -8, 0, 22)
+codecActions.Position = UDim2.new(0, 4, 0.46, 0)
+codecActions.BackgroundTransparency = 1
+codecActions.Parent = codecPage
+
+makeSmallBtn(codecActions, 0, 74, "Num Encrypt", function()
+	codecOutput.Text = NumCodex.Encode(codecInput.Text, 902107)
+end)
+makeSmallBtn(codecActions, 78, 74, "Num Decrypt", function()
+	local dec, err = NumCodex.Decode(codecOutput.Text)
+	codecInput.Text = dec or ("-- ERR: " .. tostring(err))
+end)
+makeSmallBtn(codecActions, 156, 78, "Exec Loader", function()
+	local enc = NumCodex.Encode(codecInput.Text, 902107)
+	codecOutput.Text = NumCodex.BuildExecutorRunner(enc)
+end)
+makeSmallBtn(codecActions, 238, 66, "Copy All", function()
+	copyToClip(codecOutput.Text)
+end)
+
+-- // 12. Tab 3: Remotes, Diff & Inspector
+local labPage = makePage("Lab")
+local labList = Instance.new("ScrollingFrame")
+labList.Size = UDim2.new(1, -8, 1, -34)
+labList.Position = UDim2.new(0, 4, 0, 30)
+labList.BackgroundColor3 = Color3.fromRGB(19, 19, 24)
+labList.ScrollBarThickness = 3
+labList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+labList.CanvasSize = UDim2.new(0, 0, 0, 0)
+labList.Parent = labPage
+Instance.new("UICorner", labList).CornerRadius = UDim.new(0, 6)
+Instance.new("UIListLayout", labList).Padding = UDim.new(0, 3)
+
+local labBar = Instance.new("Frame")
+labBar.Size = UDim2.new(1, -8, 0, 22)
+labBar.Position = UDim2.new(0, 4, 0, 4)
+labBar.BackgroundTransparency = 1
+labBar.Parent = labPage
+
+local function renderLabEntries(entries)
+	clearChildrenUI(labList)
+	local allCopy = {}
+	for _, e in ipairs(entries) do
+		table.insert(allCopy, e.copyText or tostring(e))
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, -4, 0, 32)
+		row.BackgroundColor3 = Color3.fromRGB(28, 28, 36)
+		row.Parent = labList
+		Instance.new("UICorner", row).CornerRadius = UDim.new(0, 5)
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.new(1, -54, 1, 0)
+		lbl.Position = UDim2.new(0, 6, 0, 0)
+		lbl.BackgroundTransparency = 1
+		lbl.Text = string.format("[%s] %s — %s", e.kind, e.name, e.detail)
+		lbl.Font = Enum.Font.Code
+		lbl.TextSize = 10
+		lbl.TextColor3 = Color3.fromRGB(235, 235, 245)
+		lbl.TextXAlignment = Enum.TextXAlignment.Left
+		lbl.TextTruncate = Enum.TextTruncate.AtEnd
+		lbl.Parent = row
+
+		makeSmallBtn(row, row.AbsoluteSize.X - 48, 44, "Copy", function()
+			copyToClip(e.copyText)
+		end)
+	end
+	return allCopy
+end
+
+local lastLabCopy = {}
+makeSmallBtn(labBar, 0, 62, "Spy ON", function(btn)
+	local ok, msg = enableRemoteSpy()
+	btn.Text = ok and "Spy: ON" or msg
+	lastLabCopy = renderLabEntries(RemoteLogs)
+end)
+makeSmallBtn(labBar, 66, 62, "Snap A", function()
+	Snapshot.before = captureRootsSnapshot()
+end)
+makeSmallBtn(labBar, 132, 62, "Diff B", function()
+	Snapshot.after = captureRootsSnapshot()
+	Snapshot.lastReport = computeDiff(Snapshot.before, Snapshot.after)
+	lastLabCopy = renderLabEntries({ { kind = "DIFF", name = "Snapshot", detail = Snapshot.lastReport, copyText = Snapshot.lastReport } })
+end)
+makeSmallBtn(labBar, 198, 56, "Scripts", function()
+	local list = {}
+	for _, d in ipairs(game:GetDescendants()) do
+		if d:IsA("LocalScript") or d:IsA("ModuleScript") then
+			local src, purpose = extractScriptIntelligence(d)
+			table.insert(list, {
+				kind = d.ClassName,
+				name = d.Name,
+				detail = purpose,
+				copyText = "-- " .. getFullPath(d) .. "\n-- " .. purpose .. "\n" .. src,
+			})
+			if #list >= 60 then break end
+		end
+	end
+	lastLabCopy = renderLabEntries(list)
+end)
+makeSmallBtn(labBar, 258, 56, "CopyAll", function()
+	copyToClip(table.concat(lastLabCopy, "\n---\n"))
+end)
+
+-- // 13. Build Sidebar Tabs
+local Tabs = {
+	{ key = "Explorer", label = "Explorer", icon = IconVault.folder_open },
+	{ key = "NumCodex", label = "NumCodex", icon = IconVault.key },
+	{ key = "Lab",      label = "Spy/Diff", icon = IconVault.radar },
 }
 
-local refreshTree, refreshProperties, updateExplorerLayout
-local openNotepad, openConsole, saveInstanceInfo, open3DPreview, selectAndFocus
-local consoleLogs = {}
-
-local function addLog(msg)
-    table.insert(consoleLogs, "[" .. os.date("%H:%M:%S") .. "] " .. tostring(msg))
-    if #consoleLogs > CFG.MAX_LOGS then table.remove(consoleLogs, 1) end
+for _, t in ipairs(Tabs) do
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -8, 0, 32)
+	b.BackgroundColor3 = Color3.fromRGB(28, 28, 36)
+	b.Text = "  " .. t.label
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 11
+	b.TextColor3 = Color3.fromRGB(235, 235, 240)
+	b.TextXAlignment = Enum.TextXAlignment.Left
+	b.Parent = sideBar
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+	b.MouseButton1Click:Connect(function()
+		showPage(t.key)
+		if t.key == "Explorer" then rebuildExplorer() end
+	end)
 end
 
--- ═══════════════════════════════════════════════════════════════════════════════
--- WORLD SELECTION
--- ═══════════════════════════════════════════════════════════════════════════════
-local selBox, worldHL
-pcall(function()
-    selBox = Instance.new("SelectionBox")
-    selBox.Color3 = C.BlueBr; selBox.LineThickness = 0.08; selBox.SurfaceTransparency = 0.94; selBox.Parent = Workspace
-    worldHL = Instance.new("Highlight")
-    worldHL.FillColor = C.Blue; worldHL.FillTransparency = 0.88; worldHL.OutlineColor = C.BlueBr
-    worldHL.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop; worldHL.Parent = Workspace
-end)
-
-local function highlightWorld(inst)
-    local ok = inst and inst.Parent and (inst:IsA("BasePart") or inst:IsA("Model"))
-    if selBox then pcall(function() selBox.Adornee = ok and inst or nil end) end
-    if worldHL then pcall(function() worldHL.Adornee = ok and inst or nil end) end
-    pcall(function() Selection:Set(inst and inst:IsA("BasePart") and {inst} or {}) end)
-end
-
-Gui.Destroying:Connect(function()
-    if selBox then pcall(function() selBox:Destroy() end) end
-    if worldHL then pcall(function() worldHL:Destroy() end) end
-end)
-
--- ═══════════════════════════════════════════════════════════════════════════════
--- TOAST
--- ═══════════════════════════════════════════════════════════════════════════════
-local Toast = Instance.new("Frame")
-Toast.Size = UDim2.new(0, 280, 0, 26); Toast.Position = UDim2.new(0.5, -140, 0, 42)
-Toast.BackgroundColor3 = C.BgMenu; Toast.Visible = false; Toast.ZIndex = 95; Toast.Parent = Gui
-corner(Toast, 5)
-local ToastStroke = stroke(Toast, C.Green, 1.2)
-
-local ToastText = Instance.new("TextLabel")
-ToastText.Size = UDim2.new(1, -12, 1, 0); ToastText.Position = UDim2.new(0, 6, 0, 0)
-ToastText.BackgroundTransparency = 1; ToastText.TextColor3 = C.White; ToastText.Font = Enum.Font.GothamMedium
-ToastText.TextSize = 10; ToastText.TextTruncate = Enum.TextTruncate.AtEnd; ToastText.Parent = Toast
-
-local toastTask
-local function toast(msg, col)
-    ToastText.Text = msg; ToastStroke.Color = col or C.Green; Toast.Visible = true
-    addLog(msg)
-    if toastTask then pcall(task.cancel, toastTask) end
-    toastTask = delay(1.7, function() Toast.Visible = false end)
-end
-
--- ═══════════════════════════════════════════════════════════════════════════════
--- TOP PILL + EDGE BUTTON
--- ═══════════════════════════════════════════════════════════════════════════════
-local TopPill = Instance.new("TextButton")
-TopPill.Size = UDim2.new(0, 102, 0, 26); TopPill.Position = UDim2.new(0.5, -51, 0, 10)
-TopPill.BackgroundColor3 = C.BgMenu; TopPill.Text = "🧭 DexRE"; TopPill.TextColor3 = C.White
-TopPill.Font = Enum.Font.GothamBold; TopPill.TextSize = 12; TopPill.AutoButtonColor = false
-TopPill.ZIndex = 80; TopPill.Parent = Gui
-corner(TopPill, 4); stroke(TopPill, C.Border, 1)
-
-local EdgeBtn = Instance.new("TextButton")
-EdgeBtn.Size = UDim2.new(0, 26, 0, 46); EdgeBtn.Position = UDim2.new(1, -30, 0.5, -23)
-EdgeBtn.BackgroundColor3 = C.BgMenu; EdgeBtn.Text = "◀"; EdgeBtn.TextColor3 = C.BlueBr
-EdgeBtn.Font = Enum.Font.GothamBold; EdgeBtn.TextSize = 12; EdgeBtn.AutoButtonColor = false
-EdgeBtn.ZIndex = 80; EdgeBtn.Parent = Gui
-corner(EdgeBtn, 4); stroke(EdgeBtn, C.Border, 1)
-
--- ═══════════════════════════════════════════════════════════════════════════════
--- HUB MENU
--- ═══════════════════════════════════════════════════════════════════════════════
-local Hub = Instance.new("Frame")
-Hub.Size = UDim2.new(0, 276, 0, 236); Hub.Position = UDim2.new(0.5, -138, 0.5, -118)
-Hub.BackgroundColor3 = C.BgMenu; Hub.Visible = false; Hub.ZIndex = 70; Hub.Parent = Gui
-corner(Hub, 6); stroke(Hub, C.Border, 1)
-
-local HubHeader = Instance.new("Frame")
-HubHeader.Size = UDim2.new(1, 0, 0, 26); HubHeader.BackgroundColor3 = C.BgDark; HubHeader.BorderSizePixel = 0; HubHeader.Active = true; HubHeader.Parent = Hub
-
-local HubTitle = Instance.new("TextLabel")
-HubTitle.Size = UDim2.new(1, -36, 1, 0); HubTitle.Position = UDim2.new(0, 10, 0, 0)
-HubTitle.BackgroundTransparency = 1; HubTitle.Text = "🚀 DexRE Hub"; HubTitle.TextColor3 = C.White
-HubTitle.Font = Enum.Font.GothamBold; HubTitle.TextSize = 11; HubTitle.TextXAlignment = Enum.TextXAlignment.Left; HubTitle.Parent = HubHeader
-
-local HubClose = Instance.new("TextButton")
-HubClose.Size = UDim2.new(0, 24, 0, 20); HubClose.Position = UDim2.new(1, -28, 0, 3)
-HubClose.BackgroundColor3 = C.Red; HubClose.BackgroundTransparency = 0.25; HubClose.Text = "✕"
-HubClose.TextColor3 = C.White; HubClose.Font = Enum.Font.GothamBold; HubClose.TextSize = 11; HubClose.AutoButtonColor = false; HubClose.Parent = HubHeader
-corner(HubClose, 3); draggable(Hub, HubHeader)
-
-local Explorer
-
-local function makeHubBtn(col, row, name, icon, color, cb)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(0, 84, 0, 82); b.Position = UDim2.new(0, 8 + (col - 1) * 88, 0, 32 + (row - 1) * 86)
-    b.BackgroundColor3 = C.BgDark; b.Text = ""; b.AutoButtonColor = false; b.Parent = Hub
-    corner(b, 5); stroke(b, C.Border, 1)
-
-    local ic = Instance.new("ImageLabel")
-    ic.Size = UDim2.new(0, 28, 0, 28); ic.Position = UDim2.new(0.5, -14, 0, 10)
-    ic.BackgroundTransparency = 1; ic.Image = icon; ic.ImageColor3 = color; ic.Parent = b
-
-    local lb = Instance.new("TextLabel")
-    lb.Size = UDim2.new(1, -4, 0, 32); lb.Position = UDim2.new(0, 2, 1, -36)
-    lb.BackgroundTransparency = 1; lb.Text = name; lb.TextColor3 = C.White; lb.Font = Enum.Font.GothamMedium; lb.TextSize = 9; lb.TextWrapped = true; lb.Parent = b
-
-    local underline = Instance.new("Frame")
-    underline.Size = UDim2.new(0.8, 0, 0, 2); underline.Position = UDim2.new(0.1, 0, 1, -3)
-    underline.BackgroundColor3 = C.BlueBr; underline.BorderSizePixel = 0; underline.Visible = false; underline.Parent = b
-
-    b.Activated:Connect(function() if cb then cb(b, underline) end end)
-    return b, underline
-end
-
-makeHubBtn(1, 1, "🗂️ Explorer", Icons.layers, C.BlueBr, function()
-    Hub.Visible = false; State.hubOpen = false
-    State.explorerOpen = true; Explorer.Visible = true; EdgeBtn.Text = "▶"
-    refreshTree(true); refreshProperties()
-end)
-makeHubBtn(2, 1, "🎛️ Properties", Icons.sliders, C.GreenBr, function()
-    Hub.Visible = false; State.hubOpen = false
-    State.explorerOpen = true; Explorer.Visible = true; EdgeBtn.Text = "▶"
-    Explorer.PropertiesOpen = true; updateExplorerLayout(); refreshProperties()
-end)
-makeHubBtn(3, 1, "📜 Scripts", Icons.bookOpen, C.Yellow, function()
-    local s = State.selected
-    if s and s:IsA("LuaSourceContainer") then
-        local ok, src = pcall(function() return s.Source end)
-        openNotepad("📜 " .. s.Name, ok and src or "-- Restricted Source")
-    else
-        openNotepad("📜 Script Viewer", "-- Select a Script / LocalScript / ModuleScript first\n")
-    end
-end)
-makeHubBtn(1, 2, "🎯 Pick Part", Icons.boxSelect, C.White, function(_, underline)
-    State.pickMode = not State.pickMode; underline.Visible = State.pickMode
-    toast(State.pickMode and "🎯 Pick mode ON" or "🛑 Pick mode OFF", State.pickMode and C.BlueBr or C.TextDim)
-end)
-makeHubBtn(2, 2, "🖥️ Console", Icons.fileTerminal, C.Green, function() openConsole() end)
-makeHubBtn(3, 2, "💾 Save Info", Icons.download, C.BlueBr, function() saveInstanceInfo() end)
-
-local HubBar = Instance.new("Frame")
-HubBar.Size = UDim2.new(1, 0, 0, 22); HubBar.Position = UDim2.new(0, 0, 1, -22)
-HubBar.BackgroundColor3 = C.BgDeep; HubBar.BorderSizePixel = 0; HubBar.Parent = Hub
-
-local HubStats = Instance.new("TextLabel")
-HubStats.Size = UDim2.new(1, -68, 1, 0); HubStats.Position = UDim2.new(0, 8, 0, 0)
-HubStats.BackgroundTransparency = 1; HubStats.Text = "⚡ Ready"; HubStats.TextColor3 = C.TextDim
-HubStats.Font = Enum.Font.Code; HubStats.TextSize = 9; HubStats.TextXAlignment = Enum.TextXAlignment.Left; HubStats.Parent = HubBar
-
-local GearBtn = Instance.new("ImageButton")
-GearBtn.Size = UDim2.new(0, 16, 0, 16); GearBtn.Position = UDim2.new(1, -44, 0.5, -8)
-GearBtn.BackgroundTransparency = 1; GearBtn.Image = Icons.settings; GearBtn.ImageColor3 = C.Yellow; GearBtn.Parent = HubBar
-
-local InfoBtn = Instance.new("ImageButton")
-InfoBtn.Size = UDim2.new(0, 16, 0, 16); InfoBtn.Position = UDim2.new(1, -22, 0.5, -8)
-InfoBtn.BackgroundTransparency = 1; InfoBtn.Image = Icons.info; InfoBtn.ImageColor3 = C.BlueBr; InfoBtn.Parent = HubBar
-
--- ═══════════════════════════════════════════════════════════════════════════════
--- EXPLORER WINDOW + DOCKED PROPERTIES
--- ═══════════════════════════════════════════════════════════════════════════════
-Explorer = Instance.new("Frame")
-Explorer.Name = "Explorer"; Explorer.Size = UDim2.new(0, CFG.WIN_W, 0, CFG.WIN_H)
-Explorer.Position = UDim2.new(1, -(CFG.WIN_W + 34), 0, 52)
-Explorer.BackgroundColor3 = C.Bg; Explorer.Visible = false; Explorer.ZIndex = 20; Explorer.Parent = Gui
-corner(Explorer, 4); stroke(Explorer, C.Border, 1)
-Explorer.PropertiesOpen = true
-
-local ExHeader = Instance.new("Frame")
-ExHeader.Size = UDim2.new(1, 0, 0, 26); ExHeader.BackgroundColor3 = C.BgDark; ExHeader.BorderSizePixel = 0; ExHeader.Active = true; ExHeader.Parent = Explorer
-
-local ExTitle = Instance.new("TextLabel")
-ExTitle.Size = UDim2.new(1, -86, 1, 0); ExTitle.Position = UDim2.new(0, 8, 0, 0)
-ExTitle.BackgroundTransparency = 1; ExTitle.Text = "🗂️ Explorer"; ExTitle.TextColor3 = C.White
-ExTitle.Font = Enum.Font.GothamBold; ExTitle.TextSize = 11; ExTitle.TextXAlignment = Enum.TextXAlignment.Left; ExTitle.Parent = ExHeader
-
-local ExToggleProp = Instance.new("TextButton")
-ExToggleProp.Size = UDim2.new(0, 24, 0, 20); ExToggleProp.Position = UDim2.new(1, -56, 0, 3)
-ExToggleProp.BackgroundColor3 = C.BgMenu; ExToggleProp.Text = "🎛️"; ExToggleProp.TextColor3 = C.GreenBr; ExToggleProp.Font = Enum.Font.GothamBold; ExToggleProp.TextSize = 10; ExToggleProp.AutoButtonColor = false; ExToggleProp.Parent = ExHeader
-corner(ExToggleProp, 3)
-
-local ExClose = Instance.new("TextButton")
-ExClose.Size = UDim2.new(0, 24, 0, 20); ExClose.Position = UDim2.new(1, -28, 0, 3)
-ExClose.BackgroundColor3 = C.Red; ExClose.BackgroundTransparency = 0.25; ExClose.Text = "✕"
-ExClose.TextColor3 = C.White; ExClose.Font = Enum.Font.GothamBold; ExClose.TextSize = 10; ExClose.AutoButtonColor = false; ExClose.Parent = ExHeader
-corner(ExClose, 3); draggable(Explorer, ExHeader)
-
-local ExSearchBg = Instance.new("Frame")
-ExSearchBg.Size = UDim2.new(1, -8, 0, 22); ExSearchBg.Position = UDim2.new(0, 4, 0, 30)
-ExSearchBg.BackgroundColor3 = C.Input; ExSearchBg.BorderSizePixel = 0; ExSearchBg.Parent = Explorer
-corner(ExSearchBg, 3); stroke(ExSearchBg, C.Border, 1)
-
-local ExSearch = Instance.new("TextBox")
-ExSearch.Size = UDim2.new(1, -10, 1, 0); ExSearch.Position = UDim2.new(0, 6, 0, 0)
-ExSearch.BackgroundTransparency = 1; ExSearch.PlaceholderText = "🔍 Search workspace & services..."
-ExSearch.PlaceholderColor3 = C.TextDim; ExSearch.Text = ""; ExSearch.TextColor3 = C.Text
-ExSearch.Font = Enum.Font.GothamMedium; ExSearch.TextSize = 10; ExSearch.TextXAlignment = Enum.TextXAlignment.Left; ExSearch.ClearTextOnFocus = false; ExSearch.Parent = ExSearchBg
-
-local ExTreeWrap = Instance.new("Frame")
-ExTreeWrap.BackgroundColor3 = C.BgDark; ExTreeWrap.BorderSizePixel = 0; ExTreeWrap.ClipsDescendants = true; ExTreeWrap.Parent = Explorer
-corner(ExTreeWrap, 3)
-
-local ExTree = Instance.new("ScrollingFrame")
-ExTree.Size = UDim2.new(1, 0, 1, 0); ExTree.BackgroundTransparency = 1; ExTree.BorderSizePixel = 0
-ExTree.ScrollBarThickness = 3; ExTree.ScrollBarImageColor3 = C.Blue; ExTree.CanvasSize = UDim2.new(0, 0, 0, 0)
-ExTree.ScrollingEnabled = true; ExTree.Active = true; ExTree.Parent = ExTreeWrap
-
-local PropWrap = Instance.new("Frame")
-PropWrap.BackgroundColor3 = C.BgDark; PropWrap.BorderSizePixel = 0; PropWrap.ClipsDescendants = true; PropWrap.Parent = Explorer
-corner(PropWrap, 3)
-
-local PropHeader = Instance.new("Frame")
-PropHeader.Size = UDim2.new(1, 0, 0, 20); PropHeader.BackgroundColor3 = C.BgDeep; PropHeader.BorderSizePixel = 0; PropHeader.Parent = PropWrap
-
-local PropTitle = Instance.new("TextLabel")
-PropTitle.Size = UDim2.new(1, -8, 1, 0); PropTitle.Position = UDim2.new(0, 6, 0, 0)
-PropTitle.BackgroundTransparency = 1; PropTitle.Text = "🎛️ Properties"; PropTitle.TextColor3 = C.White; PropTitle.Font = Enum.Font.GothamBold; PropTitle.TextSize = 10; PropTitle.TextXAlignment = Enum.TextXAlignment.Left; PropTitle.Parent = PropHeader
-
-local PropSearch = Instance.new("TextBox")
-PropSearch.Size = UDim2.new(1, -12, 0, 20); PropSearch.Position = UDim2.new(0, 6, 0, 22)
-PropSearch.BackgroundColor3 = C.Input; PropSearch.BorderSizePixel = 0; PropSearch.PlaceholderText = "⚙️ Filter properties..."
-PropSearch.PlaceholderColor3 = C.TextDim; PropSearch.Text = ""; PropSearch.TextColor3 = C.Text; PropSearch.Font = Enum.Font.GothamMedium; PropSearch.TextSize = 9; PropSearch.TextXAlignment = Enum.TextXAlignment.Left; PropSearch.ClearTextOnFocus = false; PropSearch.Parent = PropWrap
-corner(PropSearch, 2)
-
-local PropScroll = Instance.new("ScrollingFrame")
-PropScroll.Size = UDim2.new(1, 0, 1, -44); PropScroll.Position = UDim2.new(0, 0, 0, 44)
-PropScroll.BackgroundTransparency = 1; PropScroll.BorderSizePixel = 0; PropScroll.ScrollBarThickness = 3
-PropScroll.ScrollBarImageColor3 = C.Blue; PropScroll.CanvasSize = UDim2.new(0, 0, 0, 0); PropScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y; PropScroll.Parent = PropWrap
-
-local PropLayout = Instance.new("UIListLayout")
-PropLayout.Padding = UDim.new(0, 2); PropLayout.Parent = PropScroll
-
-updateExplorerLayout = function()
-    local topY, propH = 56, 162
-    if Explorer.PropertiesOpen then
-        local treeH = math.max(90, CFG.WIN_H - topY - propH - 10)
-        ExTreeWrap.Position = UDim2.new(0, 4, 0, topY); ExTreeWrap.Size = UDim2.new(1, -8, 0, treeH)
-        PropWrap.Visible = true
-        PropWrap.Position = UDim2.new(0, 4, 0, topY + treeH + 4); PropWrap.Size = UDim2.new(1, -8, 0, propH)
-    else
-        ExTreeWrap.Position = UDim2.new(0, 4, 0, topY); ExTreeWrap.Size = UDim2.new(1, -8, 0, CFG.WIN_H - topY - 6)
-        PropWrap.Visible = false
-    end
-end
-
-ExToggleProp.Activated:Connect(function()
-    Explorer.PropertiesOpen = not Explorer.PropertiesOpen; updateExplorerLayout()
-    if Explorer.PropertiesOpen then refreshProperties() end
-end)
-ExClose.Activated:Connect(function() Explorer.Visible = false; State.explorerOpen = false; EdgeBtn.Text = "◀" end)
-
--- ═══════════════════════════════════════════════════════════════════════════════
--- TREE POOL + RENDER
--- ═══════════════════════════════════════════════════════════════════════════════
-local function makeRow()
-    local r = Instance.new("Frame"); r.Size = UDim2.new(1, 0, 0, CFG.ROW_H); r.BackgroundTransparency = 1; r.Visible = false; r.Parent = ExTree
-    local hl = Instance.new("Frame"); hl.Size = UDim2.new(1, 0, 1, 0); hl.BackgroundTransparency = 1; hl.Parent = r
-    local hls = stroke(hl, C.BlueBr, 1.4, 1)
-    local acc = Instance.new("Frame"); acc.Size = UDim2.new(0, 2, 1, 0); acc.BackgroundColor3 = C.BlueBr; acc.BorderSizePixel = 0; acc.Visible = false; acc.Parent = r
-    local arrow = Instance.new("ImageLabel"); arrow.Size = UDim2.new(0, 11, 0, 11); arrow.BackgroundTransparency = 1; arrow.Parent = r
-    local icon = Instance.new("ImageLabel"); icon.Size = UDim2.new(0, 14, 0, 14); icon.BackgroundTransparency = 1; icon.Parent = r
-    local name = Instance.new("TextLabel"); name.BackgroundTransparency = 1; name.Font = Enum.Font.Code; name.TextSize = 11; name.TextXAlignment = Enum.TextXAlignment.Left; name.TextTruncate = Enum.TextTruncate.AtEnd; name.Parent = r
-    local cnt = Instance.new("TextLabel"); cnt.Size = UDim2.new(0, 28, 1, 0); cnt.BackgroundTransparency = 1; cnt.TextColor3 = C.TextDim; cnt.Font = Enum.Font.Code; cnt.TextSize = 9; cnt.TextXAlignment = Enum.TextXAlignment.Right; cnt.Parent = r
-    return { frame = r, hls = hls, acc = acc, arrow = arrow, icon = icon, name = name, cnt = cnt }
-end
-
-local function buildFlat()
-    local out, filter = {}, (State.filter or ""):lower()
-    local function visit(inst, depth)
-        if #out >= CFG.MAX_NODES or depth > CFG.MAX_DEPTH then return end
-        if filter ~= "" then
-            local m = inst.Name:lower():find(filter, 1, true) or inst.ClassName:lower():find(filter, 1, true)
-            if not m then
-                local sub = false
-                for _, c in ipairs(inst:GetChildren()) do
-                    if c.Name:lower():find(filter, 1, true) or c.ClassName:lower():find(filter, 1, true) then sub = true; break end
-                end
-                if not sub then return end
-            end
-        end
-        local ch = inst:GetChildren()
-        local has = #ch > 0
-        local ex = (filter ~= "" and has) or (State.expanded[inst] == true)
-        table.insert(out, { inst = inst, depth = depth, has = has, ex = ex, cnt = #ch })
-        if ex then for _, c in ipairs(ch) do visit(c, depth + 1) end end
-    end
-    for _, s in ipairs(game:GetChildren()) do visit(s, 0) end
-    HubStats.Text = string.format("📦 %d rows", #out)
-    return out
-end
-
-local function updateRow(row, node, idx)
-    local inst, sel, x = node.inst, (State.selected == node.inst), node.depth * CFG.INDENT
-    row.frame.Position = UDim2.new(0, 0, 0, idx * CFG.ROW_H); row.frame.Visible = true
-    row.arrow.Position = UDim2.new(0, x + 2, 0.5, -5); row.arrow.Visible = node.has
-    row.arrow.Image = node.ex and Icons.chevronDown or Icons.chevronRight; row.arrow.ImageColor3 = node.ex and C.White or C.TextDim
-    local img, col, emo = getMeta(inst)
-    row.icon.Position = UDim2.new(0, x + CFG.ARROW_W, 0.5, -7); row.icon.Image = img; row.icon.ImageColor3 = col
-    row.name.Position = UDim2.new(0, x + CFG.ARROW_W + 18, 0, 0); row.name.Size = UDim2.new(1, -(x + CFG.ARROW_W + 48), 1, 0)
-    row.name.Text = emo .. " " .. inst.Name
-    row.cnt.Position = UDim2.new(1, -30, 0, 0); row.cnt.Text = node.has and tostring(node.cnt) or ""
-    row.hls.Transparency = sel and 0 or 1; row.acc.Visible = sel; row.name.TextColor3 = sel and C.White or C.Text
-end
-
-refreshTree = function(reset)
-    local nodes = buildFlat(); State.flat = nodes
-    if reset then ExTree.CanvasPosition = Vector2.new(0, 0) end
-    local viewH = ExTree.AbsoluteSize.Y > 2 and ExTree.AbsoluteSize.Y or 180
-    local rowsNeeded = math.max(24, math.ceil(viewH / CFG.ROW_H) + 14)
-    local startIdx = math.max(0, math.floor(ExTree.CanvasPosition.Y / CFG.ROW_H) - 4)
-    local endIdx = math.min(#nodes - 1, startIdx + rowsNeeded)
-    for idx = startIdx, endIdx do
-        if not State.rowPool[idx] then State.rowPool[idx] = makeRow() end
-        local node = nodes[idx + 1]
-        if node then updateRow(State.rowPool[idx], node, idx) else State.rowPool[idx].frame.Visible = false end
-    end
-    for i, r in pairs(State.rowPool) do if i < startIdx or i > endIdx then r.frame.Visible = false end end
-    ExTree.CanvasSize = UDim2.new(0, 0, 0, math.max(1, #nodes * CFG.ROW_H))
-end
-
-ExSearch:GetPropertyChangedSignal("Text"):Connect(function() State.filter = ExSearch.Text; refreshTree(true) end)
-
--- ═══════════════════════════════════════════════════════════════════════════════
--- PROPERTIES PANEL
--- ═══════════════════════════════════════════════════════════════════════════════
-local function clearProps() for _, c in ipairs(PropScroll:GetChildren()) do if c:IsA("Frame") then c:Destroy() end end end
-
-local function addPropSection(title)
-    local h = Instance.new("Frame"); h.Size = UDim2.new(1, 0, 0, 18); h.BackgroundColor3 = C.BgDeep; h.BorderSizePixel = 0
-    local t = Instance.new("TextLabel"); t.Size = UDim2.new(1, -12, 1, 0); t.Position = UDim2.new(0, 8, 0, 0)
-    t.BackgroundTransparency = 1; t.Text = "▾ " .. title; t.TextColor3 = C.BlueBr; t.Font = Enum.Font.GothamBold; t.TextSize = 9; t.TextXAlignment = Enum.TextXAlignment.Left; t.Parent = h
-    h.Parent = PropScroll
-end
-
-local function addPropRow(name, value, color, editable, onCommit)
-    local flt = (State.propFilter or ""):lower()
-    if flt ~= "" and not name:lower():find(flt, 1, true) then return end
-    local row = Instance.new("Frame"); row.Size = UDim2.new(1, 0, 0, 18); row.BackgroundTransparency = 1
-    local k = Instance.new("TextLabel"); k.Size = UDim2.new(0.42, 0, 1, 0); k.Position = UDim2.new(0, 8, 0, 0)
-    k.BackgroundTransparency = 1; k.Text = name; k.TextColor3 = color or C.TextDim; k.Font = Enum.Font.Code; k.TextSize = 9; k.TextXAlignment = Enum.TextXAlignment.Left; k.Parent = row
-    if editable and onCommit then
-        local box = Instance.new("TextBox"); box.Size = UDim2.new(0.58, -10, 1, -2); box.Position = UDim2.new(0.42, 0, 0, 1)
-        box.BackgroundColor3 = C.Input; box.BorderSizePixel = 0; box.Text = tostring(value); box.TextColor3 = C.White; box.Font = Enum.Font.Code; box.TextSize = 9; box.TextXAlignment = Enum.TextXAlignment.Left; box.ClearTextOnFocus = false; box.Parent = row
-        corner(box, 2)
-        box.FocusLost:Connect(function() pcall(onCommit, box.Text); toast("✅ Updated " .. name, C.Green) end)
-    else
-        local v = Instance.new("TextLabel"); v.Size = UDim2.new(0.58, -10, 1, 0); v.Position = UDim2.new(0.42, 0, 0, 0)
-        v.BackgroundTransparency = 1; v.Text = tostring(value); v.TextColor3 = C.Text; v.Font = Enum.Font.Code; v.TextSize = 9; v.TextXAlignment = Enum.TextXAlignment.Left; v.TextTruncate = Enum.TextTruncate.AtEnd; v.Parent = row
-    end
-    row.Parent = PropScroll
-end
-
-refreshProperties = function()
-    clearProps()
-    local inst = State.selected
-    if not inst or not inst.Parent then addPropSection("💤 No Selection"); return end
-    addPropSection("📋 Data")
-    addPropRow("Name", inst.Name, C.BlueBr, true, function(v) if v ~= "" then inst.Name = v; refreshTree(false) end end)
-    addPropRow("Class", inst.ClassName, C.BlueBr)
-    addPropRow("Parent", inst.Parent.Name, C.BlueBr)
-    if inst:IsA("BasePart") then
-        addPropSection("🎨 Appearance")
-        addPropRow("Transparency", string.format("%.2f", inst.Transparency), C.Text, true, function(v) local n = tonumber(v); if n then inst.Transparency = math.clamp(n, 0, 1) end end)
-        addPropRow("Anchored", tostring(inst.Anchored), C.Text, true, function(v) inst.Anchored = (v:lower() == "true") end)
-        addPropRow("CanCollide", tostring(inst.CanCollide), C.Text, true, function(v) inst.CanCollide = (v:lower() == "true") end)
-        addPropRow("Color", string.format("%d,%d,%d", inst.Color.R*255, inst.Color.G*255, inst.Color.B*255), C.Text, true, function(v)
-            local r,g,b = v:match("(%d+),%s*(%d+),%s*(%d+)"); if r and g and b then inst.Color = Color3.fromRGB(tonumber(r), tonumber(g), tonumber(b)) end
-        end)
-        addPropSection("📐 Transform")
-        addPropRow("Position", string.format("%.1f, %.1f, %.1f", inst.Position.X, inst.Position.Y, inst.Position.Z), C.Text, true, function(v)
-            local x,y,z = v:match("([%-%d%.]+),%s*([%-%d%.]+),%s*([%-%d%.]+)"); if x and y and z then inst.Position = Vector3.new(tonumber(x), tonumber(y), tonumber(z)) end
-        end)
-        addPropRow("Size", string.format("%.1f, %.1f, %.1f", inst.Size.X, inst.Size.Y, inst.Size.Z), C.Text, true, function(v)
-            local x,y,z = v:match("([%-%d%.]+),%s*([%-%d%.]+),%s*([%-%d%.]+)"); if x and y and z then inst.Size = Vector3.new(math.max(0.05, tonumber(x)), math.max(0.05, tonumber(y)), math.max(0.05, tonumber(z))) end
-        end)
-    elseif inst:IsA("Humanoid") then
-        addPropSection("🧍 Humanoid")
-        addPropRow("Health", string.format("%.1f", inst.Health), C.GreenBr, true, function(v) local n = tonumber(v); if n then inst.Health = n end end)
-        addPropRow("WalkSpeed", string.format("%.1f", inst.WalkSpeed), C.BlueBr, true, function(v) local n = tonumber(v); if n then inst.WalkSpeed = n end end)
-    end
-end
-
-PropSearch:GetPropertyChangedSignal("Text"):Connect(function() State.propFilter = PropSearch.Text; refreshProperties() end)
-
--- ═══════════════════════════════════════════════════════════════════════════════
--- CONTEXT MENUS
--- ═══════════════════════════════════════════════════════════════════════════════
-local Menu = Instance.new("Frame"); Menu.Size = UDim2.new(0, 208, 0, 0); Menu.BackgroundColor3 = C.BgMenu; Menu.Visible = false; Menu.ZIndex = 92; Menu.Parent = Gui
-corner(Menu, 4); stroke(Menu, C.Border, 1)
-local menuActions = {}
-local function closeMenu() Menu.Visible = false; for _, a in ipairs(menuActions) do if a.btn then a.btn:Destroy() end end; menuActions = {} end
-
-local function addMenuBtn(label, icon, color, cb)
-    local b = Instance.new("TextButton"); b.Size = UDim2.new(1, 0, 0, 24); b.Position = UDim2.new(0, 0, 0, #menuActions * 24)
-    b.BackgroundTransparency = 1; b.Text = ""; b.AutoButtonColor = false; b.ZIndex = 93; b.Parent = Menu
-    local ic = Instance.new("ImageLabel"); ic.Size = UDim2.new(0, 14, 0, 14); ic.Position = UDim2.new(0, 8, 0.5, -7); ic.BackgroundTransparency = 1; ic.Image = icon; ic.ImageColor3 = color or C.White; ic.ZIndex = 93; ic.Parent = b
-    local tx = Instance.new("TextLabel"); tx.Size = UDim2.new(1, -32, 1, 0); tx.Position = UDim2.new(0, 28, 0, 0); tx.BackgroundTransparency = 1; tx.Text = label; tx.TextColor3 = C.White; tx.Font = Enum.Font.GothamMedium; tx.TextSize = 10; tx.TextXAlignment = Enum.TextXAlignment.Left; tx.ZIndex = 93; tx.Parent = b
-    b.Activated:Connect(function() closeMenu(); if cb then cb() end end)
-    table.insert(menuActions, { btn = b })
-end
-
-local function positionMenu(pos)
-    Menu.Size = UDim2.new(0, 208, 0, #menuActions * 24 + 4)
-    local vp = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize or Vector2.new(800, 360)
-    Menu.Position = UDim2.new(0, math.clamp(pos.X, 4, math.max(4, vp.X - 212)), 0, math.clamp(pos.Y, 4, math.max(4, vp.Y - Menu.Size.Y.Offset - 4)))
-    Menu.Visible = true
-end
-
-local function showItemMenu(inst, pos)
-    closeMenu(); if not inst or not inst.Parent then return end
-    addMenuBtn("✂️ Cut", Icons.scissors, C.Red, function() State.copiedObj = inst:Clone(); inst:Destroy(); if State.selected == inst then State.selected = nil end; refreshTree(false); refreshProperties(); highlightWorld(nil); toast("✂️ Cut", C.Red) end)
-    addMenuBtn("📋 Copy", Icons.copy, C.BlueBr, function() State.copiedObj = inst:Clone(); toast("📋 Copied", C.BlueBr) end)
-    addMenuBtn("📥 Paste Into", Icons.clipboard, C.Green, function() if State.copiedObj then State.copiedObj:Clone().Parent = inst; refreshTree(false); toast("📥 Pasted", C.Green) end end)
-    addMenuBtn("📄 Duplicate", Icons.clipboardCopy, C.BlueBr, function() inst:Clone().Parent = inst.Parent; refreshTree(false); toast("📄 Duplicated", C.BlueBr) end)
-    addMenuBtn("🗑️ Delete", Icons.trash2, C.Red, function() inst:Destroy(); if State.selected == inst then State.selected = nil end; refreshTree(false); refreshProperties(); highlightWorld(nil); toast("🗑️ Deleted", C.Red) end)
-    addMenuBtn("🧹 Delete Children", Icons.trash, C.Red, function() for _, c in ipairs(inst:GetChildren()) do c:Destroy() end; refreshTree(false); toast("🧹 Cleared", C.Red) end)
-    addMenuBtn("✏️ Rename", Icons.pencil, C.Yellow, function() Explorer.PropertiesOpen = true; updateExplorerLayout(); refreshProperties() end)
-    addMenuBtn("📦 Group", Icons.boxes, C.BlueBr, function() local m = Instance.new("Model"); m.Name = "Group"; m.Parent = inst.Parent; inst.Parent = m; refreshTree(false); toast("📦 Grouped", C.BlueBr) end)
-    addMenuBtn("⬆️ Jump to Parent", Icons.arrowUp, C.White, function() if inst.Parent and inst.Parent ~= game then selectAndFocus(inst.Parent) end end)
-    positionMenu(pos)
-end
-
-local function showBgMenu(pos)
-    closeMenu()
-    addMenuBtn("📂 Collapse All", Icons.chevronsRight, C.White, function() State.expanded = {}; refreshTree(true) end)
-    addMenuBtn("🔗 Copy Path", Icons.copy, C.Green, function() if State.selected then local p = pathOf(State.selected); copyText(p); toast("🔗 " .. p, C.Green) end end)
-    addMenuBtn("🧱 Insert Part", Icons.folderPlus, C.Green, function()
-        local s = State.selected
-        if s and s.Parent then local p = Instance.new("Part"); p.Name = "Part"; p.Anchored = true; p.Size = Vector3.new(4,4,4); p.Parent = s; State.expanded[s] = true; refreshTree(false); toast("🧱 Inserted Part", C.Green) end
-    end)
-    addMenuBtn("💾 Save to File", Icons.save, C.BlueBr, function() if State.selected and type(writefile) == "function" then pcall(writefile, "dexre_save.txt", pathOf(State.selected)); toast("💾 Saved", C.BlueBr) end end)
-    addMenuBtn("🧭 Teleport To", Icons.navigation, C.BlueBr, function() local s, cam = State.selected, Workspace.CurrentCamera; if s and s:IsA("BasePart") and cam then cam.CFrame = CFrame.new(s.Position + Vector3.new(0,4,8), s.Position); toast("🧭 Teleported", C.BlueBr) end end)
-    addMenuBtn("🧊 3D Preview", Icons.boxes, C.BlueBr, function() if State.selected then open3DPreview(State.selected) end end)
-    addMenuBtn("⚡ Highlight", Icons.lightning, C.Yellow, function() if State.selected then highlightWorld(State.selected); toast("⚡ Highlighted", C.Yellow) end end)
-    positionMenu(pos)
-end
-
--- ═══════════════════════════════════════════════════════════════════════════════
--- SELECT + 3D PREVIEW + NOTEPAD + CONSOLE
--- ═══════════════════════════════════════════════════════════════════════════════
-selectAndFocus = function(inst)
-    if not inst or not inst.Parent then return end
-    State.selected = inst
-    local cur = inst.Parent; while cur and cur ~= game do State.expanded[cur] = true; cur = cur.Parent end
-    highlightWorld(inst); refreshTree(false)
-    for i, n in ipairs(State.flat) do
-        if n.inst == inst then
-            local vh = ExTree.AbsoluteSize.Y > 2 and ExTree.AbsoluteSize.Y or 180
-            ExTree.CanvasPosition = Vector2.new(0, math.max(0, (i - 1) * CFG.ROW_H - vh / 2)); break
-        end
-    end
-    refreshProperties()
-end
-
-open3DPreview = function(inst)
-    if not inst then return end
-    local old = Gui:FindFirstChild("Preview3D"); if old then old:Destroy() end
-    local win = Instance.new("Frame"); win.Name = "Preview3D"; win.Size = UDim2.new(0, 368, 0, 248); win.Position = UDim2.new(0.5, -184, 0.5, -124)
-    win.BackgroundColor3 = C.BgMenu; win.ZIndex = 85; win.Parent = Gui; corner(win, 4); stroke(win, C.Border, 1)
-    local hdr = Instance.new("Frame"); hdr.Size = UDim2.new(1, 0, 0, 24); hdr.BackgroundColor3 = C.BgDark; hdr.BorderSizePixel = 0; hdr.Active = true; hdr.Parent = win
-    local ht = Instance.new("TextLabel"); ht.Size = UDim2.new(1, -68, 1, 0); ht.Position = UDim2.new(0, 8, 0, 0); ht.BackgroundTransparency = 1; ht.Text = "🧊 3D Preview — " .. inst.Name; ht.TextColor3 = C.White; ht.Font = Enum.Font.GothamBold; ht.TextSize = 10; ht.TextXAlignment = Enum.TextXAlignment.Left; ht.Parent = hdr
-    local clsB = Instance.new("TextButton"); clsB.Size = UDim2.new(0, 24, 0, 18); clsB.Position = UDim2.new(1, -28, 0, 3); clsB.BackgroundColor3 = C.Red; clsB.Text = "✕"; clsB.TextColor3 = C.White; clsB.Font = Enum.Font.GothamBold; clsB.TextSize = 10; clsB.Parent = hdr; corner(clsB, 2)
-    clsB.Activated:Connect(function() win:Destroy() end); draggable(win, hdr)
-
-    local vpf = Instance.new("ViewportFrame"); vpf.Size = UDim2.new(1, -8, 1, -32); vpf.Position = UDim2.new(0, 4, 0, 28); vpf.BackgroundColor3 = Color3.fromRGB(34, 34, 38); vpf.Parent = win
-    local world = Instance.new("WorldModel"); world.Parent = vpf
-    local cam = Instance.new("Camera"); cam.FieldOfView = 45; cam.Parent = vpf; vpf.CurrentCamera = cam
-
-    pcall(function()
-        local clone = inst:IsA("BasePart") and (function() local m = Instance.new("Model"); local c = inst:Clone(); c.Anchored = true; c.CanCollide = false; c.Parent = m; return m end)()
-            or (inst:IsA("Model") and inst:Clone() or nil)
-        if clone then
-            clone.Parent = world
-            local piv = clone:GetPivot().Position
-            local yaw = math.rad(35)
-            local conn = RunService.Heartbeat:Connect(function(dt)
-                if not win.Parent then return end
-                yaw += dt * 0.5
-                local dir = Vector3.new(math.sin(yaw), 0.35, math.cos(yaw)).Unit
-                cam.CFrame = CFrame.new(piv + dir * 12, piv)
-            end)
-            win.Destroying:Connect(function() if conn then conn:Disconnect() end end)
-        end
-    end)
-end
-
-openNotepad = function(title, src)
-    local old = Gui:FindFirstChild("NotepadWin"); if old then old:Destroy() end
-    local win = Instance.new("Frame"); win.Name = "NotepadWin"; win.Size = UDim2.new(0, 580, 0, 316); win.Position = UDim2.new(0.5, -290, 0.5, -158)
-    win.BackgroundColor3 = C.Bg; win.ZIndex = 84; win.Parent = Gui; corner(win, 4); stroke(win, C.Border, 1)
-    local hdr = Instance.new("Frame"); hdr.Size = UDim2.new(1, 0, 0, 24); hdr.BackgroundColor3 = C.BgMenu; hdr.BorderSizePixel = 0; hdr.Active = true; hdr.Parent = win
-    local ht = Instance.new("TextLabel"); ht.Size = UDim2.new(1, -40, 1, 0); ht.Position = UDim2.new(0, 8, 0, 0); ht.BackgroundTransparency = 1; ht.Text = title; ht.TextColor3 = C.White; ht.Font = Enum.Font.GothamBold; ht.TextSize = 10; ht.TextXAlignment = Enum.TextXAlignment.Left; ht.Parent = hdr
-    local clsB = Instance.new("TextButton"); clsB.Size = UDim2.new(0, 24, 0, 18); clsB.Position = UDim2.new(1, -28, 0, 3); clsB.BackgroundColor3 = C.Red; clsB.Text = "✕"; clsB.TextColor3 = C.White; clsB.Font = Enum.Font.GothamBold; clsB.TextSize = 10; clsB.Parent = hdr; corner(clsB, 2)
-    clsB.Activated:Connect(function() win:Destroy() end); draggable(win, hdr)
-
-    local bar = Instance.new("Frame"); bar.Size = UDim2.new(1, 0, 0, 24); bar.Position = UDim2.new(0, 0, 0, 24); bar.BackgroundColor3 = C.BgDeep; bar.BorderSizePixel = 0; bar.Parent = win
-    local editor = Instance.new("TextBox"); editor.Size = UDim2.new(1, -12, 1, -56); editor.Position = UDim2.new(0, 6, 0, 52); editor.BackgroundColor3 = C.BgDark; editor.BorderSizePixel = 0; editor.Text = src or ""; editor.TextColor3 = C.Text; editor.Font = Enum.Font.Code; editor.TextSize = 10; editor.TextXAlignment = Enum.TextXAlignment.Left; editor.TextYAlignment = Enum.TextYAlignment.Top; editor.MultiLine = true; editor.ClearTextOnFocus = false; editor.Parent = win; corner(editor, 3)
-
-    local bx = 6
-    local function addBarBtn(label, cb)
-        local b = Instance.new("TextButton"); b.Size = UDim2.new(0, 84, 0, 18); b.Position = UDim2.new(0, bx, 0, 3); bx += 88
-        b.BackgroundColor3 = C.BgMenu; b.Text = label; b.TextColor3 = C.White; b.Font = Enum.Font.GothamMedium; b.TextSize = 9; b.Parent = bar; corner(b, 2)
-        b.Activated:Connect(cb)
-    end
-    addBarBtn("📋 Copy", function() copyText(editor.Text); toast("📋 Copied", C.Green) end)
-    addBarBtn("💾 Save", function() if type(writefile) == "function" then pcall(writefile, "dexre_notepad.lua", editor.Text); toast("💾 Saved", C.BlueBr) end end)
-    addBarBtn("🔢 Encode #", function() editor.Text = encodeNumbers(editor.Text); toast("🔢 Encoded", C.Yellow) end)
-    addBarBtn("🔓 Decode #", function() local dec = decodeNumbers(editor.Text); if dec then editor.Text = dec; toast("🔓 Decoded", C.Green) else toast("⚠️ Invalid", C.Red) end end)
-    addBarBtn("🧹 Clear", function() editor.Text = "" end)
-    addBarBtn("▶️ Run", function()
-        local fn = loadstring or load
-        if fn then local ok, err = pcall(function() local f = fn(editor.Text); if f then f() end end); toast(ok and "✅ Executed" or ("❌ " .. tostring(err)), ok and C.Green or C.Red) end
-    end)
-end
-
-openConsole = function() openNotepad("🖥️ Console Logs", table.concat(consoleLogs, "\n")) end
-saveInstanceInfo = function()
-    local total, parts, scripts, models = 0, 0, 0, 0
-    for _, d in ipairs(Workspace:GetDescendants()) do total += 1; if d:IsA("BasePart") then parts += 1 end; if d:IsA("LuaSourceContainer") then scripts += 1 end; if d:IsA("Model") then models += 1 end end
-    local s = string.format("-- 💾 Summary\nTotal: %d | Parts: %d | Models: %d | Scripts: %d\nSelected: %s", total, parts, models, scripts, State.selected and pathOf(State.selected) or "none")
-    addLog(s); if type(writefile) == "function" then pcall(writefile, "dexre_instance.txt", s) end; openNotepad("💾 Save Instance", s)
-end
-
--- ═══════════════════════════════════════════════════════════════════════════════
--- INPUT + BUTTON CONNECTIONS
--- ═══════════════════════════════════════════════════════════════════════════════
-local function inFrame(f, pos)
-    if not f or not f.Visible then return false end
-    local ap, as = f.AbsolutePosition, f.AbsoluteSize
-    return pos.X >= ap.X and pos.X <= ap.X + as.X and pos.Y >= ap.Y and pos.Y <= ap.Y + as.Y
-end
-local function rowAt(pos)
-    if not inFrame(ExTreeWrap, pos) then return nil, 0 end
-    local ap = ExTree.AbsolutePosition
-    local relY = (pos.Y - ap.Y) + ExTree.CanvasPosition.Y
-    if relY < 0 then return nil, 0 end
-    return State.flat[math.floor(relY / CFG.ROW_H) + 1], pos.X - ap.X
-end
-local function handleTreeTap(pos, isRight)
-    local node, relX = rowAt(pos)
-    if not node then if isRight then showBgMenu(pos) end; return end
-    local inst = node.inst
-    if isRight then showItemMenu(inst, pos); return end
-    if relX <= (node.depth * CFG.INDENT + CFG.ARROW_W + 4) and node.has then State.expanded[inst] = not (State.expanded[inst] == true); refreshTree(false); return end
-    local now = tick()
-    if State.lastTap[inst] and (now - State.lastTap[inst]) < CFG.DBLCLICK then local p = pathOf(inst); copyText(p); toast("🔗 " .. p, C.Green); State.lastTap[inst] = nil; return end
-    State.lastTap[inst] = now; selectAndFocus(inst)
-end
-
-local pressPos, pressInput, moved, longFired = nil, nil, false, false
-UserInputService.InputBegan:Connect(function(input)
-    local pos = input.Position
-    local isTouch = input.UserInputType == Enum.UserInputType.Touch or input.UserInputType.MouseButton1
-    local isRight = input.UserInputType == Enum.UserInputType.MouseButton2
-    if isTouch and Menu.Visible and not inFrame(Menu, pos) then closeMenu() end
-    if State.pickMode and isTouch and not inFrame(Hub, pos) and not inFrame(Explorer, pos) and not inFrame(Menu, pos) then
-        local cam = Workspace.CurrentCamera
-        if cam then
-            local ray = cam:ViewportPointToRay(pos.X, pos.Y)
-            local res = Workspace:Raycast(ray.Origin, ray.Direction * 2000)
-            if res and res.Instance and res.Instance:IsA("BasePart") then selectAndFocus(res.Instance); toast("🎯 " .. res.Instance.Name, C.Green) end
-        end
-        return
-    end
-    if isRight and inFrame(ExTreeWrap, pos) then handleTreeTap(pos, true); return end
-    if isTouch and inFrame(ExTreeWrap, pos) and Explorer.Visible then
-        pressPos, pressInput, moved, longFired = pos, input, false, false
-        local nodeAt = rowAt(pos)
-        delay(CFG.LONGPRESS, function() if pressInput == input and not moved and not longFired then longFired = true; if nodeAt then showItemMenu(nodeAt.inst, pos) else showBgMenu(pos) end end)
-    end
-end)
-UserInputService.InputChanged:Connect(function(input)
-    if pressInput == input and pressPos then local d = input.Position - pressPos; if math.sqrt(d.X*d.X + d.Y*d.Y) > CFG.MOVE_TH then moved = true end end
-end)
-UserInputService.InputEnded:Connect(function(input)
-    if pressInput == input then local wM, wL, pp = moved, longFired, pressPos; pressInput, pressPos, moved, longFired = nil, nil, false, false; if not wM and not wL and pp then handleTreeTap(pp, false) end end
-end)
-
-local scrollT = false
-ExTree:GetPropertyChangedSignal("CanvasPosition"):Connect(function() if scrollT then return end; scrollT = true; delay(0.03, function() scrollT = false; refreshTree(false) end) end)
-
-TopPill.Activated:Connect(function() State.hubOpen = not State.hubOpen; Hub.Visible = State.hubOpen end)
-HubClose.Activated:Connect(function() State.hubOpen = false; Hub.Visible = false end)
-EdgeBtn.Activated:Connect(function() State.explorerOpen = not State.explorerOpen; Explorer.Visible = State.explorerOpen; EdgeBtn.Text = State.explorerOpen and "▶" or "◀"; if State.explorerOpen then refreshTree(false); refreshProperties() end end)
-GearBtn.Activated:Connect(function() openNotepad("⚙️ Settings", "-- DexRE v15.4 Fixed Edition\n-- Parent: " .. RootParent:GetFullName()) end)
-InfoBtn.Activated:Connect(function() openNotepad("ℹ️ Info", "DexRE Replica v15.4\nFull Mobile Explorer + Properties + 3D Preview + Console + Codec") end)
-
-State.expanded[Workspace] = true
-updateExplorerLayout()
-_G.DexRE = { getPath = pathOf, select = selectAndFocus, encodeNumbers = encodeNumbers, decodeNumbers = decodeNumbers, openHub = function() State.hubOpen = true; Hub.Visible = true end }
-addLog("[DexRE Replica v15.4] Parent=" .. RootParent:GetFullName())
-print("[DexRE Replica v15.4] Loaded ✅ on " .. RootParent:GetFullName())
+showPage("Explorer")
+rebuildExplorer()
