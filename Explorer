@@ -1,4 +1,4 @@
--- 📱 Mobile Explorer V8 (LocalScript) -> StarterPlayer > StarterPlayerScripts
+-- 📱 Mobile Explorer V9 (LocalScript) -> StarterPlayer > StarterPlayerScripts
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -1922,6 +1922,50 @@ tool("⏱️ Stopwatch", function()
 	p.frame.Destroying:Connect(function() conn:Disconnect() end)
 end)
 
+-- 🎨 تلوين كود Luau
+local KEYWORDS = {}
+for word in ("and break continue do else elseif end false for function if in local nil not or repeat return then true until while"):gmatch("%a+") do
+	KEYWORDS[word] = true
+end
+local function escapeRich(t)
+	return (t:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+end
+local function paintText(t, color)
+	return '<font color="#' .. color .. '">' .. escapeRich(t) .. '</font>'
+end
+local function highlightLine(line)
+	local out, i = {}, 1
+	while i <= #line do
+		local c = line:sub(i, i)
+		if line:sub(i, i + 1) == "--" then
+			table.insert(out, paintText(line:sub(i), "6A6A6A"))
+			break
+		elseif c == '"' or c == "'" then
+			local j = i + 1
+			while j <= #line and line:sub(j, j) ~= c do
+				j += line:sub(j, j) == "\\" and 2 or 1
+			end
+			table.insert(out, paintText(line:sub(i, j), "ADF195"))
+			i = j + 1
+		elseif c:match("[%a_]") then
+			local word = line:match("^[%w_]+", i)
+			local after = i + #word
+			if KEYWORDS[word] then table.insert(out, paintText(word, "F86D7C"))
+			elseif line:match("^%s*%(", after) then table.insert(out, paintText(word, "FDFBAC"))
+			else table.insert(out, word) end
+			i = after
+		elseif c:match("%d") then
+			local number = line:match("^[%d%.xXa-fA-F_]+", i)
+			table.insert(out, paintText(number, "FFC600"))
+			i += #number
+		else
+			table.insert(out, escapeRich(c))
+			i += 1
+		end
+	end
+	return table.concat(out)
+end
+
 -- 📜 عارض السكربتات (للعبتك: يقرأ نسخة SourceCopy اللي تجهزها من Studio)
 do
 	local function show()
@@ -1936,26 +1980,51 @@ do
 			p.label("الكود يظهر فقط بعد تشغيل أمر التجهيز في Studio (للعبتك)").TextXAlignment = Enum.TextXAlignment.Right
 			return
 		end
-		local lines = string.split(copy.Value, "\n")
-		local page, perPage = 1, 100
+		-- 🗒️ Notepad: أرقام أسطر + تلوين + تمرير بالاتجاهين
+		local source = copy.Value:gsub("\r", ""):gsub("\t", "    ")
+		local lines = string.split(source, "\n")
+		local page, perPage, selecting = 1, 100, false
 		local info = p.label("", GRAY)
-		local box
+		local area, numbers, code, plain
 		local function render()
 			local pages = math.max(1, math.ceil(#lines / perPage))
 			page = math.clamp(page, 1, pages)
-			local out = {}
+			local nums, colored, raw = {}, {}, {}
 			for n = (page-1)*perPage + 1, math.min(#lines, page*perPage) do
-				table.insert(out, string.format("%4d  %s", n, lines[n]))
+				table.insert(nums, tostring(n))
+				table.insert(raw, lines[n]:sub(1, 150))
+				table.insert(colored, highlightLine(lines[n]:sub(1, 150)))
 			end
 			info.Text = string.format("%s — %d سطر — صفحة %d/%d", target.Name, #lines, page, pages)
-			box.Text = table.concat(out, "\n"):sub(1, 16000)
+			numbers.Text = table.concat(nums, "\n")
+			code.Text = table.concat(colored, "\n")
+			plain.Text = table.concat(raw, "\n")
+			code.Visible, plain.Visible = not selecting, selecting
+			area.CanvasPosition = Vector2.zero
+			if selecting then
+				plain:CaptureFocus()
+				plain.SelectionStart, plain.CursorPosition = 1, #plain.Text + 1
+			end
 		end
-		p.row({{"⬅️ السابق", function() page -= 1; render() end}, {"التالي ➡️", function() page += 1; render() end}})
-		box = p.input("", "")
-		box.AutomaticSize, box.Size = Enum.AutomaticSize.Y, UDim2.new(1,-6,0,40)
-		box.MultiLine, box.TextEditable = true, false
-		box.Font, box.TextSize, box.TextTruncate = Enum.Font.Code, 13, Enum.TextTruncate.None
-		box.TextXAlignment, box.TextYAlignment = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
+		p.row({
+			{"⬅️", function() page -= 1; render() end},
+			{"➡️", function() page += 1; render() end},
+			{"📋 تحديد", function() selecting = not selecting; render() end},
+		})
+		area = make("ScrollingFrame", {Size = UDim2.new(1,-6,1,-70), BackgroundColor3 = PANEL,
+			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.XY,
+			ScrollingDirection = Enum.ScrollingDirection.XY, ScrollBarThickness = 6, LayoutOrder = 100}, p.body)
+		local function column(class, x, color)
+			return make(class, {Position = UDim2.fromOffset(x, 2), Size = UDim2.new(), BackgroundTransparency = 1,
+				AutomaticSize = Enum.AutomaticSize.XY, Font = Enum.Font.Code, TextSize = 14, TextColor3 = color,
+				TextTruncate = Enum.TextTruncate.None, TextXAlignment = Enum.TextXAlignment.Left,
+				TextYAlignment = Enum.TextYAlignment.Top}, area)
+		end
+		numbers = column("TextLabel", 4, GRAY)
+		code = column("TextLabel", 44, WHITE)
+		code.RichText = true
+		plain = column("TextBox", 44, WHITE)
+		plain.MultiLine, plain.TextEditable, plain.ClearTextOnFocus = true, false, false
 		render()
 	end
 	tool("📜 Script Viewer", show)
