@@ -1,959 +1,2118 @@
--- [[ ALAWI GOD EXPLORER & NUM-CODEX v4.0 | مطور علاوي 👾 ]]
--- Single-file mobile-safe Luau suite: Studio-like Explorer, Remote/Diff Lab,
--- Numeric Code Cipher/Shortener (Codec + Runner), Icon Vault & Decompile Inspector.
-
+-- 📱 Mobile Explorer V7 (LocalScript) -> StarterPlayer > StarterPlayerScripts
 local Players = game:GetService("Players")
-local UserInputService = game:GetService("UserInputService")
-local ProximityPromptService = game:GetService("ProximityPromptService")
+local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
-local HttpService = game:GetService("HttpService")
-local GuiService = game:GetService("GuiService")
+local player = Players.LocalPlayer
 
-local LocalPlayer = Players.LocalPlayer
+local ICON = {
+	cut=10734942778, copy=10709812159, paste=10709799288, trash=10747362393, trash2=10747362241,
+	rename=10734919691, group=107643418926671, ungroup=106674800451003, select=10709782342,
+	parent=10709812784, expand=10709796864, collapse=10709797622, link=10723426722, plus=10734924532,
+	addprop=10734923868, help=10723406988, user=10747373176, users=10747373426, teleport=10734906744,
+	eye=10723346959, box=10709782497, highlight=10723407192, x=10747384394, minus=10734896206,
+	more=10734897387, play=10734923549,
+	explorer=10723387085, properties=10723415903, pointer=10734898355, console=10734982144, move=10734900011,
+	palette=10734910430, star=10734966248, history=10723407335, stats=10709770317, ruler=10734941018,
+	sun=10734974297, settings=10734950309, multi=10709782342, refresh=10734933222,
+}
+local function asset(n) return "rbxassetid://" .. ICON[n] end
 
--- // 1. Safe Service & Executor Capability Layer
-local _cloneref = cloneref or function(obj) return obj end
-local function safeService(name)
-	local ok, srv = pcall(function()
-		return _cloneref(game:GetService(name))
-	end)
-	return ok and srv or game:FindFirstChild(name)
+local ROW, INDENT = 34, 16
+local BG, PANEL, BAR = Color3.fromRGB(46,46,46), Color3.fromRGB(32,32,32), Color3.fromRGB(56,56,56)
+local SEL, LINE = Color3.fromRGB(11,90,175), Color3.fromRGB(70,70,70)
+local WHITE, GRAY = Color3.fromRGB(235,235,235), Color3.fromRGB(140,140,140)
+
+local sel, expanded, watchers, list, pool = {}, {}, {}, {}, {}
+local clipboard, results, menu, popup, highlight
+local dirty, multi, longAt = true, false, 0
+local openMenu, showProps
+local extraItems, sorter = {}, function(a, b) return a.Name:lower() < b.Name:lower() end
+
+-- ===== ↩️ التراجع والإعادة =====
+local history = {done = {}, undone = {}}
+function history.push(undo, redo)
+	table.insert(history.done, {undo = undo, redo = redo})
+	if #history.done > 60 then table.remove(history.done, 1) end
+	table.clear(history.undone)
 end
-
-local Workspace = safeService("Workspace")
-local ReplicatedStorage = safeService("ReplicatedStorage")
-local ReplicatedFirst = safeService("ReplicatedFirst")
-local StarterPlayer = safeService("StarterPlayer")
-local Lighting = safeService("Lighting")
-local SoundService = safeService("SoundService")
-local Teams = safeService("Teams")
-local Chat = safeService("Chat")
-
-local Caps = {
-	clipboard = type(setclipboard) == "function",
-	decompile = type(decompile) == "function",
-	bytecode = type(getscriptbytecode) == "function",
-	closure = type(getscriptclosure) == "function",
-	constants = debug and type(debug.getconstants) == "function",
-	upvalues = debug and type(debug.getupvalues) == "function",
-	touch = type(firetouchinterest) == "function",
-	click = type(fireclickdetector) == "function",
-	hookmeta = type(hookmetamethod) == "function" and type(getnamecallmethod) == "function",
-	gethui = type(gethui) == "function",
-	request = type(request) == "function" or (syn and type(syn.request) == "function"),
-}
-
--- // 2. Unified Icon Vault (Merged from Icons (1).txt + Safe Fallbacks)
-local IconVault = {
-	-- Core UI & Actions
-	code = "rbxassetid://130978036895504",
-	code_legacy = "rbxassetid://10709807111",
-	remote = "rbxassetid://85611589536956",
-	remote_legacy = "rbxassetid://10734931596",
-	flame = "rbxassetid://98218034436456",
-	pointer = "rbxassetid://107150227368485",
-	image = "rbxassetid://112751259236831",
-	folder = "rbxassetid://80846616596607",
-	folder_open = "rbxassetid://76018996254888",
-	file = "rbxassetid://74748492079329",
-	event = "rbxassetid://130551565616516",
-	close = "rbxassetid://110786993356448",
-	copy = "rbxassetid://78979572434545",
-	play = "rbxassetid://135609604299893",
-	view = "rbxassetid://100033680381365",
-	search = "rbxassetid://121018724060431",
-	shield = "rbxassetid://110987169760162",
-	lock = "rbxassetid://134724289526879",
-	key = "rbxassetid://96510194465420",
-	terminal = "rbxassetid://106783148545356",
-	cpu = "rbxassetid://77549309870247",
-	network = "rbxassetid://127410729922644",
-	radar = "rbxassetid://138528222906635",
-	sparkles = "rbxassetid://138635884129147",
-	chevron_right = "rbxassetid://92473583511724",
-	chevron_down = "rbxassetid://134243273101015",
-	box = "rbxassetid://101768155599700",
-	wrench = "rbxassetid://112148279212860",
-	database = "rbxassetid://126791525623846",
-	skull = "rbxassetid://137726256442333",
-	ghost = "rbxassetid://113822048130017",
-	bot = "rbxassetid://80451686744860",
-	refresh = "rbxassetid://138133190015277",
-	diff = "rbxassetid://135052708609715",
-}
-
-local ClassIcons = {
-	Folder = IconVault.folder,
-	Configuration = IconVault.wrench,
-	LocalScript = IconVault.code,
-	ModuleScript = "rbxassetid://116757454755476",
-	Script = "rbxassetid://130150477351734",
-	RemoteEvent = IconVault.remote,
-	RemoteFunction = "rbxassetid://127410729922644",
-	UnreliableRemoteEvent = "rbxassetid://134210267818039",
-	BindableEvent = "rbxassetid://126201866476775",
-	BindableFunction = "rbxassetid://105112438805988",
-	TouchTransmitter = IconVault.flame,
-	ClickDetector = IconVault.pointer,
-	ProximityPrompt = "rbxassetid://107150227368485",
-	Tool = "rbxassetid://85341033903792",
-	Part = IconVault.box,
-	MeshPart = "rbxassetid://127592089339199",
-	Model = "rbxassetid://107643418926671",
-	Humanoid = "rbxassetid://81589895647169",
-	ScreenGui = "rbxassetid://72664649203050",
-	Frame = "rbxassetid://109080612832751",
-	TextButton = "rbxassetid://92615117311099",
-	ImageLabel = IconVault.image,
-	Sound = "rbxassetid://113343203848535",
-	Animation = "rbxassetid://120978945609706",
-}
-
-local function getClassIcon(inst)
-	if not inst then return IconVault.file end
-	for cls, id in pairs(ClassIcons) do
-		if inst:IsA(cls) then
-			return id
-		end
+function history.move(i, parent)
+	local old = i.Parent
+	i.Parent = parent
+	history.push(function() i.Parent = old end, function() i.Parent = parent end)
+end
+function history.batch(fn) -- يجمع عدة عمليات في خطوة تراجع واحدة
+	local mark = #history.done
+	local ok, err = pcall(fn)
+	local steps = {}
+	while #history.done > mark do table.insert(steps, 1, table.remove(history.done)) end
+	if #steps > 0 then
+		history.push(function()
+			for n = #steps, 1, -1 do pcall(steps[n].undo) end
+		end, function()
+			for _, st in ipairs(steps) do pcall(st.redo) end
+		end)
 	end
-	return IconVault.file
+	if not ok then error(err, 0) end
+end
+function history.set(set, old, new)
+	set(new)
+	history.push(function() set(old) end, function() set(new) end)
 end
 
--- // 3. ALAWI-NUM-CODEX v4: Numeric Cipher, Compression & Executor Shortcodes
-local NumCodex = {}
+local gui = Instance.new("ScreenGui")
+gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = "MobileExplorer", false, 100
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = player:WaitForChild("PlayerGui")
 
-local Shortcodes = {
-	["[GS]"] = "game:GetService(",
-	["[LP]"] = "game:GetService('Players').LocalPlayer",
-	["[RS]"] = "game:GetService('ReplicatedStorage')",
-	["[WS]"] = "workspace",
-	["[FS]"] = ":FireServer(",
-	["[IS]"] = ":InvokeServer(",
-	["[FC]"] = ":FindFirstChild(",
-	["[WC]"] = ":WaitForChild(",
-	["[TS]"] = "task.spawn(function()",
-	["[TW]"] = "task.wait(",
-}
-
-local function crc32Lite(str)
-	local hash = 2166136261
-	for i = 1, #str do
-		hash = bit32.bxor(hash, string.byte(str, i))
-		hash = (hash * 16777619) % 4294967296
+local function make(class, props, parent)
+	local o = Instance.new(class)
+	if o:IsA("GuiObject") then o.BorderSizePixel = 0; o.BackgroundColor3 = BG end
+	if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
+		o.Font, o.TextSize, o.TextColor3, o.Text = Enum.Font.SourceSans, 18, WHITE, ""
+		o.TextTruncate = Enum.TextTruncate.AtEnd
 	end
-	return hash
+	for k, v in pairs(props) do o[k] = v end
+	o.Parent = parent
+	return o
+end
+local function round(o, r) make("UICorner", {CornerRadius = UDim.new(0, r or 6)}, o) return o end
+local function img(name, x, y, size, parent)
+	return make("ImageLabel", {Image = asset(name), BackgroundTransparency = 1,
+		Position = UDim2.new(0,x,0,y), Size = UDim2.fromOffset(size,size)}, parent)
 end
 
-local function keyStream(seed, len)
+-- ===== 🪟 النافذة =====
+local win = round(make("Frame", {AnchorPoint = Vector2.new(1,0), Position = UDim2.new(1,-8,0,6),
+	Size = UDim2.new(0.45,0,1,-14), Active = true, ClipsDescendants = true}, gui), 8)
+local title = make("TextLabel", {Size = UDim2.new(1,0,0,36), BackgroundColor3 = BAR, Active = true,
+	Text = "  🗂️ Explorer", Font = Enum.Font.SourceSansBold, TextXAlignment = Enum.TextXAlignment.Left}, win)
+
+local function titleButton(icon, offset, fn)
+	local b = make("TextButton", {Size = UDim2.fromOffset(36,36), Position = UDim2.new(1,-offset,0,0),
+		BackgroundColor3 = BAR}, win)
+	img(icon, 8, 8, 20, b)
+	b.Activated:Connect(function() fn(b) end)
+	return b
+end
+local openBtn = round(make("TextButton", {Size = UDim2.fromOffset(46,46), Position = UDim2.new(1,-56,0.35,0),
+	BackgroundColor3 = SEL, Text = "🗂️", TextSize = 24, Visible = false}, gui), 10)
+titleButton("x", 36, function() win.Visible = false; openBtn.Visible = true end)
+openBtn.Activated:Connect(function() win.Visible = true; openBtn.Visible = false end)
+titleButton("more", 72, function(b) openMenu(b.AbsolutePosition) end)
+titleButton("multi", 108, function(b)
+	multi = not multi
+	b.BackgroundColor3 = multi and SEL or BAR
+end)
+
+
+local function inputBox(y, hint)
+	return round(make("TextBox", {Position = y, Size = UDim2.new(1,-8,0,28), BackgroundColor3 = PANEL,
+		PlaceholderText = hint, ClearTextOnFocus = false}, win), 5)
+end
+local function scroller(pos, size)
+	return make("ScrollingFrame", {Position = pos, Size = size, CanvasSize = UDim2.new(),
+		ScrollBarThickness = 8, ScrollingDirection = Enum.ScrollingDirection.Y}, win)
+end
+local search = inputBox(UDim2.new(0,4,0,40), "🔍 Search workspace")
+local tree = scroller(UDim2.new(0,0,0,72), UDim2.new(1,0,0.55,-72))
+make("TextLabel", {Position = UDim2.new(0,0,0.55,0), Size = UDim2.new(1,0,0,26), BackgroundColor3 = BAR,
+	Text = "  ⚙️ Properties", TextXAlignment = Enum.TextXAlignment.Left}, win)
+local propSearch = inputBox(UDim2.new(0,4,0.55,30), "🔍 Search properties")
+local props = scroller(UDim2.new(0,0,0.55,62), UDim2.new(1,0,0.45,-86))
+props.AutomaticCanvasSize = Enum.AutomaticSize.Y
+make("UIListLayout", {Padding = UDim.new(0,1), SortOrder = Enum.SortOrder.LayoutOrder}, props)
+local status = make("TextLabel", {Position = UDim2.new(0,0,1,-24), Size = UDim2.new(1,0,0,24),
+	BackgroundColor3 = PANEL, TextSize = 14, TextColor3 = GRAY, Text = "👆 اضغط مطولًا على العنصر"}, win)
+local function toast(t) status.Text = t end
+
+-- ===== 🌳 الشجرة =====
+local roots = {}
+for _, n in ipairs({"Workspace","Players","Lighting","MaterialService","ReplicatedFirst","ReplicatedStorage",
+	"StarterGui","StarterPack","StarterPlayer","Teams","SoundService","TextChatService","Chat"}) do
+	local ok, s = pcall(game.GetService, game, n)
+	if ok and s then table.insert(roots, s) end
+end
+
+local function childrenOf(i)
 	local out = {}
-	local state = (tonumber(seed) or 1337) % 4294967296
-	if state == 0 then state = 7331337 end
-	for i = 1, len do
-		state = bit32.bxor(state, bit32.lshift(state, 13))
-		state = bit32.bxor(state, bit32.rshift(state, 17))
-		state = bit32.bxor(state, bit32.lshift(state, 5))
-		state = state % 4294967296
-		out[i] = state % 256
+	local ok, kids = pcall(i.GetChildren, i)
+	if ok then
+		for _, c in ipairs(kids) do if c ~= gui then table.insert(out, c) end end
 	end
 	return out
 end
-
-function NumCodex.ExpandShortcodes(src)
-	local out = src
-	for tag, expansion in pairs(Shortcodes) do
-		out = out:gsub(tag:gsub("([%[%]])", "%%%1"), expansion)
-	end
-	return out
+local function watch(i)
+	if watchers[i] then return end
+	local function mark() dirty = true end
+	watchers[i] = {i.ChildAdded:Connect(mark), i.ChildRemoved:Connect(mark)}
 end
-
--- Encodes any Lua source into a numeric payload string: ALW4#<seed>#<crc>#<3-digit-bytes...>
-function NumCodex.Encode(source, numericSeed)
-	local expanded = NumCodex.ExpandShortcodes(source or "")
-	local seed = tonumber(numericSeed) or ((os.clock() * 100000) % 899999 + 100000)
-	seed = math.floor(seed)
-	local checksum = crc32Lite(expanded)
-	local ks = keyStream(seed, #expanded)
-	local chunks = {}
-
-	for i = 1, #expanded do
-		local b = string.byte(expanded, i)
-		local enc = bit32.bxor(b, ks[i])
-		chunks[i] = string.format("%03d", enc)
-	end
-
-	return string.format("ALW4#%d#%u#%s", seed, checksum, table.concat(chunks, "."))
-end
-
-function NumCodex.Decode(payload)
-	if type(payload) ~= "string" then
-		return nil, "Payload ليس نصاً"
-	end
-	local prefix, seedStr, crcStr, body = payload:match("^(ALW4)#(%d+)#(%d+)#(.+)$")
-	if not prefix or not body then
-		return nil, "صيغة ALW4 غير صالحة"
-	end
-
-	local seed = tonumber(seedStr)
-	local expectedCrc = tonumber(crcStr)
-	local bytes = {}
-
-	for token in body:gmatch("[^%.]+") do
-		local num = tonumber(token)
-		if not num or num < 0 or num > 255 then
-			return nil, "قيمة رقمية خارج النطاق"
+local function rebuild()
+	list = {}
+	if results then
+		for _, i in ipairs(results) do if i.Parent then table.insert(list, {i, 0}) end end
+	else
+		local function add(i, depth)
+			table.insert(list, {i, depth})
+			if expanded[i] then
+				watch(i)
+				local kids = childrenOf(i)
+				table.sort(kids, sorter)
+				for _, c in ipairs(kids) do add(c, depth + 1) end
+			end
 		end
-		table.insert(bytes, num)
+		for _, r in ipairs(roots) do add(r, 0) end
 	end
-
-	local ks = keyStream(seed, #bytes)
-	local chars = {}
-	for i = 1, #bytes do
-		local dec = bit32.bxor(bytes[i], ks[i])
-		chars[i] = string.char(dec)
-	end
-
-	local decoded = table.concat(chars)
-	local actualCrc = crc32Lite(decoded)
-	if actualCrc ~= expectedCrc then
-		return nil, string.format("فشل التحقق (CRC %u != %u)", actualCrc, expectedCrc)
-	end
-
-	return decoded, nil
+	tree.CanvasSize = UDim2.fromOffset(0, #list * ROW)
 end
 
-function NumCodex.BuildExecutorRunner(payload)
-	local escaped = payload:gsub("\\", "\\\\"):gsub('"', '\\"')
-	return table.concat({
-		'-- [[ ALAWI-NUM-CODEX v4 EXECUTOR LOADER ]]',
-		'local PAYLOAD = "' .. escaped .. '"',
-		'local function _crc(s) local h=2166136261 for i=1,#s do h=bit32.bxor(h,s:byte(i)); h=(h*16777619)%4294967296 end return h end',
-		'local function _ks(seed,n) local t,st={},(seed%4294967296); if st==0 then st=7331337 end for i=1,n do st=bit32.bxor(st,bit32.lshift(st,13)); st=bit32.bxor(st,bit32.rshift(st,17)); st=bit32.bxor(st,bit32.lshift(st,5)); st=st%4294967296; t[i]=st%256 end return t end',
-		'local _,seed,crc,body = PAYLOAD:match("^(ALW4)#(%d+)#(%d+)#(.+)$")',
-		'local ks,out,idx = _ks(tonumber(seed), 16384), {}, 0',
-		'for tok in body:gmatch("[^%.]+") do idx+=1; out[idx]=string.char(bit32.bxor(tonumber(tok), ks[((idx-1)%16384)+1])) end',
-		'local code = table.concat(out)',
-		'assert(_crc(code) == tonumber(crc), "ALW4 CRC Mismatch")',
-		'local fn = loadstring or load; assert(fn, "No loadstring"); fn(code)()',
-	}, "\n")
+-- 🔤 أيقونات الأحرف
+local function iconColor(i)
+	if i:IsA("LuaSourceContainer") then return Color3.fromRGB(70,130,220) end
+	if i:IsA("BasePart") then return Color3.fromRGB(130,130,140) end
+	if i:IsA("Model") then return Color3.fromRGB(190,80,80) end
+	if i:IsA("Folder") then return Color3.fromRGB(200,160,60) end
+	if i:IsA("GuiBase") then return Color3.fromRGB(70,160,90) end
+	return Color3.fromRGB(130,90,170)
 end
-
--- // 4. Safe Helpers & Multi-Format Path Builders
-local function getGuiParent()
-	if Caps.gethui then
-		local ok, hui = pcall(gethui)
-		if ok and hui then return hui end
+local function path(i)
+	local s = "game"
+	local chain = {}
+	while i and i ~= game do table.insert(chain, 1, i); i = i.Parent end
+	for n, x in ipairs(chain) do
+		if n == 1 then s ..= ':GetService("' .. x.ClassName .. '")'
+		elseif x.Name:match("^[%a_][%w_]*$") then s ..= "." .. x.Name
+		else s ..= "[" .. string.format("%q", x.Name) .. "]" end
 	end
-	local ok, core = pcall(function() return safeService("CoreGui") end)
-	if ok and core then return core end
-	return LocalPlayer:WaitForChild("PlayerGui")
+	return s
 end
 
-local function copyToClip(text)
-	if Caps.clipboard then
-		local ok = pcall(setclipboard, text)
-		return ok
+local function setSel(items)
+	sel = items
+	dirty = true
+	toast(#sel == 1 and ("📌 " .. sel[1].Name .. "  [" .. sel[1].ClassName .. "]") or ("📌 المحدد: " .. #sel))
+	showProps()
+end
+local function pick(i)
+	if not multi then return setSel({i}) end
+	local new = table.clone(sel)
+	local at = table.find(new, i)
+	if at then table.remove(new, at) else table.insert(new, i) end
+	setSel(new)
+end
+
+local function newRow()
+	local r = {}
+	r.frame = make("Frame", {Size = UDim2.new(1,0,0,ROW)}, tree)
+	r.arrow = make("TextButton", {Size = UDim2.fromOffset(30,ROW), BackgroundTransparency = 1, TextColor3 = GRAY}, r.frame)
+	r.icon = round(make("TextLabel", {Size = UDim2.fromOffset(20,20), TextSize = 14, Font = Enum.Font.SourceSansBold}, r.frame), 4)
+	r.name = make("TextButton", {BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left}, r.frame)
+	r.more = make("TextButton", {Size = UDim2.fromOffset(34,ROW), Position = UDim2.new(1,-42,0,0),
+		BackgroundTransparency = 1}, r.frame)
+	img("more", 7, 7, 20, r.more)
+	local function context(pos)
+		if not table.find(sel, r.inst) then setSel({r.inst}) end
+		openMenu(pos)
 	end
-	return false
-end
-
-local function getFullPath(inst)
-	if not inst or not inst.Parent then return "Destroyed" end
-	local parts = {}
-	local curr = inst
-	while curr and curr ~= game do
-		local n = curr.Name
-		if n:match("^[%a_][%w_]*$") then
-			table.insert(parts, 1, n)
-		else
-			table.insert(parts, 1, '["' .. n:gsub('"', '\\"') .. '"]')
-		end
-		curr = curr.Parent
-	end
-	if parts[1] == "Workspace" then parts[1] = "workspace" end
-	return table.concat(parts, ".")
-end
-
-local function getWaitForChildPath(inst)
-	if not inst or not inst.Parent then return "nil" end
-	local parts = {}
-	local curr = inst
-	while curr and curr ~= game do
-		table.insert(parts, 1, curr.Name)
-		curr = curr.Parent
-	end
-	local root = table.remove(parts, 1)
-	local expr = (root == "Workspace") and "workspace" or ('game:GetService("' .. root .. '")')
-	for _, seg in ipairs(parts) do
-		expr ..= string.format(':WaitForChild("%s")', seg:gsub('"', '\\"'))
-	end
-	return expr
-end
-
-local function normalizeAssetId(raw)
-	if type(raw) ~= "string" or raw == "" then return nil end
-	local digits = raw:match("(%d+)")
-	return digits and ("rbxassetid://" .. digits) or raw
-end
-
-local function getIconAssetId(obj)
-	if not obj then return nil end
-	local ok, val = pcall(function()
-		if obj:IsA("Decal") or obj:IsA("Texture") then return obj.Texture
-		elseif obj:IsA("ImageLabel") or obj:IsA("ImageButton") then return obj.Image
-		elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") then return obj.Texture
-		elseif obj:IsA("Sky") then return obj.SkyboxBk end
-		return nil
+	r.arrow.Activated:Connect(function()
+		if results then return end
+		expanded[r.inst] = not expanded[r.inst] or nil
+		dirty = true
 	end)
-	if ok and type(val) == "string" and val ~= "" then
-		return normalizeAssetId(val)
+	r.name.Activated:Connect(function() if os.clock() - longAt > 0.6 then pick(r.inst) end end)
+	r.name.TouchLongPress:Connect(function(_, state)
+		if state == Enum.UserInputState.Begin then longAt = os.clock(); context(r.name.AbsolutePosition) end
+	end)
+	r.name.MouseButton2Click:Connect(function() context(r.name.AbsolutePosition) end)
+	r.more.Activated:Connect(function() context(r.more.AbsolutePosition) end)
+	return r
+end
+local function render()
+	local first = math.floor(tree.CanvasPosition.Y / ROW)
+	local count = math.ceil(tree.AbsoluteSize.Y / ROW) + 1
+	for n = 1, math.max(count, #pool) do
+		pool[n] = pool[n] or newRow()
+		local r, item = pool[n], n <= count and list[first + n]
+		r.frame.Visible = item and true or false
+		if item then
+			local i, x = item[1], item[2] * INDENT
+			local on = table.find(sel, i) ~= nil
+			r.inst = i
+			r.frame.Position = UDim2.fromOffset(0, (first + n - 1) * ROW)
+			r.frame.BackgroundColor3 = on and SEL or BG
+			r.arrow.Position = UDim2.fromOffset(x, 0)
+			r.arrow.Text = (not results and #childrenOf(i) > 0) and (expanded[i] and "▼" or "▶") or ""
+			r.icon.Position = UDim2.fromOffset(x + 30, 7)
+			r.icon.BackgroundColor3 = iconColor(i)
+			r.icon.Text = i.ClassName:sub(1,1)
+			r.name.Position = UDim2.fromOffset(x + 56, 0)
+			r.name.Size = UDim2.new(1, -(x + 98), 1, 0)
+			r.name.Text = i.Name
+			r.more.Visible = on
+		end
+	end
+end
+
+-- 🔍 بحث متقدم:  class:Part  is:BasePart  name:door  Anchored=false
+local function matches(d, words)
+	for _, w in ipairs(words) do
+		local key, val = w:match("^(%a+):(.+)$")
+		local prop, want = w:match("^([%w_]+)=(.+)$")
+		if key == "class" then
+			if d.ClassName:lower() ~= val:lower() then return false end
+		elseif key == "is" then
+			if not d:IsA(val) then return false end
+		elseif key == "name" then
+			if not d.Name:lower():find(val:lower(), 1, true) then return false end
+		elseif prop then
+			local ok, v = pcall(function() return d[prop] end)
+			if not ok or tostring(v):lower() ~= want:lower() then return false end
+		else
+			local q = w:lower()
+			if not d.Name:lower():find(q, 1, true) and d.ClassName:lower() ~= q then return false end
+		end
+	end
+	return true
+end
+local function runSearch(text)
+	local words = string.split(text, " ")
+	results = nil
+	if text ~= "" then
+		results = {}
+		for _, root in ipairs(roots) do
+			for _, d in ipairs(root:GetDescendants()) do
+				if #results >= 400 then break end
+				if not d:IsDescendantOf(gui) and matches(d, words) then table.insert(results, d) end
+			end
+		end
+		toast("🔍 النتائج: " .. #results)
+	end
+	tree.CanvasPosition = Vector2.zero
+	dirty = true
+end
+search.FocusLost:Connect(function() runSearch(search.Text) end)
+
+-- ===== 💬 النوافذ المنبثقة =====
+local function closePopup() if popup then popup:Destroy(); popup = nil end end
+local function modal(titleText, height)
+	closePopup()
+	popup = make("TextButton", {Size = UDim2.fromScale(1,1), BackgroundTransparency = 0.5,
+		BackgroundColor3 = Color3.new(0,0,0), AutoButtonColor = false, ZIndex = 20}, gui)
+	popup.Activated:Connect(closePopup)
+	local box = round(make("Frame", {AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0.08,0),
+		Size = UDim2.fromOffset(300,height), BackgroundColor3 = PANEL, Active = true}, popup), 10)
+	make("TextLabel", {Size = UDim2.new(1,0,0,36), BackgroundTransparency = 1, Text = titleText,
+		Font = Enum.Font.SourceSansBold}, box)
+	return box
+end
+local function prompt(titleText, value, done)
+	local box = modal(titleText, 130)
+	local input = round(make("TextBox", {Position = UDim2.fromOffset(10,40), Size = UDim2.new(1,-20,0,34),
+		Text = value, ClearTextOnFocus = false}, box))
+	local ok = round(make("TextButton", {Position = UDim2.fromOffset(10,84), Size = UDim2.new(1,-20,0,36),
+		BackgroundColor3 = SEL, Text = "✅ تم"}, box))
+	ok.Activated:Connect(function()
+		local text = input.Text
+		closePopup()
+		if done then done(text) end
+		dirty = true
+		showProps()
+	end)
+end
+
+local CLASSES = {"Part","MeshPart","WedgePart","SpawnLocation","Model","Folder","PointLight","SpotLight",
+	"Highlight","ParticleEmitter","Sound","ScreenGui","Frame","TextLabel","TextButton","ImageLabel",
+	"StringValue","NumberValue","BoolValue","RemoteEvent","BindableEvent","ProximityPrompt","ClickDetector"}
+local function insertMenu(target)
+	local box = modal("➕ Insert Object", 300)
+	local sc = make("ScrollingFrame", {Position = UDim2.fromOffset(6,40), Size = UDim2.new(1,-12,1,-46),
+		BackgroundTransparency = 1, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new()}, box)
+	make("UIListLayout", {}, sc)
+	for _, class in ipairs(CLASSES) do
+		local b = make("TextButton", {Size = UDim2.new(1,-8,0,34), BackgroundColor3 = PANEL,
+			Text = "  " .. class, TextXAlignment = Enum.TextXAlignment.Left}, sc)
+		b.Activated:Connect(function()
+			closePopup()
+			local ok, new = pcall(Instance.new, class)
+			if not ok then return end
+			if new:IsA("BasePart") then
+				new.Anchored = true
+				if player.Character then new.CFrame = player.Character:GetPivot() * CFrame.new(0,3,-8) end
+			end
+			if pcall(history.move, new, target) then
+				expanded[target] = true
+				setSel({new})
+			end
+		end)
+	end
+end
+
+local function preview(target)
+	local box = modal("📦 " .. target.Name, 290)
+	local view = make("ViewportFrame", {Position = UDim2.fromOffset(10,40), Size = UDim2.new(1,-20,1,-50)}, box)
+	local model = Instance.new("Model")
+	local old = target.Archivable
+	target.Archivable = true
+	local copy = target:Clone()
+	target.Archivable = old
+	copy.Parent = model
+	model.Parent = view
+	local cf, size = model:GetBoundingBox()
+	local cam = make("Camera", {}, view)
+	cam.CFrame = CFrame.lookAt(cf.Position + Vector3.one.Unit * math.max(size.Magnitude, 2) * 1.4, cf.Position)
+	view.CurrentCamera = cam
+end
+
+-- ===== 📋 القائمة =====
+local function clone(i)
+	local old = i.Archivable
+	i.Archivable = true
+	local c = i:Clone()
+	i.Archivable = old
+	return c
+end
+local function editable() -- بدون الخدمات ولاعبك
+	local out = {}
+	for _, i in ipairs(sel) do
+		if i.Parent and i.Parent ~= game and i ~= player then table.insert(out, i) end
+	end
+	return out
+end
+local function copy()
+	clipboard = {}
+	for _, i in ipairs(editable()) do table.insert(clipboard, clone(i)) end
+	toast("📄 تم نسخ " .. #clipboard)
+end
+local function destroy(items)
+	history.batch(function()
+		for _, i in ipairs(items) do history.move(i, nil) end
+	end)
+	setSel({})
+end
+local function expandAll(i, budget)
+	if budget.n <= 0 then return end
+	local kids = childrenOf(i)
+	if #kids == 0 then return end
+	budget.n -= #kids
+	expanded[i] = true
+	for _, c in ipairs(kids) do expandAll(c, budget) end
+end
+local function jump(i)
+	local a = i.Parent
+	while a and a ~= game do expanded[a] = true; a = a.Parent end
+	results, search.Text = nil, ""
+	setSel({i})
+	rebuild()
+	for n, item in ipairs(list) do
+		if item[1] == i then tree.CanvasPosition = Vector2.new(0, (n - 1) * ROW) end
+	end
+end
+
+local function items(s)
+	local part = s and (s:IsA("BasePart") or s:IsA("Model")) and s ~= workspace
+	local t = {
+		{"cut","Cut", function() copy(); destroy(editable()) end},
+		{"copy","Copy", copy},
+		{"paste","Paste Into", function()
+			history.batch(function()
+				for _, c in ipairs(clipboard) do history.move(clone(c), s) end
+			end)
+			expanded[s] = true
+		end, off = not clipboard},
+		{"copy","Duplicate", function() history.batch(function()
+			for _, i in ipairs(editable()) do history.move(clone(i), i.Parent) end
+		end) end},
+		{"trash","Delete", function() destroy(editable()) end},
+		{"trash2","Delete Children", function()
+			history.batch(function()
+				for _, c in ipairs(childrenOf(s)) do if c ~= player then pcall(history.move, c, nil) end end
+			end)
+		end},
+		{"rename","Rename", function() prompt("✏️ Rename", s.Name, function(t) history.set(function(v) s.Name = v end, s.Name, t) end) end},
+		"-",
+		{"group","Group", function()
+			local group = editable()
+			if #group == 0 then return end
+			local parent, has3d = group[1].Parent, false
+			for _, i in ipairs(group) do has3d = has3d or i:IsA("PVInstance") end
+			local g = Instance.new(has3d and "Model" or "Folder")
+			history.batch(function()
+				history.move(g, parent)
+				for _, i in ipairs(group) do history.move(i, g) end
+			end)
+			setSel({g})
+		end},
+		{"ungroup","Ungroup", function()
+			if not (s:IsA("Model") or s:IsA("Folder")) or Players:GetPlayerFromCharacter(s) then return end
+			local kids, parent = childrenOf(s), s.Parent
+			history.batch(function()
+				for _, c in ipairs(kids) do history.move(c, parent) end
+				history.move(s, nil)
+			end)
+			setSel(kids)
+		end},
+		{"select","Select Children", function() expanded[s] = true; setSel(childrenOf(s)) end},
+		{"parent","Jump to Parent", function() if s.Parent ~= game then jump(s.Parent) end end},
+		{"expand","Expand All", function() expandAll(s, {n = 1500}) end},
+		{"collapse","Collapse All", function() table.clear(expanded); tree.CanvasPosition = Vector2.zero end},
+		"-",
+		{"link","Copy Path", function() prompt("🔗 Path (ظلله وانسخه)", path(s)) end},
+		{"plus","Insert Object", function() insertMenu(s) end},
+		{"addprop","Add Attribute", function()
+			prompt("➕ name=value", "", function(t)
+				local k, v = t:match("^%s*([%w_]+)%s*=%s*(.*)$")
+				if not k then return toast("⚠️ اكتب name=value") end
+				if v == "true" or v == "false" then v = v == "true" else v = tonumber(v) or v end
+				s:SetAttribute(k, v)
+			end)
+		end},
+		{"help","Copy Roblox API URL", function()
+			prompt("❓ API URL", "https://create.roblox.com/docs/reference/engine/classes/" .. s.ClassName)
+		end},
+	}
+	if s == Players or s == player then
+		table.insert(t, "-")
+		table.insert(t, {"user","Select Local Player", function() jump(player) end})
+		table.insert(t, {"users","Select All Characters", function()
+			local all = {}
+			for _, p in ipairs(Players:GetPlayers()) do
+				if p.Character then table.insert(all, p.Character) end
+			end
+			expanded[workspace] = true
+			setSel(all)
+		end})
+	end
+	if part or s == workspace then
+		local cam = workspace.CurrentCamera
+		local function resetCam()
+			cam.CameraSubject = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		end
+		table.insert(t, "-")
+		if part then
+			table.insert(t, {"teleport","Teleport To", function()
+				if player.Character then player.Character:PivotTo(s:GetPivot() + Vector3.new(0,6,0)) end
+			end})
+			table.insert(t, {"eye","View Object", function()
+				cam.CameraSubject = s:IsA("BasePart") and s or s:FindFirstChildWhichIsA("Humanoid")
+					or s:FindFirstChildWhichIsA("BasePart", true)
+			end})
+			table.insert(t, {"box","3D Preview Object", function() preview(s) end})
+			table.insert(t, {"highlight","Highlight Part", function()
+				local same = highlight and highlight.Adornee == s
+				if highlight then highlight:Destroy(); highlight = nil end
+				if not same then
+					highlight = make("Highlight", {Adornee = s, FillColor = SEL}, gui)
+				end
+			end})
+		end
+		table.insert(t, {"refresh","Reset Camera", resetCam})
+	end
+	for _, add in ipairs(extraItems) do add(t, s) end
+	return t
+end
+
+local function closeMenu() if menu then menu:Destroy(); menu = nil end end
+openMenu = function(pos)
+	closeMenu()
+	local s = sel[1]
+	if not s then return toast("👆 اختر عنصرًا أولًا") end
+	menu = make("TextButton", {Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, ZIndex = 10}, gui)
+	menu.Activated:Connect(closeMenu)
+	local area = menu.AbsoluteSize
+	local h = math.min(area.Y - 16, 330)
+	local x = math.clamp(pos.X - 194, 6, math.max(6, area.X - 196))
+	local panel = round(make("ScrollingFrame", {Position = UDim2.fromOffset(x, math.clamp(pos.Y, 8, math.max(8, area.Y - h - 8))),
+		Size = UDim2.fromOffset(190,h), BackgroundColor3 = PANEL, Active = true, ScrollBarThickness = 5,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new()}, menu), 8)
+	make("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder}, panel)
+	for n, item in ipairs(items(s)) do
+		if item == "-" then
+			local holder = make("Frame", {Size = UDim2.new(1,0,0,7), BackgroundTransparency = 1, LayoutOrder = n}, panel)
+			make("Frame", {Position = UDim2.fromOffset(8,3), Size = UDim2.new(1,-16,0,1), BackgroundColor3 = LINE}, holder)
+		else
+			local b = make("TextButton", {Size = UDim2.new(1,0,0,28), BackgroundColor3 = PANEL, LayoutOrder = n}, panel)
+			local icon = img(item[1], 8, 6, 16, b)
+			local label = make("TextLabel", {Position = UDim2.fromOffset(32,0), Size = UDim2.new(1,-36,1,0),
+				BackgroundTransparency = 1, Text = item[2], TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left}, b)
+			if item[1] == "trash" or item[1] == "trash2" then icon.ImageColor3 = Color3.fromRGB(230,60,60) end
+			if item[1] == "plus" or item[1] == "addprop" then icon.ImageColor3 = Color3.fromRGB(70,200,110) end
+			if item.off then label.TextColor3 = GRAY; icon.ImageTransparency = 0.6 end
+			b.Activated:Connect(function()
+				if item.off then return end
+				closeMenu()
+				local ok, err = pcall(item[3])
+				if not ok then toast("⚠️ " .. tostring(err)) end
+				dirty = true
+			end)
+		end
+	end
+end
+
+-- ===== ⚙️ الخصائص =====
+local GROUPS = {
+	{"📁 Data", "Instance", {"Name","ClassName","Parent","Archivable"}},
+	{"🎨 Appearance", "BasePart", {"Color","Material","Transparency","Reflectance","CastShadow"}},
+	{"📐 Transform", "BasePart", {"Position","Orientation","Size"}},
+	{"🧱 Physics", "BasePart", {"Anchored","CanCollide","CanTouch","Massless"}},
+	{"🚶 Humanoid", "Humanoid", {"Health","MaxHealth","WalkSpeed","JumpPower","JumpHeight","HipHeight","Sit"}},
+	{"🖼️ Gui", "GuiObject", {"Position","Size","AnchorPoint","Visible","BackgroundColor3","BackgroundTransparency","ZIndex"}},
+	{"🔤 Text", "TextLabel", {"Text","TextColor3","TextSize","TextScaled","Font"}},
+	{"🔤 Text", "TextButton", {"Text","TextColor3","TextSize","TextScaled","Font"}},
+	{"🔊 Sound", "Sound", {"SoundId","Volume","PlaybackSpeed","Looped","Playing"}},
+	{"💡 Light", "Light", {"Brightness","Color","Enabled","Shadows"}},
+	{"🌤️ Lighting", "Lighting", {"ClockTime","Brightness","Ambient","OutdoorAmbient","FogEnd","GlobalShadows"}},
+	{"🔢 Value", "ValueBase", {"Value"}},
+	{"👤 Player", "Player", {"UserId","DisplayName","Team","AccountAge"}},
+	{"🌍 World", "Workspace", {"Gravity"}},
+}
+local function toText(v)
+	if typeof(v) == "Color3" then
+		return string.format("%d, %d, %d", v.R*255+0.5, v.G*255+0.5, v.B*255+0.5)
+	elseif typeof(v) == "EnumItem" or typeof(v) == "Instance" then return v.Name end
+	return tostring(v)
+end
+local function parse(text, old)
+	local t, n = typeof(old), {}
+	for x in text:gmatch("-?%d*%.?%d+") do table.insert(n, tonumber(x)) end
+	if t == "string" then return text end
+	if t == "number" then return tonumber(text) end
+	if t == "Vector3" and #n == 3 then return Vector3.new(table.unpack(n)) end
+	if t == "Vector2" and #n == 2 then return Vector2.new(table.unpack(n)) end
+	if t == "Color3" and #n == 3 then return Color3.fromRGB(table.unpack(n)) end
+	if t == "UDim2" and #n == 4 then return UDim2.new(table.unpack(n)) end
+	if t == "EnumItem" then
+		local ok, e = pcall(function() return old.EnumType[text] end)
+		return ok and e or nil
 	end
 	return nil
 end
 
--- // 5. Script Decompiler + Constants/Upvalues Dump + Purpose Analyzer
-local function extractScriptIntelligence(scriptObj)
-	if not scriptObj then return "-- لا يوجد سكربت", "غير معروف" end
-
-	local chunks = {}
-	local gotFull = false
-
-	if Caps.decompile and (scriptObj:IsA("LocalScript") or scriptObj:IsA("ModuleScript")) then
-		local ok, src = pcall(decompile, scriptObj)
-		if ok and type(src) == "string" and #src:gsub("%s+", "") > 0 then
-			table.insert(chunks, src)
-			gotFull = true
-		end
+showProps = function()
+	for _, c in ipairs(props:GetChildren()) do if c:IsA("GuiObject") then c:Destroy() end end
+	local s = sel[1]
+	if not s then return end
+	local q, order = propSearch.Text:lower(), 0
+	local function row(height, color)
+		order += 1
+		return make("Frame", {Size = UDim2.new(1,-8,0,height), BackgroundColor3 = color, LayoutOrder = order}, props)
 	end
-
-	if not gotFull and Caps.closure then
-		local okCls, cls = pcall(getscriptclosure, scriptObj)
-		if okCls and type(cls) == "function" then
-			if Caps.constants then
-				local okC, consts = pcall(debug.getconstants, cls)
-				if okC and type(consts) == "table" and #consts > 0 then
-					table.insert(chunks, "-- [Constants Dump]")
-					for k, v in pairs(consts) do
-						if type(v) == "string" or type(v) == "number" or type(v) == "boolean" then
-							table.insert(chunks, string.format("-- [%s] = %s", tostring(k), tostring(v)))
-						end
-					end
-				end
-			end
-			if Caps.upvalues then
-				local okU, ups = pcall(debug.getupvalues, cls)
-				if okU and type(ups) == "table" and #ups > 0 then
-					table.insert(chunks, "-- [Upvalues Dump]")
-					for k, v in pairs(ups) do
-						table.insert(chunks, string.format("-- up[%s] (%s) = %s", tostring(k), typeof(v), tostring(v)))
-					end
-				end
-			end
-		end
+	local function label(parent, text, width)
+		return make("TextLabel", {Position = UDim2.fromOffset(8,0), Size = UDim2.new(width,-8,1,0),
+			BackgroundTransparency = 1, Text = text, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left}, parent)
 	end
-
-	if #chunks == 0 and Caps.bytecode then
-		local okB, bc = pcall(getscriptbytecode, scriptObj)
-		if okB and bc then
-			table.insert(chunks, string.format("-- Bytecode detected (%d bytes) | Decompile غير متاح في المنفذ الحالي.", #tostring(bc)))
-		end
-	end
-
-	local body = (#chunks > 0) and table.concat(chunks, "\n") or "-- تعذر استخراج الكود أو الثوابت."
-
-	-- Purpose Analyzer
-	local reasons = {}
-	local hay = (scriptObj.Name .. " " .. getFullPath(scriptObj) .. " " .. body):lower()
-	local rules = {
-		{ "fireserver", "إرسال أحداث للسيرفر (RemoteEvent)" },
-		{ "invokeserver", "استدعاء دوال السيرفر (RemoteFunction)" },
-		{ "leaderstats", "إدارة الإحصائيات والرصيد" },
-		{ "camera", "التحكم بالكاميرا" },
-		{ "humanoid", "حركة اللاعب أو الشخصية" },
-		{ "tool", "إدارة الأدوات والأسلحة" },
-		{ "tweenservice", "حركات انتقالية (Tween)" },
-		{ "userinputservice", "التقاط إدخال اللاعب" },
-	}
-	for _, r in ipairs(rules) do
-		if hay:find(r[1], 1, true) then
-			table.insert(reasons, r[2])
-		end
-	end
-
-	local purpose = (#reasons > 0) and table.concat(reasons, " • ") or "منطق عام (راجع الكود/الثوابت)"
-	return body, purpose
-end
-
--- // 6. Diff Snapshot Engine (Before / After State Comparison)
-local Snapshot = { before = {}, after = {}, lastReport = "لا يوجد تقرير مقارنة بعد." }
-
-local function captureRootsSnapshot()
-	local map = {}
-	local roots = { Workspace, ReplicatedStorage, LocalPlayer:FindFirstChild("PlayerGui"), LocalPlayer:FindFirstChild("Backpack") }
-	for _, r in ipairs(roots) do
-		if r then
-			local ok, desc = pcall(function() return r:GetDescendants() end)
-			if ok and desc then
-				for i = 1, math.min(#desc, 2500) do
-					local obj = desc[i]
-					map[getFullPath(obj)] = obj.ClassName
-				end
-			end
-		end
-	end
-	return map
-end
-
-local function computeDiff(beforeMap, afterMap)
-	local added, removed = {}, {}
-	for path, cls in pairs(afterMap) do
-		if not beforeMap[path] then
-			table.insert(added, "+ [" .. cls .. "] " .. path)
-		end
-	end
-	for path, cls in pairs(beforeMap) do
-		if not afterMap[path] then
-			table.insert(removed, "- [" .. cls .. "] " .. path)
-		end
-	end
-	table.sort(added)
-	table.sort(removed)
-	return string.format("Diff Report | +%d Added | -%d Removed\n\n%s\n%s",
-		#added, #removed,
-		table.concat(added, "\n"),
-		table.concat(removed, "\n")
-	)
-end
-
--- // 7. Remote Spy Tracer (Optional Safe Hook)
-local RemoteLogs = {}
-local RemoteSpyEnabled = false
-
-local function pushRemoteLog(method, remote, args)
-	if #RemoteLogs >= 250 then table.remove(RemoteLogs) end
-	local argPreview = {}
-	for i = 1, math.min(#args, 4) do
-		table.insert(argPreview, tostring(args[i]))
-	end
-	table.insert(RemoteLogs, 1, {
-		name = remote and remote.Name or "Remote",
-		kind = method,
-		path = remote and getFullPath(remote) or "Unknown",
-		detail = "Args: " .. table.concat(argPreview, ", "),
-		copyText = string.format("-- %s: %s\n-- Args: %s\n%s:%s(%s)",
-			method, getFullPath(remote), table.concat(argPreview, ", "),
-			getFullPath(remote), method, table.concat(argPreview, ", ")),
-	})
-end
-
-local function enableRemoteSpy()
-	if RemoteSpyEnabled or not Caps.hookmeta then return false, "hookmetamethod غير متوفر" end
-	RemoteSpyEnabled = true
-	local oldNamecall
-	oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
-		local method = getnamecallmethod()
-		if (method == "FireServer" or method == "InvokeServer") and typeof(self) == "Instance" then
-			if self:IsA("RemoteEvent") or self:IsA("RemoteFunction") or self:IsA("UnreliableRemoteEvent") then
-				pcall(pushRemoteLog, method, self, { ... })
-			end
-		end
-		return oldNamecall(self, ...)
-	end)
-	return true, "Remote Spy Active"
-end
-
--- // 8. Safe Triggers (No Character Teleport)
-local function triggerTouch(touchInst)
-	local part = touchInst and touchInst.Parent
-	if not (part and part:IsA("BasePart")) then return false, "No Part" end
-	if not Caps.touch then return false, "No Touch API" end
-	local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-	local target = hrp or part
-	local ok = pcall(function()
-		firetouchinterest(target, part, 0)
-		task.wait(0.02)
-		firetouchinterest(target, part, 1)
-	end)
-	return ok, ok and "Fired" or "Err"
-end
-
-local function triggerClick(clickInst)
-	if not (clickInst and clickInst:IsA("ClickDetector")) then return false, "Invalid" end
-	if not Caps.click then return false, "No Click API" end
-	local ok = pcall(fireclickdetector, clickInst)
-	return ok, ok and "Clicked" or "Err"
-end
-
--- // 9. GUI Setup + Movable Toggle Button (Clamped to Screen)
-local guiParent = getGuiParent()
-local GUI_NAME = "AlawiGodExplorerGUI"
-if guiParent:FindFirstChild(GUI_NAME) then
-	guiParent[GUI_NAME]:Destroy()
-end
-
-local screenGui = Instance.new("ScreenGui")
-screenGui.Name = GUI_NAME
-screenGui.ResetOnSpawn = false
-screenGui.IgnoreGuiInset = true
-screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-screenGui.Parent = guiParent
-
-local function applyThemeGradient(frame, transparency)
-	local grad = Instance.new("UIGradient")
-	grad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(68, 68, 72)),
-		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(22, 22, 25)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 5, 7)),
-	})
-	grad.Rotation = 0
-	grad.Parent = frame
-	if transparency then frame.BackgroundTransparency = transparency end
-end
-
-local function applyNeonStroke(frame, color1, color2)
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 1.4
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	local g = Instance.new("UIGradient")
-	g.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, color1 or Color3.fromRGB(168, 85, 247)),
-		ColorSequenceKeypoint.new(1, color2 or Color3.fromRGB(255, 115, 25)),
-	})
-	g.Parent = stroke
-	stroke.Parent = frame
-end
-
-local function makeClampedDraggable(handle, target)
-	local dragging = false
-	local dragStart, startPos
-	handle.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dragging = true
-			dragStart = input.Position
-			startPos = target.Position
-			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then dragging = false end
+	local function property(name, get, set)
+		if not name:lower():find(q, 1, true) then return end
+		local ok, value = pcall(get)
+		if not ok then return end
+		local r = row(30, BG)
+		label(r, name, 0.45)
+		local place = {Position = UDim2.new(0.45,0,0,1), Size = UDim2.new(0.55,0,1,-2), BackgroundColor3 = PANEL, TextSize = 16}
+		if type(value) == "boolean" then
+			local b = make("TextButton", place, r)
+			b.Text = value and "✅" or "⬜"
+			b.Activated:Connect(function()
+				pcall(history.set, set, get(), not get())
+				b.Text = get() and "✅" or "⬜"
+			end)
+		else
+			local readOnly = name == "ClassName" or typeof(value) == "Instance" or value == nil
+			local box = make("TextBox", place, r)
+			box.ClearTextOnFocus, box.TextEditable = false, not readOnly
+			box.TextColor3, box.Text = readOnly and GRAY or WHITE, toText(value)
+			box.FocusLost:Connect(function()
+				if readOnly or box.Text == toText(get()) then return end
+				local new = parse(box.Text, get())
+				if new == nil or not pcall(history.set, set, get(), new) then toast("⚠️ قيمة غير صالحة: " .. name) end
+				box.Text = toText(get())
+				dirty = true
 			end)
 		end
+	end
+	for _, g in ipairs(GROUPS) do
+		if s:IsA(g[2]) then
+			label(row(26, BAR), g[1], 1).Font = Enum.Font.SourceSansBold
+			for _, name in ipairs(g[3]) do
+				property(name, function() return s[name] end, function(v) s[name] = v end)
+			end
+		end
+	end
+	if next(s:GetAttributes()) then
+		label(row(26, BAR), "🏷️ Attributes", 1).Font = Enum.Font.SourceSansBold
+		for name in pairs(s:GetAttributes()) do
+			property(name, function() return s:GetAttribute(name) end, function(v) s:SetAttribute(name, v) end)
+		end
+	end
+end
+propSearch:GetPropertyChangedSignal("Text"):Connect(function() showProps() end)
+
+local timer = 0
+tree:GetPropertyChangedSignal("CanvasPosition"):Connect(function() closeMenu(); render() end)
+RunService.Heartbeat:Connect(function(dt)
+	timer += dt
+	if timer < 0.2 or not win.Visible then return end
+	timer = 0
+	if dirty then dirty = false; rebuild() end
+	render()
+end)
+
+-- =====================================================================
+-- 🧰 الأدوات الإضافية
+-- =====================================================================
+local tools = {} -- {الاسم, الدالة}
+local panels = {}
+
+local function isPress(i)
+	return i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1
+end
+
+-- 🪟 صانع النوافذ العائمة
+local function panel(name, width, height)
+	if panels[name] then panels[name].frame:Destroy(); panels[name] = nil end
+	local p = {alive = true}
+	p.frame = round(make("Frame", {Position = UDim2.fromOffset(8,8), Size = UDim2.fromOffset(width,height),
+		BackgroundColor3 = PANEL, Active = true}, gui), 8)
+	local head = make("TextLabel", {Size = UDim2.new(1,0,0,32), BackgroundColor3 = BAR, Active = true,
+		Text = "  " .. name, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.SourceSansBold}, p.frame)
+	local close = make("TextButton", {Size = UDim2.fromOffset(32,32), Position = UDim2.new(1,-32,0,0),
+		BackgroundColor3 = BAR, Text = "✖"}, p.frame)
+	p.body = make("ScrollingFrame", {Position = UDim2.fromOffset(4,36), Size = UDim2.new(1,-8,1,-40),
+		BackgroundTransparency = 1, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+		ScrollBarThickness = 5}, p.frame)
+	make("UIListLayout", {Padding = UDim.new(0,3), SortOrder = Enum.SortOrder.LayoutOrder}, p.body)
+	p.frame.Destroying:Connect(function() p.alive = false end)
+	close.Activated:Connect(function() p.frame:Destroy(); panels[name] = nil end)
+
+	local order = 0
+	local function nextOrder() order += 1 return order end
+	function p.clear()
+		for _, c in ipairs(p.body:GetChildren()) do
+			if c:IsA("GuiObject") then c:Destroy() end
+		end
+	end
+	function p.label(text, color)
+		return make("TextLabel", {Size = UDim2.new(1,-6,0,0), AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1, Text = text, TextWrapped = true, TextSize = 16,
+			TextColor3 = color or WHITE, TextTruncate = Enum.TextTruncate.None,
+			TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = nextOrder()}, p.body)
+	end
+	function p.button(text, fn)
+		local b = round(make("TextButton", {Size = UDim2.new(1,-6,0,34), Text = text,
+			LayoutOrder = nextOrder()}, p.body), 5)
+		b.Activated:Connect(function()
+			local ok, err = pcall(fn, b)
+			if not ok then toast("⚠️ " .. tostring(err)) end
+			dirty = true
+		end)
+		return b
+	end
+	function p.row(list_) -- صف أزرار: { {"نص", دالة}, ... }
+		local holder = make("Frame", {Size = UDim2.new(1,-6,0,36), BackgroundTransparency = 1,
+			LayoutOrder = nextOrder()}, p.body)
+		local made = {}
+		for n, item in ipairs(list_) do
+			local b = round(make("TextButton", {Position = UDim2.new((n-1)/#list_, 2, 0, 0),
+				Size = UDim2.new(1/#list_, -4, 1, 0), Text = item[1]}, holder), 5)
+			b.Activated:Connect(function()
+				local ok, err = pcall(item[2], b)
+				if not ok then toast("⚠️ " .. tostring(err)) end
+				dirty = true
+			end)
+			made[n] = b
+		end
+		return made
+	end
+	function p.input(hint, value)
+		return round(make("TextBox", {Size = UDim2.new(1,-6,0,32), PlaceholderText = hint, Text = value or "",
+			ClearTextOnFocus = false, LayoutOrder = nextOrder()}, p.body), 5)
+	end
+	panels[name] = p
+	return p
+end
+local function tool(name, fn) table.insert(tools, {name, fn}) end
+local function selectedParts()
+	local out = {}
+	for _, i in ipairs(sel) do
+		if i:IsA("BasePart") and not i:IsA("Terrain") then table.insert(out, i)
+		elseif i:IsA("PVInstance") and i ~= workspace then
+			for _, d in ipairs(i:GetDescendants()) do
+				if d:IsA("BasePart") then table.insert(out, d) end
+			end
+		end
+	end
+	return out
+end
+local function setOnParts(prop, value)
+	local parts = selectedParts()
+	if #parts == 0 then return toast("⚠️ حدد Part أو Model") end
+	history.batch(function()
+		for _, part in ipairs(parts) do
+			history.set(function(v) part[prop] = v end, part[prop], value)
+		end
 	end)
-	UserInputService.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-			local delta = input.Position - dragStart
-			local vp = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-			local x = math.clamp(startPos.X.Offset + delta.X, 4, math.max(4, vp.X - target.AbsoluteSize.X - 4))
-			local y = math.clamp(startPos.Y.Offset + delta.Y, 4, math.max(4, vp.Y - target.AbsoluteSize.Y - 4))
-			target.Position = UDim2.new(0, x, 0, y)
+	toast("✅ " .. prop .. " × " .. #parts)
+	showProps()
+end
+
+-- ↩️ تراجع / إعادة
+local function undo()
+	local step = table.remove(history.done)
+	if not step then return toast("لا يوجد تراجع") end
+	pcall(step.undo)
+	table.insert(history.undone, step)
+	dirty = true; showProps(); toast("↩️ تم التراجع")
+end
+local function redo()
+	local step = table.remove(history.undone)
+	if not step then return toast("لا يوجد إعادة") end
+	pcall(step.redo)
+	table.insert(history.done, step)
+	dirty = true; showProps(); toast("↪️ تمت الإعادة")
+end
+
+-- 🚚 تحريك وتدوير وتحجيم
+tool("🚚 Transform", function()
+	local p = panel("🚚 Transform", 270, 330)
+	local step = p.input("مقدار الخطوة", "1")
+	local mode = "Move"
+	local buttons
+	p.label("اختر الوضع ثم اضغط المحور", GRAY)
+	buttons = p.row({
+		{"Move", function() mode = "Move"; toast("وضع التحريك") end},
+		{"Rotate", function() mode = "Rotate"; toast("وضع التدوير (درجات)") end},
+		{"Size", function() mode = "Size"; toast("وضع التحجيم") end},
+	})
+	local function apply(axis, sign)
+		local amount = (tonumber(step.Text) or 1) * sign
+		history.batch(function()
+			for _, i in ipairs(sel) do
+				if not i:IsA("PVInstance") or i == workspace or i:IsA("Terrain") then continue end
+				if mode == "Size" then
+					if i:IsA("BasePart") then
+						history.set(function(v) i.Size = v end, i.Size, i.Size + axis * amount)
+					elseif i:IsA("Model") then
+						local old = i:GetScale()
+						history.set(function(v) i:ScaleTo(v) end, old, math.max(0.05, old + amount * 0.1))
+					end
+				else
+					local old = i:GetPivot()
+					local new
+					if mode == "Move" then
+						new = old + axis * amount
+					else
+						local r = axis * math.rad(amount)
+						new = old * CFrame.Angles(r.X, r.Y, r.Z)
+					end
+					history.set(function(v) i:PivotTo(v) end, old, new)
+				end
+			end
+		end)
+		showProps()
+	end
+	for _, a in ipairs({{"X", Vector3.xAxis}, {"Y", Vector3.yAxis}, {"Z", Vector3.zAxis}}) do
+		p.row({
+			{"➖ " .. a[1], function() apply(a[2], -1) end},
+			{"➕ " .. a[1], function() apply(a[2], 1) end},
+		})
+	end
+	p.row({{"↩️ Undo", undo}, {"↪️ Redo", redo}})
+end)
+
+-- 🎨 الألوان والخامات
+tool("🎨 Paint", function()
+	local p = panel("🎨 Paint", 270, 360)
+	local colors = {
+		{255,255,255},{160,160,160},{60,60,60},{0,0,0},{255,60,60},{255,140,0},
+		{255,220,0},{80,200,80},{0,200,200},{40,120,255},{140,80,220},{255,100,180},
+	}
+	for first = 1, #colors, 6 do
+		local spec = {}
+		for n = first, first + 5 do
+			local c = Color3.fromRGB(table.unpack(colors[n]))
+			table.insert(spec, {"", function() setOnParts("Color", c) end})
+		end
+		local made = p.row(spec)
+		for n, b in ipairs(made) do
+			b.BackgroundColor3 = Color3.fromRGB(table.unpack(colors[first + n - 1]))
+		end
+	end
+	local rgb = p.input("R, G, B  مثل 255, 128, 0")
+	p.button("🖌️ تطبيق اللون المخصص", function()
+		local r, g, b = rgb.Text:match("(%d+)%D+(%d+)%D+(%d+)")
+		if r then setOnParts("Color", Color3.fromRGB(tonumber(r), tonumber(g), tonumber(b))) end
+	end)
+	p.label("🧱 Material", GRAY)
+	local mats = {"Plastic","SmoothPlastic","Neon","Glass","Wood","WoodPlanks","Metal","DiamondPlate",
+		"Brick","Concrete","Grass","Sand","Ice","Marble","Slate","ForceField"}
+	for n = 1, #mats, 2 do
+		local a, b = mats[n], mats[n+1]
+		p.row({
+			{a, function() setOnParts("Material", Enum.Material[a]) end},
+			{b, function() setOnParts("Material", Enum.Material[b]) end},
+		})
+	end
+	p.label("👻 Transparency", GRAY)
+	p.row({
+		{"0", function() setOnParts("Transparency", 0) end},
+		{"0.25", function() setOnParts("Transparency", 0.25) end},
+		{"0.5", function() setOnParts("Transparency", 0.5) end},
+		{"0.75", function() setOnParts("Transparency", 0.75) end},
+		{"1", function() setOnParts("Transparency", 1) end},
+	})
+	p.row({
+		{"⚓ Anchor", function() setOnParts("Anchored", true) end},
+		{"🪶 Unanchor", function() setOnParts("Anchored", false) end},
+	})
+	p.row({
+		{"🧱 Collide", function() setOnParts("CanCollide", true) end},
+		{"🌫️ NoCollide", function() setOnParts("CanCollide", false) end},
+	})
+end)
+
+-- 🎯 التحديد بلمس العالم
+do
+	local picking = false
+	tool("🎯 Tap Select", function()
+		picking = not picking
+		toast(picking and "🎯 المس أي جسم لتحديده" or "🎯 تم الإيقاف")
+	end)
+	UIS.TouchTapInWorld:Connect(function(pos, processed)
+		if not picking or processed then return end
+		local ray = workspace.CurrentCamera:ScreenPointToRay(pos.X, pos.Y)
+		local hit = workspace:Raycast(ray.Origin, ray.Direction * 1000)
+		if not hit then return end
+		local target = hit.Instance
+		jump(target)
+		if highlight then highlight:Destroy() end
+		if not target:IsA("Terrain") then
+			highlight = make("Highlight", {Adornee = target, FillColor = SEL}, gui)
 		end
 	end)
 end
 
--- Movable Toggle Pill (مطور علاوي 👾)
-local toggleBtn = Instance.new("ImageButton")
-toggleBtn.Name = "AlawiToggle"
-toggleBtn.Size = UDim2.new(0, 44, 0, 44)
-toggleBtn.Position = UDim2.new(0, 14, 0.5, -22)
-toggleBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
-toggleBtn.Image = IconVault.sparkles
-toggleBtn.ImageColor3 = Color3.fromRGB(255, 140, 40)
-toggleBtn.ZIndex = 50
-toggleBtn.Parent = screenGui
-Instance.new("UICorner", toggleBtn).CornerRadius = UDim.new(0, 12)
-applyNeonStroke(toggleBtn, Color3.fromRGB(168, 85, 247), Color3.fromRGB(255, 120, 30))
+-- ⭐ المفضلة
+do
+	local favorites = {}
+	local function show()
+		local p = panel("⭐ Favorites", 270, 300)
+		p.button("➕ أضف المحدد", function()
+			for _, i in ipairs(sel) do
+				if not table.find(favorites, i) then table.insert(favorites, i) end
+			end
+			show()
+		end)
+		for n, i in ipairs(favorites) do
+			p.row({
+				{"📍 " .. i.Name, function()
+					if i.Parent then jump(i) else toast("العنصر محذوف") end
+				end},
+				{"🗑️ إزالة", function() table.remove(favorites, n); show() end},
+			})
+		end
+	end
+	tool("⭐ Favorites", show)
+	table.insert(extraItems, function(t, s)
+		table.insert(t, "-")
+		table.insert(t, {"plus", "⭐ Add to Favorites", function()
+			if not table.find(favorites, s) then table.insert(favorites, s) end
+			toast("⭐ أضيف")
+		end})
+	end)
+end
 
--- Main Studio-Style Window
-local mainWin = Instance.new("Frame")
-mainWin.Name = "MainWindow"
-mainWin.Size = UDim2.new(0, 430, 0, 276)
-mainWin.Position = UDim2.new(0.5, -215, 0.5, -138)
-mainWin.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-mainWin.BorderSizePixel = 0
-mainWin.Active = true
-mainWin.Parent = screenGui
-Instance.new("UICorner", mainWin).CornerRadius = UDim.new(0, 10)
-applyThemeGradient(mainWin, 0)
-applyNeonStroke(mainWin, Color3.fromRGB(145, 70, 255), Color3.fromRGB(255, 110, 30))
+-- ⬅️➡️ سجل التحديد
+do
+	local back, forward, moving = {}, {}, false
+	local base = setSel
+	setSel = function(new)
+		if not moving and sel[1] and sel[1] ~= new[1] then
+			table.insert(back, sel[1])
+			if #back > 40 then table.remove(back, 1) end
+			table.clear(forward)
+		end
+		base(new)
+	end
+	local function go(from, to)
+		local target = table.remove(from)
+		while target and not target.Parent do target = table.remove(from) end
+		if not target then return toast("لا يوجد") end
+		if sel[1] then table.insert(to, sel[1]) end
+		moving = true
+		pcall(jump, target)
+		moving = false
+	end
+	tool("🧭 History", function()
+		local p = panel("🧭 History", 250, 130)
+		p.row({{"⬅️ رجوع", function() go(back, forward) end}, {"➡️ تقدم", function() go(forward, back) end}})
+		p.row({{"↩️ Undo", undo}, {"↪️ Redo", redo}})
+	end)
+	table.insert(extraItems, function(t)
+		table.insert(t, {"refresh", "Undo", undo})
+		table.insert(t, {"refresh", "Redo", redo})
+	end)
+end
 
-toggleBtn.MouseButton1Click:Connect(function()
-	mainWin.Visible = not mainWin.Visible
+-- 👥 اللاعبين
+tool("👥 Players", function()
+	local p = panel("👥 Players", 290, 340)
+	local function refresh()
+		p.clear()
+		p.button("🔄 تحديث", refresh)
+		for _, other in ipairs(Players:GetPlayers()) do
+			local char = other.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			local mine = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local dist = root and mine and math.floor((root.Position - mine.Position).Magnitude) or "?"
+			p.label(string.format("👤 %s (@%s)  📏 %s", other.DisplayName, other.Name, tostring(dist)))
+			p.row({
+				{"📍 Select", function() jump(other) end},
+				{"👁️ View", function()
+					local hum = other.Character and other.Character:FindFirstChildOfClass("Humanoid")
+					if hum then workspace.CurrentCamera.CameraSubject = hum end
+				end},
+				{"🧍 Char", function() if other.Character then jump(other.Character) end end},
+			})
+		end
+	end
+	refresh()
 end)
 
-local topBar = Instance.new("Frame")
-topBar.Size = UDim2.new(1, 0, 0, 28)
-topBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-topBar.BorderSizePixel = 0
-topBar.Parent = mainWin
-Instance.new("UICorner", topBar).CornerRadius = UDim.new(0, 10)
-applyThemeGradient(topBar, 0.15)
-makeClampedDraggable(topBar, mainWin)
+-- 📊 الإحصائيات
+tool("📊 Stats", function()
+	local p = panel("📊 Stats", 260, 320)
+	local live = p.label("...")
+	local frames, last = 0, os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		frames += 1
+		local now = os.clock()
+		if now - last < 1 then return end
+		if not p.alive then conn:Disconnect() return end
+		local memory = game:GetService("Stats"):GetTotalMemoryUsageMb()
+		live.Text = string.format("⚡ FPS: %d\n📡 Ping: %d ms\n💾 Memory: %d MB\n👥 Players: %d",
+			math.floor(frames / (now - last)), math.floor(player:GetNetworkPing() * 2000),
+			math.floor(memory), #Players:GetPlayers())
+		frames, last = 0, now
+	end)
+	p.frame.Destroying:Connect(function() conn:Disconnect() end)
+	p.button("🔢 عد الأنواع داخل المحدد", function()
+		local root = sel[1] or workspace
+		local count, names = {}, {}
+		for _, d in ipairs(root:GetDescendants()) do
+			if not count[d.ClassName] then count[d.ClassName] = 0; table.insert(names, d.ClassName) end
+			count[d.ClassName] += 1
+		end
+		table.sort(names, function(a, b) return count[a] > count[b] end)
+		local lines = {"📦 " .. root.Name}
+		for n = 1, math.min(#names, 20) do
+			table.insert(lines, names[n] .. ": " .. count[names[n]])
+		end
+		p.label(table.concat(lines, "\n"))
+	end)
+end)
 
-local titleLbl = Instance.new("TextLabel")
-titleLbl.Size = UDim2.new(1, -90, 1, 0)
-titleLbl.Position = UDim2.new(0, 10, 0, 0)
-titleLbl.BackgroundTransparency = 1
-titleLbl.Text = "👾 ALAWI GOD EXPLORER v4 • مطور علاوي"
-titleLbl.Font = Enum.Font.GothamBold
-titleLbl.TextSize = 12
-titleLbl.TextColor3 = Color3.fromRGB(255, 165, 65)
-titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-titleLbl.Parent = topBar
+-- 🖥️ الكونسول
+tool("🖥️ Console", function()
+	local LogService = game:GetService("LogService")
+	local p = panel("🖥️ Console", 340, 340)
+	local filter = p.input("🔍 فلترة")
+	local lines = {}
+	local colors = {
+		[Enum.MessageType.MessageError] = Color3.fromRGB(255,90,90),
+		[Enum.MessageType.MessageWarning] = Color3.fromRGB(255,190,60),
+		[Enum.MessageType.MessageInfo] = Color3.fromRGB(100,170,255),
+	}
+	local function add(message, kind)
+		if not message:lower():find(filter.Text:lower(), 1, true) then return end
+		table.insert(lines, p.label(message:sub(1, 400), colors[kind]))
+		if #lines > 80 then table.remove(lines, 1):Destroy() end
+	end
+	local function reload()
+		for _, l in ipairs(lines) do l:Destroy() end
+		table.clear(lines)
+		local logs = LogService:GetLogHistory()
+		for n = math.max(1, #logs - 79), #logs do add(logs[n].message, logs[n].messageType) end
+	end
+	p.button("🔄 تحديث", reload)
+	filter.FocusLost:Connect(reload)
+	reload()
+	local conn = LogService.MessageOut:Connect(add)
+	p.frame.Destroying:Connect(function() conn:Disconnect() end)
+end)
 
-local closeBtn = Instance.new("ImageButton")
-closeBtn.Size = UDim2.new(0, 18, 0, 18)
-closeBtn.Position = UDim2.new(1, -24, 0.5, -9)
-closeBtn.BackgroundTransparency = 1
-closeBtn.Image = IconVault.close
-closeBtn.ImageColor3 = Color3.fromRGB(255, 95, 95)
-closeBtn.Parent = topBar
-closeBtn.MouseButton1Click:Connect(function() mainWin.Visible = false end)
+-- 📏 قياس المسافة
+tool("📏 Measure", function()
+	local p = panel("📏 Measure", 260, 190)
+	local out = p.label("حدد عنصرين (☑️) ثم اضغط قياس")
+	p.button("📏 قياس", function()
+		local a, b = sel[1], sel[2]
+		if not (a and b and a:IsA("PVInstance") and b:IsA("PVInstance")) then
+			out.Text = "⚠️ حدد مجسمين"
+			return
+		end
+		local d = b:GetPivot().Position - a:GetPivot().Position
+		out.Text = string.format("%s ↔ %s\nالمسافة: %.2f\nX: %.2f  Y: %.2f  Z: %.2f",
+			a.Name, b.Name, d.Magnitude, d.X, d.Y, d.Z)
+	end)
+end)
 
--- Left Sidebar Tabs
-local sideBar = Instance.new("Frame")
-sideBar.Size = UDim2.new(0, 96, 1, -34)
-sideBar.Position = UDim2.new(0, 5, 0, 31)
-sideBar.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
-sideBar.BorderSizePixel = 0
-sideBar.Parent = mainWin
-Instance.new("UICorner", sideBar).CornerRadius = UDim.new(0, 8)
+-- ☀️ الإضاءة
+tool("☀️ Lighting", function()
+	local Lighting = game:GetService("Lighting")
+	local p = panel("☀️ Lighting", 260, 260)
+	local function set(prop, value)
+		history.set(function(v) Lighting[prop] = v end, Lighting[prop], value)
+		showProps()
+	end
+	p.row({
+		{"🌅 صباح", function() set("ClockTime", 7) end},
+		{"☀️ ظهر", function() set("ClockTime", 13) end},
+	})
+	p.row({
+		{"🌇 مغرب", function() set("ClockTime", 17.8) end},
+		{"🌙 ليل", function() set("ClockTime", 0) end},
+	})
+	p.row({
+		{"🔅 أغمق", function() set("Brightness", math.max(0, Lighting.Brightness - 0.5)) end},
+		{"🔆 أفتح", function() set("Brightness", Lighting.Brightness + 0.5) end},
+	})
+	p.button("🌫️ إزالة الضباب", function() set("FogEnd", 100000) end)
+	p.button("🌑 الظلال تشغيل/إيقاف", function() set("GlobalShadows", not Lighting.GlobalShadows) end)
+end)
 
-local sideLayout = Instance.new("UIListLayout")
-sideLayout.Padding = UDim.new(0, 4)
-sideLayout.Parent = sideBar
+-- ⚙️ الإعدادات
+do
+	local THEMES = {
+		Dark = {Color3.fromRGB(46,46,46), Color3.fromRGB(32,32,32), Color3.fromRGB(56,56,56), Color3.fromRGB(11,90,175)},
+		Midnight = {Color3.fromRGB(24,28,44), Color3.fromRGB(16,19,32), Color3.fromRGB(34,40,64), Color3.fromRGB(90,70,200)},
+		Forest = {Color3.fromRGB(30,44,36), Color3.fromRGB(20,30,25), Color3.fromRGB(40,60,48), Color3.fromRGB(40,130,80)},
+		Crimson = {Color3.fromRGB(46,30,32), Color3.fromRGB(30,19,21), Color3.fromRGB(64,40,43), Color3.fromRGB(170,40,60)},
+	}
+	local function applyTheme(t)
+		local swap = {{BG, t[1]}, {PANEL, t[2]}, {BAR, t[3]}, {SEL, t[4]}}
+		for _, o in ipairs(gui:GetDescendants()) do
+			if o:IsA("GuiObject") then
+				for _, pair in ipairs(swap) do
+					if o.BackgroundColor3 == pair[1] then o.BackgroundColor3 = pair[2] break end
+				end
+			end
+		end
+		BG, PANEL, BAR, SEL = t[1], t[2], t[3], t[4]
+		dirty = true
+	end
+	local function resetRows(height)
+		ROW = height
+		for _, r in ipairs(pool) do r.frame:Destroy() end
+		table.clear(pool)
+		dirty = true
+	end
+	tool("⚙️ Settings", function()
+		local p = panel("⚙️ Settings", 260, 340)
+		p.label("🎨 الثيم", GRAY)
+		for _, name in ipairs({"Dark","Midnight","Forest","Crimson"}) do
+			p.button(name, function() applyTheme(THEMES[name]) end)
+		end
+		p.label("↕️ حجم الصفوف", GRAY)
+		p.row({
+			{"صغير", function() resetRows(28) end},
+			{"وسط", function() resetRows(34) end},
+			{"كبير", function() resetRows(42) end},
+		})
+		p.label("🔤 الترتيب", GRAY)
+		p.row({
+			{"بالاسم", function() sorter = function(a, b) return a.Name:lower() < b.Name:lower() end end},
+			{"بالنوع", function()
+				sorter = function(a, b)
+					if a.ClassName == b.ClassName then return a.Name:lower() < b.Name:lower() end
+					return a.ClassName < b.ClassName
+				end
+			end},
+		})
+		p.label("📱 عرض النافذة", GRAY)
+		p.row({
+			{"ضيق", function() win.Size = UDim2.new(0,290,win.Size.Y.Scale,win.Size.Y.Offset) end},
+			{"عادي", function() win.Size = UDim2.new(0,340,win.Size.Y.Scale,win.Size.Y.Offset) end},
+			{"عريض", function() win.Size = UDim2.new(0,420,win.Size.Y.Scale,win.Size.Y.Offset) end},
+		})
+	end)
+end
 
--- Content Area
-local contentArea = Instance.new("Frame")
-contentArea.Size = UDim2.new(1, -110, 1, -34)
-contentArea.Position = UDim2.new(0, 105, 0, 31)
-contentArea.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
-contentArea.BorderSizePixel = 0
-contentArea.Parent = mainWin
-Instance.new("UICorner", contentArea).CornerRadius = UDim.new(0, 8)
+-- ❓ المساعدة
+tool("❓ Help", function()
+	local p = panel("❓ Help", 300, 300)
+	p.label("👆 ضغطة: تحديد\n👇 ضغط مطول أو ⋮ : القائمة\n☑️ تحديد متعدد")
+	p.label("🔍 أمثلة البحث:\nclass:Part\nis:BasePart name:door\nis:BasePart Anchored=false")
+	p.label("↩️ التراجع من القائمة أو من History")
+end)
 
-local pages = {}
-local function makePage(name)
-	local p = Instance.new("Frame")
-	p.Name = name
-	p.Size = UDim2.new(1, 0, 1, 0)
-	p.BackgroundTransparency = 1
-	p.Visible = false
-	p.Parent = contentArea
-	pages[name] = p
+-- =====================================================================
+-- 🪟 مدير النوافذ (سحب، تصغير، تكبير، ترتيب)
+-- =====================================================================
+local windows = {} -- من الخلف إلى الأمام
+
+local function focus(frame)
+	local at = table.find(windows, frame)
+	if at then table.remove(windows, at) end
+	table.insert(windows, frame)
+	for n, f in ipairs(windows) do f.ZIndex = math.min(n, 6) end
+end
+local function clampToScreen(frame)
+	local screen, pos, size = gui.AbsoluteSize, frame.AbsolutePosition - gui.AbsolutePosition, frame.AbsoluteSize
+	local x = math.clamp(pos.X, 60 - size.X, math.max(0, screen.X - 60)) - pos.X
+	local y = math.clamp(pos.Y, 0, math.max(0, screen.Y - 36)) - pos.Y
+	frame.Position += UDim2.fromOffset(x, y)
+end
+local function follow(handle, frame, begin, move)
+	local input, start
+	handle.InputBegan:Connect(function(i)
+		if isPress(i) then
+			input, start = i, i.Position
+			focus(frame)
+			begin()
+		end
+	end)
+	local c1 = UIS.InputChanged:Connect(function(i)
+		if input and (i == input or (input.UserInputType == Enum.UserInputType.MouseButton1
+			and i.UserInputType == Enum.UserInputType.MouseMovement)) then
+			move(i.Position - start)
+		end
+	end)
+	local c2 = UIS.InputEnded:Connect(function(i) if i == input then input = nil end end)
+	frame.Destroying:Connect(function() c1:Disconnect(); c2:Disconnect() end)
+end
+local function manage(frame, head, minOffset)
+	local barHeight = head.Size.Y.Offset
+	local fullSize, origin, base
+	frame.ClipsDescendants = true
+	focus(frame)
+	frame.Destroying:Connect(function()
+		local at = table.find(windows, frame)
+		if at then table.remove(windows, at) end
+	end)
+	follow(head, frame, function() origin = frame.Position end, function(d)
+		frame.Position = origin + UDim2.fromOffset(d.X, d.Y)
+		clampToScreen(frame)
+	end)
+	local grip = make("TextButton", {AnchorPoint = Vector2.new(1,1), Position = UDim2.fromScale(1,1),
+		Size = UDim2.fromOffset(26,26), BackgroundTransparency = 1, Text = "◢", TextColor3 = GRAY, ZIndex = 5}, frame)
+	follow(grip, frame, function() base = frame.AbsoluteSize end, function(d)
+		if fullSize then return end
+		frame.Size = UDim2.fromOffset(math.max(230, base.X + d.X), math.max(150, base.Y + d.Y))
+	end)
+	local mini = make("TextButton", {Size = UDim2.fromOffset(barHeight,barHeight),
+		Position = UDim2.new(1,-minOffset,0,0), BackgroundColor3 = BAR, Text = "—"}, frame)
+	mini.Activated:Connect(function()
+		focus(frame)
+		if fullSize then
+			frame.Size, fullSize = fullSize, nil
+		else
+			fullSize = frame.Size
+			frame.Size = UDim2.new(fullSize.X.Scale, fullSize.X.Offset, 0, barHeight)
+		end
+		grip.Visible = not fullSize
+	end)
+end
+
+-- ⚙️ نافذة الخصائص المستقلة
+local pwin = round(make("Frame", {Size = UDim2.fromOffset(300,300), Active = true, Visible = false}, gui), 8)
+local phead = make("TextLabel", {Size = UDim2.new(1,0,0,36), BackgroundColor3 = BAR, Active = true,
+	Text = "  ⚙️ Properties", Font = Enum.Font.SourceSansBold, TextXAlignment = Enum.TextXAlignment.Left}, pwin)
+local pclose = make("TextButton", {Size = UDim2.fromOffset(36,36), Position = UDim2.new(1,-36,0,0),
+	BackgroundColor3 = BAR, Text = "✖"}, pwin)
+pclose.Activated:Connect(function() pwin.Visible = false end)
+for _, c in ipairs(win:GetChildren()) do
+	if c:IsA("TextLabel") and c.Text == "  ⚙️ Properties" then c:Destroy() end
+end
+propSearch.Parent, props.Parent = pwin, pwin
+propSearch.Position = UDim2.new(0,4,0,40)
+props.Position, props.Size = UDim2.new(0,0,0,72), UDim2.new(1,0,1,-74)
+tree.Size = UDim2.new(1,0,1,-96)
+
+manage(win, title, 180)
+manage(pwin, phead, 72)
+local basePanel = panel
+panel = function(name, width, height)
+	local p = basePanel(name, width, height)
+	manage(p.frame, p.frame:FindFirstChildOfClass("TextLabel"), 64)
+	local screen = gui.AbsoluteSize
+	p.frame.Size = UDim2.fromOffset(width, math.min(height, screen.Y - 16))
+	p.frame.Position = UDim2.fromOffset(math.max(8, (screen.X - width) / 2 - 60), 8)
 	return p
 end
 
-local function showPage(name)
-	for k, p in pairs(pages) do p.Visible = (k == name) end
-end
-
--- // 10. Tab 1: Studio-Style Explorer + Properties
-local explorerPage = makePage("Explorer")
-local expTree = Instance.new("ScrollingFrame")
-expTree.Size = UDim2.new(0.58, -4, 1, -32)
-expTree.Position = UDim2.new(0, 4, 0, 28)
-expTree.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
-expTree.ScrollBarThickness = 3
-expTree.AutomaticCanvasSize = Enum.AutomaticSize.Y
-expTree.CanvasSize = UDim2.new(0, 0, 0, 0)
-expTree.Parent = explorerPage
-Instance.new("UICorner", expTree).CornerRadius = UDim.new(0, 6)
-Instance.new("UIListLayout", expTree).Padding = UDim.new(0, 2)
-
-local propBox = Instance.new("TextBox")
-propBox.Size = UDim2.new(0.42, -6, 1, -32)
-propBox.Position = UDim2.new(0.58, 2, 0, 28)
-propBox.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
-propBox.MultiLine = true
-propBox.TextEditable = false
-propBox.ClearTextOnFocus = false
-propBox.TextXAlignment = Enum.TextXAlignment.Left
-propBox.TextYAlignment = Enum.TextYAlignment.Top
-propBox.Font = Enum.Font.Code
-propBox.TextSize = 10
-propBox.TextColor3 = Color3.fromRGB(215, 225, 255)
-propBox.Text = "اختر عنصراً من الشجرة..."
-propBox.Parent = explorerPage
-Instance.new("UICorner", propBox).CornerRadius = UDim.new(0, 6)
-
-local selectedInstance = nil
-local expandedNodes = setmetatable({}, { __mode = "k" })
-
-local function describeInstance(inst)
-	if not inst or not inst.Parent then return "Destroyed" end
-	local attrs = {}
-	for k, v in pairs(inst:GetAttributes()) do
-		table.insert(attrs, string.format("  %s = %s", k, tostring(v)))
+local function resetLayout()
+	local screen = gui.AbsoluteSize
+	local width = math.clamp(screen.X * 0.38, 250, 380)
+	local height = screen.Y - 12
+	win.AnchorPoint = Vector2.zero
+	win.Position = UDim2.fromOffset(screen.X - width - 6, 6)
+	win.Size = UDim2.fromOffset(width, height)
+	if screen.X > screen.Y then -- أفقي: جنب بعض
+		pwin.Position = UDim2.fromOffset(math.max(6, screen.X - width * 2 - 12), 6)
+		pwin.Size = UDim2.fromOffset(width, height)
+	else -- عمودي: الخصائص تحت
+		win.Size = UDim2.fromOffset(width, height * 0.55)
+		pwin.Position = UDim2.fromOffset(screen.X - width - 6, height * 0.55 + 10)
+		pwin.Size = UDim2.fromOffset(width, height * 0.45 - 6)
 	end
-	return table.concat({
-		"Name: " .. inst.Name,
-		"Class: " .. inst.ClassName,
-		"Path: " .. getFullPath(inst),
-		"WaitForChild:\n" .. getWaitForChildPath(inst),
-		"Children: " .. tostring(#inst:GetChildren()),
-		"Attributes:\n" .. (#attrs > 0 and table.concat(attrs, "\n") or "  (none)"),
-	}, "\n")
+	for _, p in pairs(panels) do clampToScreen(p.frame) end
 end
 
-local function clearChildrenUI(frame)
-	for _, c in ipairs(frame:GetChildren()) do
-		if c:IsA("Frame") or c:IsA("TextButton") then c:Destroy() end
-	end
+-- =====================================================================
+-- ✨ محرك التأثيرات
+-- =====================================================================
+local TweenService = game:GetService("TweenService")
+local FX = {enabled = true, accent = Color3.fromRGB(90,160,255), strokes = {}}
+
+function FX.tween(object, time_, goal, style, direction)
+	local t = TweenService:Create(object, TweenInfo.new(time_, style or Enum.EasingStyle.Quad,
+		direction or Enum.EasingDirection.Out), goal)
+	t:Play()
+	return t
 end
 
-local function rebuildExplorer()
-	clearChildrenUI(expTree)
-	local roots = { Workspace, ReplicatedStorage, ReplicatedFirst, StarterPlayer, Lighting, SoundService, LocalPlayer }
+function FX.scaleOf(object)
+	return object:FindFirstChildOfClass("UIScale") or make("UIScale", {}, object)
+end
 
-	local function addNode(inst, depth)
-		if not inst or not inst.Parent or inst == screenGui then return end
-		local kids = inst:GetChildren()
-		local hasKids = #kids > 0
-		local isOpen = expandedNodes[inst] == true
+function FX.pop(frame)
+	if not FX.enabled then return end
+	local scale = FX.scaleOf(frame)
+	scale.Scale = 0.82
+	FX.tween(scale, 0.28, {Scale = 1}, Enum.EasingStyle.Back)
+end
 
-		local row = Instance.new("Frame")
-		row.Size = UDim2.new(1, -4, 0, 22)
-		row.BackgroundColor3 = (selectedInstance == inst) and Color3.fromRGB(65, 35, 110) or Color3.fromRGB(28, 28, 36)
-		row.BorderSizePixel = 0
-		row.Parent = expTree
-		Instance.new("UICorner", row).CornerRadius = UDim.new(0, 4)
+function FX.ripple(button, position)
+	if not FX.enabled then return end
+	local holder = make("Frame", {Size = UDim2.fromScale(1,1), BackgroundTransparency = 1,
+		ClipsDescendants = true, ZIndex = button.ZIndex}, button)
+	local dot = make("Frame", {AnchorPoint = Vector2.new(0.5,0.5), BackgroundColor3 = Color3.new(1,1,1),
+		BackgroundTransparency = 0.7, Size = UDim2.fromOffset(4,4),
+		Position = UDim2.fromOffset(position.X - button.AbsolutePosition.X, position.Y - button.AbsolutePosition.Y)}, holder)
+	make("UICorner", {CornerRadius = UDim.new(1,0)}, dot)
+	local size = math.max(button.AbsoluteSize.X, button.AbsoluteSize.Y) * 2
+	FX.tween(dot, 0.45, {Size = UDim2.fromOffset(size,size), BackgroundTransparency = 1})
+	task.delay(0.5, function() holder:Destroy() end)
+end
 
-		local indent = depth * 12
-		if hasKids then
-			local arrow = Instance.new("TextButton")
-			arrow.Size = UDim2.new(0, 14, 1, 0)
-			arrow.Position = UDim2.new(0, indent + 2, 0, 0)
-			arrow.BackgroundTransparency = 1
-			arrow.Text = isOpen and "▾" or "▸"
-			arrow.TextColor3 = Color3.fromRGB(255, 165, 65)
-			arrow.TextSize = 11
-			arrow.Parent = row
-			arrow.MouseButton1Click:Connect(function()
-				expandedNodes[inst] = not isOpen
-				rebuildExplorer()
-			end)
+-- ضغطة: تصغير بسيط + موجة
+function FX.button(button)
+	if button.Size == UDim2.fromScale(1,1) then return end -- خلفيات النوافذ المنبثقة
+	button.InputBegan:Connect(function(i)
+		if not isPress(i) or not FX.enabled then return end
+		FX.ripple(button, i.Position)
+		FX.tween(FX.scaleOf(button), 0.08, {Scale = 0.94})
+	end)
+	button.InputEnded:Connect(function(i)
+		if isPress(i) and button:FindFirstChildOfClass("UIScale") then
+			FX.tween(FX.scaleOf(button), 0.18, {Scale = 1}, Enum.EasingStyle.Back)
 		end
-
-		local ic = Instance.new("ImageLabel")
-		ic.Size = UDim2.new(0, 14, 0, 14)
-		ic.Position = UDim2.new(0, indent + 16, 0.5, -7)
-		ic.BackgroundTransparency = 1
-		ic.Image = getClassIcon(inst)
-		ic.Parent = row
-
-		local btn = Instance.new("TextButton")
-		btn.Size = UDim2.new(1, -(indent + 34), 1, 0)
-		btn.Position = UDim2.new(0, indent + 32, 0, 0)
-		btn.BackgroundTransparency = 1
-		btn.Text = inst.Name
-		btn.Font = Enum.Font.Code
-		btn.TextSize = 10
-		btn.TextColor3 = Color3.fromRGB(235, 235, 242)
-		btn.TextXAlignment = Enum.TextXAlignment.Left
-		btn.TextTruncate = Enum.TextTruncate.AtEnd
-		btn.Parent = row
-		btn.MouseButton1Click:Connect(function()
-			selectedInstance = inst
-			propBox.Text = describeInstance(inst)
-			rebuildExplorer()
-		end)
-
-		if isOpen then
-			for i = 1, math.min(#kids, 80) do
-				addNode(kids[i], depth + 1)
-			end
-		end
-	end
-
-	for _, r in ipairs(roots) do addNode(r, 0) end
-end
-
-local expBar = Instance.new("Frame")
-expBar.Size = UDim2.new(1, -8, 0, 22)
-expBar.Position = UDim2.new(0, 4, 0, 4)
-expBar.BackgroundTransparency = 1
-expBar.Parent = explorerPage
-
-local function makeSmallBtn(parent, x, w, txt, cb)
-	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(0, w, 1, 0)
-	b.Position = UDim2.new(0, x, 0, 0)
-	b.BackgroundColor3 = Color3.fromRGB(42, 42, 54)
-	b.Text = txt
-	b.Font = Enum.Font.GothamBold
-	b.TextSize = 10
-	b.TextColor3 = Color3.fromRGB(255, 255, 255)
-	b.Parent = parent
-	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
-	b.MouseButton1Click:Connect(cb)
-	return b
-end
-
-makeSmallBtn(expBar, 0, 62, "Refresh", rebuildExplorer)
-makeSmallBtn(expBar, 66, 72, "Copy Path", function()
-	if selectedInstance then copyToClip(getFullPath(selectedInstance)) end
-end)
-makeSmallBtn(expBar, 142, 76, "Copy Wait", function()
-	if selectedInstance then copyToClip(getWaitForChildPath(selectedInstance)) end
-end)
-
--- // 11. Tab 2: ALAWI-NUM-CODEX (Numeric Cipher + Executor Loader)
-local codecPage = makePage("NumCodex")
-local codecInput = Instance.new("TextBox")
-codecInput.Size = UDim2.new(1, -8, 0.45, -8)
-codecInput.Position = UDim2.new(0, 4, 0, 4)
-codecInput.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
-codecInput.MultiLine = true
-codecInput.ClearTextOnFocus = false
-codecInput.TextXAlignment = Enum.TextXAlignment.Left
-codecInput.TextYAlignment = Enum.TextYAlignment.Top
-codecInput.Font = Enum.Font.Code
-codecInput.TextSize = 10
-codecInput.TextColor3 = Color3.fromRGB(145, 245, 195)
-codecInput.PlaceholderText = "اكتب كود Luau أو استخدم [GS] [LP] [FS]..."
-codecInput.Text = "[GS]\"Players\").LocalPlayer"
-codecInput.Parent = codecPage
-Instance.new("UICorner", codecInput).CornerRadius = UDim.new(0, 6)
-
-local codecOutput = Instance.new("TextBox")
-codecOutput.Size = UDim2.new(1, -8, 0.42, -8)
-codecOutput.Position = UDim2.new(0, 4, 0.54, 0)
-codecOutput.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
-codecOutput.MultiLine = true
-codecOutput.ClearTextOnFocus = false
-codecOutput.TextXAlignment = Enum.TextXAlignment.Left
-codecOutput.TextYAlignment = Enum.TextYAlignment.Top
-codecOutput.Font = Enum.Font.Code
-codecOutput.TextSize = 9
-codecOutput.TextColor3 = Color3.fromRGB(255, 195, 110)
-codecOutput.Text = "ALW4 Output..."
-codecOutput.Parent = codecPage
-Instance.new("UICorner", codecOutput).CornerRadius = UDim.new(0, 6)
-
-local codecActions = Instance.new("Frame")
-codecActions.Size = UDim2.new(1, -8, 0, 22)
-codecActions.Position = UDim2.new(0, 4, 0.46, 0)
-codecActions.BackgroundTransparency = 1
-codecActions.Parent = codecPage
-
-makeSmallBtn(codecActions, 0, 74, "Num Encrypt", function()
-	codecOutput.Text = NumCodex.Encode(codecInput.Text, 902107)
-end)
-makeSmallBtn(codecActions, 78, 74, "Num Decrypt", function()
-	local dec, err = NumCodex.Decode(codecOutput.Text)
-	codecInput.Text = dec or ("-- ERR: " .. tostring(err))
-end)
-makeSmallBtn(codecActions, 156, 78, "Exec Loader", function()
-	local enc = NumCodex.Encode(codecInput.Text, 902107)
-	codecOutput.Text = NumCodex.BuildExecutorRunner(enc)
-end)
-makeSmallBtn(codecActions, 238, 66, "Copy All", function()
-	copyToClip(codecOutput.Text)
-end)
-
--- // 12. Tab 3: Remotes, Diff & Inspector
-local labPage = makePage("Lab")
-local labList = Instance.new("ScrollingFrame")
-labList.Size = UDim2.new(1, -8, 1, -34)
-labList.Position = UDim2.new(0, 4, 0, 30)
-labList.BackgroundColor3 = Color3.fromRGB(19, 19, 24)
-labList.ScrollBarThickness = 3
-labList.AutomaticCanvasSize = Enum.AutomaticSize.Y
-labList.CanvasSize = UDim2.new(0, 0, 0, 0)
-labList.Parent = labPage
-Instance.new("UICorner", labList).CornerRadius = UDim.new(0, 6)
-Instance.new("UIListLayout", labList).Padding = UDim.new(0, 3)
-
-local labBar = Instance.new("Frame")
-labBar.Size = UDim2.new(1, -8, 0, 22)
-labBar.Position = UDim2.new(0, 4, 0, 4)
-labBar.BackgroundTransparency = 1
-labBar.Parent = labPage
-
-local function renderLabEntries(entries)
-	clearChildrenUI(labList)
-	local allCopy = {}
-	for _, e in ipairs(entries) do
-		table.insert(allCopy, e.copyText or tostring(e))
-		local row = Instance.new("Frame")
-		row.Size = UDim2.new(1, -4, 0, 32)
-		row.BackgroundColor3 = Color3.fromRGB(28, 28, 36)
-		row.Parent = labList
-		Instance.new("UICorner", row).CornerRadius = UDim.new(0, 5)
-
-		local lbl = Instance.new("TextLabel")
-		lbl.Size = UDim2.new(1, -54, 1, 0)
-		lbl.Position = UDim2.new(0, 6, 0, 0)
-		lbl.BackgroundTransparency = 1
-		lbl.Text = string.format("[%s] %s — %s", e.kind, e.name, e.detail)
-		lbl.Font = Enum.Font.Code
-		lbl.TextSize = 10
-		lbl.TextColor3 = Color3.fromRGB(235, 235, 245)
-		lbl.TextXAlignment = Enum.TextXAlignment.Left
-		lbl.TextTruncate = Enum.TextTruncate.AtEnd
-		lbl.Parent = row
-
-		makeSmallBtn(row, row.AbsoluteSize.X - 48, 44, "Copy", function()
-			copyToClip(e.copyText)
-		end)
-	end
-	return allCopy
-end
-
-local lastLabCopy = {}
-makeSmallBtn(labBar, 0, 62, "Spy ON", function(btn)
-	local ok, msg = enableRemoteSpy()
-	btn.Text = ok and "Spy: ON" or msg
-	lastLabCopy = renderLabEntries(RemoteLogs)
-end)
-makeSmallBtn(labBar, 66, 62, "Snap A", function()
-	Snapshot.before = captureRootsSnapshot()
-end)
-makeSmallBtn(labBar, 132, 62, "Diff B", function()
-	Snapshot.after = captureRootsSnapshot()
-	Snapshot.lastReport = computeDiff(Snapshot.before, Snapshot.after)
-	lastLabCopy = renderLabEntries({ { kind = "DIFF", name = "Snapshot", detail = Snapshot.lastReport, copyText = Snapshot.lastReport } })
-end)
-makeSmallBtn(labBar, 198, 56, "Scripts", function()
-	local list = {}
-	for _, d in ipairs(game:GetDescendants()) do
-		if d:IsA("LocalScript") or d:IsA("ModuleScript") then
-			local src, purpose = extractScriptIntelligence(d)
-			table.insert(list, {
-				kind = d.ClassName,
-				name = d.Name,
-				detail = purpose,
-				copyText = "-- " .. getFullPath(d) .. "\n-- " .. purpose .. "\n" .. src,
-			})
-			if #list >= 60 then break end
-		end
-	end
-	lastLabCopy = renderLabEntries(list)
-end)
-makeSmallBtn(labBar, 258, 56, "CopyAll", function()
-	copyToClip(table.concat(lastLabCopy, "\n---\n"))
-end)
-
--- // 13. Build Sidebar Tabs
-local Tabs = {
-	{ key = "Explorer", label = "Explorer", icon = IconVault.folder_open },
-	{ key = "NumCodex", label = "NumCodex", icon = IconVault.key },
-	{ key = "Lab",      label = "Spy/Diff", icon = IconVault.radar },
-}
-
-for _, t in ipairs(Tabs) do
-	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(1, -8, 0, 32)
-	b.BackgroundColor3 = Color3.fromRGB(28, 28, 36)
-	b.Text = "  " .. t.label
-	b.Font = Enum.Font.GothamBold
-	b.TextSize = 11
-	b.TextColor3 = Color3.fromRGB(235, 235, 240)
-	b.TextXAlignment = Enum.TextXAlignment.Left
-	b.Parent = sideBar
-	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
-	b.MouseButton1Click:Connect(function()
-		showPage(t.key)
-		if t.key == "Explorer" then rebuildExplorer() end
 	end)
 end
 
-showPage("Explorer")
-rebuildExplorer()
+-- إطار متوهج يدور حول النوافذ
+function FX.glow(frame)
+	if frame:FindFirstChild("Glow") then return end
+	local stroke = make("UIStroke", {Name = "Glow", Thickness = 1.6, Color = Color3.new(1,1,1),
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, frame)
+	local gradient = make("UIGradient", {}, stroke)
+	local function paint()
+		gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, FX.accent),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(50,50,60)),
+			ColorSequenceKeypoint.new(1, FX.accent),
+		})
+	end
+	paint()
+	table.insert(FX.strokes, {gradient = gradient, paint = paint})
+end
+
+function FX.decorate(object)
+	if object:IsA("TextButton") then
+		FX.button(object)
+	elseif object:IsA("Frame") and object.Parent == gui and object.Name ~= "Toasts" then
+		task.defer(function()
+			if not object.Parent then return end
+			FX.glow(object)
+			FX.pop(object)
+			object:GetPropertyChangedSignal("Visible"):Connect(function()
+				if object.Visible then FX.pop(object) end
+			end)
+		end)
+	end
+end
+
+for _, object in ipairs(gui:GetDescendants()) do FX.decorate(object) end
+gui.DescendantAdded:Connect(FX.decorate)
+
+RunService.RenderStepped:Connect(function()
+	if not FX.enabled then return end
+	local angle = (os.clock() * 60) % 360
+	for n = #FX.strokes, 1, -1 do
+		local s = FX.strokes[n]
+		if s.gradient:IsDescendantOf(gui) then s.gradient.Rotation = angle
+		else table.remove(FX.strokes, n) end
+	end
+end)
+
+-- 🔔 إشعارات منزلقة
+do
+	local holder = make("Frame", {AnchorPoint = Vector2.new(0.5,1), Position = UDim2.new(0.5,0,1,-8),
+		Size = UDim2.fromOffset(280,160), BackgroundTransparency = 1, Name = "Toasts", ZIndex = 30}, gui)
+	make("UIListLayout", {Padding = UDim.new(0,4), VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		SortOrder = Enum.SortOrder.LayoutOrder}, holder)
+	local base, count, lastText = toast, 0, ""
+	toast = function(text)
+		base(text)
+		if text == lastText then return end
+		lastText = text
+		task.delay(1, function() lastText = "" end)
+		count += 1
+		local color = FX.accent
+		if text:find("⚠️") then color = Color3.fromRGB(255,180,50)
+		elseif text:find("✅") then color = Color3.fromRGB(60,210,110) end
+		local card = round(make("Frame", {Size = UDim2.new(1,0,0,32), BackgroundColor3 = PANEL,
+			LayoutOrder = count, ClipsDescendants = true}, holder), 8)
+		make("Frame", {Size = UDim2.new(0,4,1,0), BackgroundColor3 = color}, card)
+		local label = make("TextLabel", {Position = UDim2.new(1,0,0,0), Size = UDim2.new(1,-14,1,-2),
+			BackgroundTransparency = 1, Text = text, TextSize = 15}, card)
+		local timer = make("Frame", {Position = UDim2.new(0,0,1,-2), Size = UDim2.new(1,0,0,2),
+			BackgroundColor3 = color}, card)
+		FX.tween(label, 0.25, {Position = UDim2.fromOffset(10,0)})
+		FX.tween(timer, 2.2, {Size = UDim2.new(0,0,0,2)}, Enum.EasingStyle.Linear)
+		task.delay(2.3, function()
+			FX.tween(card, 0.2, {BackgroundTransparency = 1, Size = UDim2.new(1,0,0,0)})
+			task.delay(0.25, function() card:Destroy() end)
+		end)
+		local cards = {}
+		for _, c in ipairs(holder:GetChildren()) do
+			if c:IsA("Frame") then table.insert(cards, c) end
+		end
+		table.sort(cards, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
+		while #cards > 4 do table.remove(cards, 1):Destroy() end
+	end
+end
+
+-- 🚀 شاشة البداية
+task.spawn(function()
+	local splash = round(make("Frame", {AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.45),
+		Size = UDim2.fromOffset(250,150), BackgroundColor3 = PANEL, ZIndex = 40}, gui), 14)
+	local logo = make("Frame", {AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.new(0.5,0,0,45),
+		Size = UDim2.fromOffset(44,44), BackgroundColor3 = FX.accent, Rotation = 0}, splash)
+	round(logo, 10)
+	local inner = round(make("Frame", {AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5),
+		Size = UDim2.fromOffset(20,20), BackgroundColor3 = PANEL}, logo), 4)
+	FX.tween(logo, 1.1, {Rotation = 180}, Enum.EasingStyle.Back, Enum.EasingDirection.InOut)
+	FX.tween(inner, 1.1, {Rotation = 180, Size = UDim2.fromOffset(12,12)})
+	make("TextLabel", {Position = UDim2.fromOffset(0,78), Size = UDim2.new(1,0,0,26), BackgroundTransparency = 1,
+		Text = "Mobile Explorer", Font = Enum.Font.GothamBold, TextSize = 20}, splash)
+	local bar = round(make("Frame", {Position = UDim2.new(0,25,1,-28), Size = UDim2.new(1,-50,0,6),
+		BackgroundColor3 = BG}, splash), 3)
+	local fill = round(make("Frame", {Size = UDim2.fromScale(0,1), BackgroundColor3 = FX.accent}, bar), 3)
+	FX.tween(fill, 1.2, {Size = UDim2.fromScale(1,1)}, Enum.EasingStyle.Sine)
+	task.wait(1.35)
+	FX.tween(FX.scaleOf(splash), 0.25, {Scale = 0}, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+	task.wait(0.3)
+	splash:Destroy()
+	toast("✅ جاهز")
+end)
+
+-- =====================================================================
+-- 🎚️ شريط تمرير قابل للسحب
+-- =====================================================================
+local function slider(p, name, min, max, value, onChange)
+	local label = p.label("")
+	local track = p.button("", function() end)
+	track.Size = UDim2.new(1,-6,0,20)
+	local fill = round(make("Frame", {BackgroundColor3 = FX.accent}, track), 5)
+	local function set(v, fire)
+		v = math.clamp(v, min, max)
+		label.Text = string.format("%s: %.2f", name, v)
+		fill.Size = UDim2.fromScale((v - min) / (max - min), 1)
+		if fire then onChange(v) end
+	end
+	local function from(position)
+		local alpha = (position.X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X)
+		set(min + (max - min) * alpha, true)
+	end
+	local input
+	track.InputBegan:Connect(function(i)
+		if isPress(i) then input = i; p.body.ScrollingEnabled = false; from(i.Position) end
+	end)
+	local c1 = UIS.InputChanged:Connect(function(i)
+		if input and (i == input or i.UserInputType == Enum.UserInputType.MouseMovement) then from(i.Position) end
+	end)
+	local c2 = UIS.InputEnded:Connect(function(i)
+		if i == input then input = nil; p.body.ScrollingEnabled = true end
+	end)
+	track.Destroying:Connect(function() c1:Disconnect(); c2:Disconnect() end)
+	set(value, false)
+	return set
+end
+
+-- 🌈 منتقي ألوان HSV
+tool("🌈 Color Picker", function()
+	local p = panel("🌈 Color Picker", 260, 380)
+	local h, s, v = 0.6, 0.8, 1
+	local swatch = p.label(" ")
+	swatch.AutomaticSize, swatch.Size = Enum.AutomaticSize.None, UDim2.new(1,-6,0,40)
+	swatch.BackgroundTransparency = 0
+	round(swatch, 8)
+	local function update()
+		local c = Color3.fromHSV(h, s, v)
+		swatch.BackgroundColor3 = c
+		swatch.TextColor3 = v > 0.6 and Color3.new(0,0,0) or Color3.new(1,1,1)
+		swatch.Text = "#" .. c:ToHex():upper()
+	end
+	local setH = slider(p, "Hue", 0, 1, h, function(x) h = x; update() end)
+	local setS = slider(p, "Saturation", 0, 1, s, function(x) s = x; update() end)
+	local setV = slider(p, "Value", 0, 1, v, function(x) v = x; update() end)
+	update()
+	p.button("🖌️ طبّق على المحدد", function() setOnParts("Color", Color3.fromHSV(h, s, v)) end)
+	p.button("💧 خذ اللون من المحدد", function()
+		local part = selectedParts()[1]
+		if not part then return toast("⚠️ حدد Part") end
+		h, s, v = part.Color:ToHSV()
+		setH(h); setS(s); setV(v); update()
+	end)
+	p.button("✨ اجعله لون الواجهة", function()
+		FX.accent = Color3.fromHSV(h, s, v)
+		for _, st in ipairs(FX.strokes) do st.paint() end
+	end)
+end)
+
+-- 🏗️ باني الأشكال
+tool("🏗️ Builder", function()
+	local p = panel("🏗️ Builder", 270, 380)
+	local size, count = 4, 8
+	local material = Enum.Material.SmoothPlastic
+	slider(p, "حجم القطعة", 1, 12, size, function(x) size = x end)
+	slider(p, "عدد القطع", 3, 30, count, function(x) count = math.floor(x) end)
+	local function origin()
+		local char = player.Character
+		local cf = char and char:GetPivot() or workspace.CurrentCamera.CFrame
+		local look = cf.LookVector * Vector3.new(1,0,1)
+		look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
+		local start = cf.Position + look * 12 - Vector3.new(0,2,0)
+		return CFrame.lookAt(start, start + look)
+	end
+	local function build(name, generator)
+		local model = Instance.new("Model")
+		model.Name = name
+		local base = origin()
+		local function part(offset, dimensions, shape)
+			local x = Instance.new("Part")
+			x.Anchored, x.Material = true, material
+			if shape then x.Shape = shape end
+			x.Size = dimensions
+			x.CFrame = base * offset
+			x.Color = Color3.fromHSV((#model:GetChildren() * 0.035) % 1, 0.6, 0.95)
+			x.Parent = model
+		end
+		generator(part)
+		history.move(model, workspace)
+		expanded[workspace] = true
+		setSel({model})
+		toast("✅ " .. name .. " (" .. #model:GetChildren() .. " قطعة)")
+	end
+	local cube = function(k) return Vector3.new(k,k,k) end
+	p.row({
+		{"🪜 درج", function()
+			build("Stairs", function(part)
+				for n = 1, count do
+					part(CFrame.new(0, (n-1)*size*0.25, -(n-1)*size*0.5),
+						Vector3.new(size*2, size*0.25, size*0.5))
+				end
+			end)
+		end},
+		{"🧱 جدار", function()
+			build("Wall", function(part)
+				for row = 0, 4 do
+					for n = 0, count - 1 do
+						local shift = (row % 2) * size * 0.5
+						part(CFrame.new((n - count/2) * size + shift, row * size * 0.5, 0),
+							Vector3.new(size - 0.1, size*0.5 - 0.1, 1))
+					end
+				end
+			end)
+		end},
+	})
+	p.row({
+		{"🔺 هرم", function()
+			build("Pyramid", function(part)
+				local levels = math.min(8, math.ceil(count/2))
+				for level = 0, levels - 1 do
+					local width = (levels - level) * size
+					part(CFrame.new(0, level * size * 0.5, 0), Vector3.new(width, size*0.5, width))
+				end
+			end)
+		end},
+		{"⭕ دائرة", function()
+			build("Ring", function(part)
+				local radius = size * count / 6
+				for n = 1, count do
+					local angle = n / count * math.pi * 2
+					part(CFrame.new(math.cos(angle)*radius, 0, math.sin(angle)*radius) * CFrame.Angles(0,-angle,0),
+						Vector3.new(1, size, math.pi*2*radius/count))
+				end
+			end)
+		end},
+	})
+	p.row({
+		{"🌀 حلزون", function()
+			build("Spiral", function(part)
+				for n = 0, count - 1 do
+					local angle = n * math.rad(30)
+					part(CFrame.Angles(0, angle, 0) * CFrame.new(size*1.5, n*size*0.25, 0),
+						Vector3.new(size*1.5, size*0.25, size))
+				end
+			end)
+		end},
+		{"🏁 أرضية", function()
+			build("Floor", function(part)
+				local side = math.min(12, count)
+				for x = 1, side do
+					for z = 1, side do
+						part(CFrame.new((x - side/2)*size, -1, -(z-1)*size), Vector3.new(size, 0.5, size))
+					end
+				end
+			end)
+		end},
+	})
+	p.row({
+		{"🌐 كرة", function()
+			build("Ball", function(part) part(CFrame.new(), cube(size), Enum.PartType.Ball) end)
+		end},
+		{"🏛️ أعمدة", function()
+			build("Columns", function(part)
+				for n = 0, count - 1 do
+					part(CFrame.new((n - count/2)*size, size, 0) * CFrame.Angles(0,0,math.pi/2),
+						Vector3.new(size*2, size*0.4, size*0.4), Enum.PartType.Cylinder)
+				end
+			end)
+		end},
+	})
+	p.label("🧱 الخامة", GRAY)
+	p.row({
+		{"Smooth", function() material = Enum.Material.SmoothPlastic end},
+		{"Neon", function() material = Enum.Material.Neon end},
+		{"Glass", function() material = Enum.Material.Glass end},
+		{"Wood", function() material = Enum.Material.Wood end},
+	})
+	p.button("↩️ تراجع", undo)
+end)
+
+-- 🎥 الكاميرا
+tool("🎥 Camera", function()
+	local p = panel("🎥 Camera", 260, 340)
+	local cam = workspace.CurrentCamera
+	local setFov = slider(p, "FOV", 20, 120, cam.FieldOfView, function(x) cam.FieldOfView = x end)
+	slider(p, "أقصى تكبير", 10, 400, math.min(400, player.CameraMaxZoomDistance), function(x)
+		player.CameraMaxZoomDistance = x
+	end)
+	local spinning
+	local function stop()
+		if spinning then spinning:Disconnect(); spinning = nil end
+		cam.CameraType = Enum.CameraType.Custom
+	end
+	p.button("🔄 دوران حول المحدد", function()
+		local target = sel[1]
+		if not target or not target:IsA("PVInstance") or target == workspace then return toast("⚠️ حدد مجسم") end
+		stop()
+		cam.CameraType = Enum.CameraType.Scriptable
+		local angle = 0
+		spinning = RunService.RenderStepped:Connect(function(dt)
+			if not target.Parent then return stop() end
+			angle += dt * 0.6
+			local center = target:GetPivot().Position
+			local eye = center + Vector3.new(math.cos(angle)*20, 9, math.sin(angle)*20)
+			cam.CFrame = CFrame.lookAt(eye, center)
+		end)
+	end)
+	p.button("♻️ إرجاع الكاميرا", function()
+		stop()
+		cam.FieldOfView = 70
+		setFov(70)
+		cam.CameraSubject = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	end)
+	p.frame.Destroying:Connect(stop)
+end)
+
+-- 🔊 متصفح الأصوات
+tool("🔊 Sounds", function()
+	local p = panel("🔊 Sounds", 300, 340)
+	local function refresh()
+		p.clear()
+		p.button("🔄 تحديث", refresh)
+		local found = 0
+		for _, root in ipairs(roots) do
+			for _, d in ipairs(root:GetDescendants()) do
+				if d:IsA("Sound") and found < 50 then
+					found += 1
+					p.label("🎵 " .. d.Name .. "  " .. d.SoundId, d.Playing and FX.accent or WHITE)
+					p.row({
+						{"▶️", function() d:Play() end},
+						{"⏹️", function() d:Stop() end},
+						{"📍", function() jump(d) end},
+					})
+				end
+			end
+		end
+		if found == 0 then p.label("ما فيه أصوات", GRAY) end
+	end
+	refresh()
+end)
+
+-- 👁️ مراقب القيم الحية
+do
+	local watched = {}
+	local function show()
+		local p = panel("👁️ Watcher", 290, 300)
+		local input = p.input("اسم الخاصية مثل Position", "Name")
+		local lines = {}
+		p.button("➕ راقب المحدد", function()
+			local target, prop = sel[1], input.Text
+			if not target or not pcall(function() return target[prop] end) then
+				return toast("⚠️ خاصية غير موجودة")
+			end
+			table.insert(watched, {target, prop})
+			show()
+		end)
+		p.button("🧹 مسح الكل", function() table.clear(watched); show() end)
+		for _, w in ipairs(watched) do table.insert(lines, {p.label(""), w[1], w[2]}) end
+		task.spawn(function()
+			while p.alive do
+				for _, line in ipairs(lines) do
+					local ok, value = pcall(function() return line[2][line[3]] end)
+					line[1].Text = line[2].Name .. "." .. line[3] .. " = " .. (ok and toText(value) or "?")
+				end
+				task.wait(0.2)
+			end
+		end)
+	end
+	tool("👁️ Watcher", show)
+end
+
+-- 📈 رسم بياني للأداء
+tool("📈 FPS Graph", function()
+	local p = panel("📈 FPS Graph", 270, 190)
+	local title_ = p.label("FPS")
+	local area = p.label(" ")
+	area.AutomaticSize, area.Size = Enum.AutomaticSize.None, UDim2.new(1,-6,0,90)
+	area.BackgroundTransparency, area.BackgroundColor3 = 0, BG
+	local bars = {}
+	for n = 1, 40 do
+		bars[n] = make("Frame", {AnchorPoint = Vector2.new(0,1), Position = UDim2.fromScale((n-1)/40, 1),
+			Size = UDim2.new(1/40,-1,0,0), BackgroundColor3 = FX.accent}, area)
+	end
+	local values, frames, elapsed = table.create(40, 0), 0, 0
+	local conn = RunService.RenderStepped:Connect(function(dt)
+		frames += 1
+		elapsed += dt
+		if elapsed < 0.25 then return end
+		local fps = frames / elapsed
+		frames, elapsed = 0, 0
+		table.remove(values, 1)
+		table.insert(values, fps)
+		title_.Text = string.format("⚡ FPS: %d", fps)
+		for n, bar in ipairs(bars) do
+			local value = values[n] or 0
+			bar.Size = UDim2.new(1/40, -1, math.clamp(value/120, 0, 1), 0)
+			bar.BackgroundColor3 = value >= 50 and Color3.fromRGB(60,210,110)
+				or value >= 30 and Color3.fromRGB(255,190,60) or Color3.fromRGB(255,80,80)
+		end
+	end)
+	p.frame.Destroying:Connect(function() conn:Disconnect() end)
+end)
+
+-- ✨ التحكم بالتأثيرات
+tool("✨ Effects", function()
+	local p = panel("✨ Effects", 250, 280)
+	p.button("تشغيل / إيقاف التأثيرات", function()
+		FX.enabled = not FX.enabled
+		toast(FX.enabled and "✅ التأثيرات شغالة" or "التأثيرات متوقفة")
+	end)
+	p.label("لون التوهج", GRAY)
+	for _, spec in ipairs({{"🔵 أزرق", 90,160,255}, {"🟣 بنفسجي", 170,110,255}, {"🟢 أخضر", 60,220,130},
+		{"🔴 أحمر", 255,80,100}, {"🟡 ذهبي", 255,200,60}}) do
+		p.button(spec[1], function()
+			FX.accent = Color3.fromRGB(spec[2], spec[3], spec[4])
+			for _, st in ipairs(FX.strokes) do st.paint() end
+		end)
+	end
+end)
+
+-- 📐 المصفوفة والمحاذاة
+tool("📐 Arrange", function()
+	local p = panel("📐 Arrange", 270, 360)
+	local copies, gap = 5, 6
+	slider(p, "عدد النسخ", 1, 20, copies, function(x) copies = math.floor(x) end)
+	slider(p, "المسافة", 1, 30, gap, function(x) gap = x end)
+	local function objects()
+		local out = {}
+		for _, i in ipairs(sel) do
+			if i:IsA("PVInstance") and i ~= workspace and not i:IsA("Terrain") then table.insert(out, i) end
+		end
+		return out
+	end
+	local function array(axis)
+		local source = objects()[1]
+		if not source then return toast("⚠️ حدد مجسم") end
+		local made = {}
+		history.batch(function()
+			for n = 1, copies do
+				local c = clone(source)
+				c:PivotTo(source:GetPivot() + axis * gap * n)
+				history.move(c, source.Parent)
+				table.insert(made, c)
+			end
+		end)
+		setSel(made)
+		toast("✅ تم إنشاء " .. #made)
+	end
+	p.label("🔁 تكرار على محور", GRAY)
+	p.row({
+		{"X", function() array(Vector3.xAxis) end},
+		{"Y", function() array(Vector3.yAxis) end},
+		{"Z", function() array(Vector3.zAxis) end},
+	})
+	local function pivot(i, goal)
+		history.set(function(v) i:PivotTo(v) end, i:GetPivot(), goal)
+	end
+	local function align(axis)
+		local list_ = objects()
+		if #list_ < 2 then return toast("⚠️ حدد مجسمين أو أكثر") end
+		local anchor = list_[1]:GetPivot().Position
+		history.batch(function()
+			for n = 2, #list_ do
+				local i = list_[n]
+				local position = i:GetPivot().Position
+				pivot(i, i:GetPivot() + axis * (anchor - position):Dot(axis))
+			end
+		end)
+	end
+	p.label("📏 محاذاة مع أول محدد", GRAY)
+	p.row({
+		{"X", function() align(Vector3.xAxis) end},
+		{"Y", function() align(Vector3.yAxis) end},
+		{"Z", function() align(Vector3.zAxis) end},
+	})
+	p.button("🧲 تقريب للشبكة", function()
+		history.batch(function()
+			for _, i in ipairs(objects()) do
+				local position = i:GetPivot().Position
+				local snapped = Vector3.new(math.round(position.X), math.round(position.Y), math.round(position.Z))
+				pivot(i, i:GetPivot() + (snapped - position))
+			end
+		end)
+		toast("✅ تم التقريب")
+	end)
+	p.button("🎲 تدوير عشوائي", function()
+		history.batch(function()
+			for _, i in ipairs(objects()) do
+				pivot(i, i:GetPivot() * CFrame.Angles(0, math.random() * math.pi * 2, 0))
+			end
+		end)
+	end)
+end)
+
+-- 🏷️ إعادة تسمية جماعية
+tool("🏷️ Bulk Rename", function()
+	local p = panel("🏷️ Bulk Rename", 270, 280)
+	local base = p.input("الاسم الجديد", "Item")
+	local find = p.input("ابحث عن نص")
+	local replacement = p.input("استبدله بـ")
+	local function renameAll(generator)
+		history.batch(function()
+			local n = 0
+			for _, i in ipairs(sel) do
+				if i.Parent and i.Parent ~= game and i ~= player then
+					n += 1
+					local name = generator(i, n)
+					history.set(function(v) i.Name = v end, i.Name, name)
+				end
+			end
+			toast("✅ تمت تسمية " .. n)
+		end)
+	end
+	p.button("🔢 ترقيم المحدد", function()
+		renameAll(function(_, n) return base.Text .. n end)
+	end)
+	p.button("🔁 استبدال النص", function()
+		if find.Text == "" then return toast("⚠️ اكتب النص") end
+		local pattern = find.Text:gsub("%p", "%%%0")
+		local value = replacement.Text:gsub("%%", "%%%%")
+		renameAll(function(i) return (i.Name:gsub(pattern, value)) end)
+	end)
+end)
+
+-- 📝 تصدير الشجرة كنص
+tool("📝 Tree Text", function()
+	local p = panel("📝 Tree Text", 320, 340)
+	local output = p.input("الناتج")
+	output.MultiLine, output.TextWrapped = true, false
+	output.Size = UDim2.new(1,-6,0,230)
+	output.TextXAlignment, output.TextYAlignment = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
+	output.TextSize, output.TextTruncate = 14, Enum.TextTruncate.None
+	p.button("📄 اعرض شجرة المحدد", function()
+		local root = sel[1]
+		if not root then return toast("⚠️ حدد عنصر") end
+		local lines = {}
+		local function walk(i, depth)
+			if #lines >= 200 or depth > 8 then return end
+			table.insert(lines, string.rep("  ", depth) .. i.Name .. " [" .. i.ClassName .. "]")
+			for _, c in ipairs(childrenOf(i)) do walk(c, depth + 1) end
+		end
+		walk(root, 0)
+		output.Text = table.concat(lines, "\n")
+	end)
+end)
+
+-- 🧮 الحاسبة
+tool("🧮 Calculator", function()
+	local p = panel("🧮 Calculator", 240, 290)
+	local screen = p.label("0")
+	screen.TextSize, screen.TextXAlignment = 28, Enum.TextXAlignment.Right
+	local current, stored, operation = "0", nil, nil
+	local operations = {
+		["+"] = function(a, b) return a + b end,
+		["-"] = function(a, b) return a - b end,
+		["×"] = function(a, b) return a * b end,
+		["÷"] = function(a, b) return b ~= 0 and a / b or 0 end,
+	}
+	local function press(key)
+		if key == "C" then
+			current, stored, operation = "0", nil, nil
+		elseif operations[key] or key == "=" then
+			if stored and operation and current ~= "" then
+				stored = operations[operation](stored, tonumber(current) or 0)
+			elseif current ~= "" then
+				stored = tonumber(current)
+			end
+			operation = operations[key] and key or nil
+			current = ""
+		elseif key ~= "." or not current:find(".", 1, true) then
+			current = (current == "0" and key ~= ".") and key or current .. key
+		end
+		screen.Text = current ~= "" and current or tostring(stored or 0)
+		if key == "=" then current, stored = tostring(stored or 0), nil end
+	end
+	for _, keys in ipairs({{"7","8","9","÷"}, {"4","5","6","×"}, {"1","2","3","-"}, {"C","0",".","+"}, {"="}}) do
+		local spec = {}
+		for _, key in ipairs(keys) do table.insert(spec, {key, function() press(key) end}) end
+		p.row(spec)
+	end
+end)
+
+-- ⏱️ ساعة إيقاف
+tool("⏱️ Stopwatch", function()
+	local p = panel("⏱️ Stopwatch", 240, 260)
+	local display = p.label("00:00.00")
+	display.TextSize, display.TextXAlignment = 34, Enum.TextXAlignment.Center
+	local elapsed, running, laps = 0, false, 0
+	local function format_(t)
+		return string.format("%02d:%05.2f", math.floor(t / 60), t % 60)
+	end
+	local conn = RunService.Heartbeat:Connect(function(dt)
+		if running then elapsed += dt; display.Text = format_(elapsed) end
+	end)
+	p.row({
+		{"▶️ / ⏸️", function() running = not running end},
+		{"🏁 لفة", function() laps += 1; p.label("#" .. laps .. "  " .. format_(elapsed), GRAY) end},
+		{"🔄", function() elapsed, running = 0, false; display.Text = format_(0) end},
+	})
+	p.frame.Destroying:Connect(function() conn:Disconnect() end)
+end)
+
+-- 📜 عارض السكربتات (للعبتك: يقرأ نسخة SourceCopy اللي تجهزها من Studio)
+do
+	local function show()
+		local p = panel("📜 Script Viewer", 340, 360)
+		local target = sel[1]
+		if not target or not target:IsA("LuaSourceContainer") then
+			p.label("⚠️ حدد LocalScript أو ModuleScript ثم افتح العارض")
+			return
+		end
+		local copy = target:FindFirstChild("SourceCopy")
+		if not copy or not copy:IsA("StringValue") then
+			p.label("ما فيه نسخة من الكود. شغّل أمر التجهيز في Command Bar داخل Studio.")
+			return
+		end
+		local lines = string.split(copy.Value, "\n")
+		local page, perPage = 1, 100
+		local info = p.label("", GRAY)
+		local box
+		local function render()
+			local pages = math.max(1, math.ceil(#lines / perPage))
+			page = math.clamp(page, 1, pages)
+			local out = {}
+			for n = (page-1)*perPage + 1, math.min(#lines, page*perPage) do
+				table.insert(out, string.format("%4d  %s", n, lines[n]))
+			end
+			info.Text = string.format("%s — %d سطر — صفحة %d/%d", target.Name, #lines, page, pages)
+			box.Text = table.concat(out, "\n"):sub(1, 16000)
+		end
+		p.row({{"⬅️ السابق", function() page -= 1; render() end}, {"التالي ➡️", function() page += 1; render() end}})
+		box = p.input("", "")
+		box.AutomaticSize, box.Size = Enum.AutomaticSize.Y, UDim2.new(1,-6,0,40)
+		box.MultiLine, box.TextEditable = true, false
+		box.Font, box.TextSize, box.TextTruncate = Enum.Font.Code, 13, Enum.TextTruncate.None
+		box.TextXAlignment, box.TextYAlignment = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
+		render()
+	end
+	tool("📜 Script Viewer", show)
+	table.insert(extraItems, function(t, s)
+		if s:IsA("LuaSourceContainer") then table.insert(t, 1, {"copy", "View Script", show}) end
+	end)
+end
+
+-- =====================================================================
+-- 🔳 القائمة الرئيسية الجديدة
+-- =====================================================================
+do
+	local byName = {}
+	for _, t in ipairs(tools) do byName[t[1]] = t[2] end
+
+	-- {التبويب, الأيقونة, الاسم, اسم الأداة}
+	local APPS = {
+		{"Main", "explorer", "Explorer"},
+		{"Main", "properties", "Properties"},
+		{"Main", "copy", "Script\nViewer", "📜 Script Viewer"},
+		{"Main", "pointer", "Click part\nto select", "🎯 Tap Select"},
+		{"Edit", "move", "Transform", "🚚 Transform"},
+		{"Edit", "palette", "Paint", "🎨 Paint"},
+		{"Edit", "history", "History", "🧭 History"},
+		{"Edit", "star", "Favorites", "⭐ Favorites"},
+		{"World", "users", "Players", "👥 Players"},
+		{"World", "sun", "Lighting", "☀️ Lighting"},
+		{"World", "ruler", "Measure", "📏 Measure"},
+		{"Debug", "console", "Console", "🖥️ Console"},
+		{"Debug", "stats", "Stats", "📊 Stats"},
+		{"Debug", "stats", "FPS Graph", "📈 FPS Graph"},
+		{"Debug", "eye", "Watcher", "👁️ Watcher"},
+		{"Edit", "palette", "Color Picker", "🌈 Color Picker"},
+		{"Edit", "box", "Builder", "🏗️ Builder"},
+		{"World", "eye", "Camera", "🎥 Camera"},
+		{"World", "play", "Sounds", "🔊 Sounds"},
+		{"Main", "highlight", "Effects", "✨ Effects"},
+		{"Edit", "expand", "Arrange", "📐 Arrange"},
+		{"Edit", "rename", "Bulk Rename", "🏷️ Bulk Rename"},
+		{"Debug", "copy", "Tree Text", "📝 Tree Text"},
+		{"Main", "plus", "Calculator", "🧮 Calculator"},
+		{"Main", "history", "Stopwatch", "⏱️ Stopwatch"},
+	}
+
+	local launcher, tab = nil, "All"
+	local toggle = round(make("TextButton", {Position = UDim2.fromOffset(8,4), Size = UDim2.fromOffset(60,30),
+		BackgroundColor3 = PANEL, Text = "☰", Font = Enum.Font.SourceSansBold, ZIndex = 8}, gui), 8)
+
+	local function close()
+		if launcher then launcher:Destroy(); launcher = nil end
+		toggle.Text = "☰"
+	end
+
+	local function isOpen(app)
+		if app[3] == "Explorer" then return win.Visible end
+		if app[3] == "Properties" then return pwin.Visible end
+		return panels[app[4]] ~= nil
+	end
+
+	local function activate(app)
+		close()
+		if app[3] == "Explorer" then
+			win.Visible = not win.Visible
+			if win.Visible then focus(win); dirty = true end
+		elseif app[3] == "Properties" then
+			pwin.Visible = not pwin.Visible
+			if pwin.Visible then focus(pwin); showProps() end
+		elseif byName[app[4]] then
+			byName[app[4]]()
+		end
+	end
+
+	local function open()
+		close()
+		closeMenu()
+		toggle.Text = "X"
+		local height = math.min(gui.AbsoluteSize.Y - 46, 290)
+		launcher = round(make("Frame", {Position = UDim2.fromOffset(8,38), Size = UDim2.fromOffset(306,height),
+			BackgroundColor3 = PANEL, Active = true, ZIndex = 7}, gui), 10)
+
+		local tabs = make("Frame", {Position = UDim2.fromOffset(4,4), Size = UDim2.new(1,-8,0,24),
+			BackgroundTransparency = 1}, launcher)
+		local find = round(make("TextBox", {Position = UDim2.fromOffset(4,31), Size = UDim2.new(1,-8,0,24),
+			PlaceholderText = "🔍 ابحث عن أداة", TextSize = 15, ClearTextOnFocus = false}, launcher), 5)
+		local grid = make("ScrollingFrame", {Position = UDim2.fromOffset(4,59), Size = UDim2.new(1,-8,1,-91),
+			BackgroundTransparency = 1, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+			ScrollBarThickness = 3}, launcher)
+		make("UIGridLayout", {CellSize = UDim2.fromOffset(72,62), CellPadding = UDim2.fromOffset(2,2),
+			SortOrder = Enum.SortOrder.LayoutOrder}, grid)
+
+		local function fill()
+			for _, c in ipairs(grid:GetChildren()) do
+				if c:IsA("GuiObject") then c:Destroy() end
+			end
+			local q = find.Text:lower()
+			for n, app in ipairs(APPS) do
+				if (tab == "All" or app[1] == tab) and app[3]:lower():find(q, 1, true) then
+					local active = isOpen(app)
+					local b = round(make("TextButton", {BackgroundColor3 = active and BAR or PANEL,
+						LayoutOrder = n}, grid), 6)
+					img(app[2], 23, 5, 26, b).ImageColor3 = Color3.fromRGB(120,165,255)
+					make("TextLabel", {Position = UDim2.fromOffset(0,33), Size = UDim2.new(1,0,0,28),
+						BackgroundTransparency = 1, Text = app[3], TextSize = 13,
+						TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None}, b)
+					if active then -- نقطة خضراء = مفتوحة
+						round(make("Frame", {Position = UDim2.new(1,-11,0,5), Size = UDim2.fromOffset(6,6),
+							BackgroundColor3 = Color3.fromRGB(60,210,110)}, b), 3)
+					end
+					b.Activated:Connect(function() activate(app) end)
+				end
+			end
+		end
+
+		local names = {"All","Main","Edit","World","Debug"}
+		local tabButtons = {}
+		for n, name in ipairs(names) do
+			local b = round(make("TextButton", {Position = UDim2.new((n-1)/#names,1,0,0),
+				Size = UDim2.new(1/#names,-2,1,0), Text = name, TextSize = 14,
+				BackgroundColor3 = tab == name and SEL or BG}, tabs), 5)
+			tabButtons[n] = b
+			b.Activated:Connect(function()
+				tab = name
+				for k, other in ipairs(tabButtons) do other.BackgroundColor3 = names[k] == tab and SEL or BG end
+				fill()
+			end)
+		end
+		find:GetPropertyChangedSignal("Text"):Connect(fill)
+		fill()
+
+		-- الشريط السفلي
+		local bottom = {
+			{"🧹", function()
+				close(); win.Visible, pwin.Visible = false, false
+				for name, p in pairs(panels) do p.frame:Destroy(); panels[name] = nil end
+			end},
+			{"📐", function() close(); resetLayout() end},
+			{"⚙️", function() close(); byName["⚙️ Settings"]() end},
+			{"ℹ️", function() close(); byName["❓ Help"]() end},
+		}
+		for n, spec in ipairs(bottom) do
+			local b = round(make("TextButton", {Position = UDim2.new((n-1)/4,3,1,-29),
+				Size = UDim2.new(1/4,-6,0,26), Text = spec[1]}, launcher), 5)
+			b.Activated:Connect(spec[2])
+		end
+	end
+
+	toggle.Activated:Connect(function()
+		if launcher then close() else open() end
+	end)
+	openBtn:GetPropertyChangedSignal("Visible"):Connect(function()
+		if openBtn.Visible then openBtn.Visible = false end
+	end)
+	titleButton("box", 144, open)
+end
+
+task.defer(function()
+	resetLayout()
+	pwin.Visible = true
+	showProps()
+end)
