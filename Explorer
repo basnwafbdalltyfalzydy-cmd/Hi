@@ -1,4 +1,4 @@
--- 📱 Mobile Explorer V7 (LocalScript) -> StarterPlayer > StarterPlayerScripts
+-- 📱 Mobile Explorer V8 (LocalScript) -> StarterPlayer > StarterPlayerScripts
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -673,7 +673,7 @@ local function panel(name, width, height)
 	local head = make("TextLabel", {Size = UDim2.new(1,0,0,32), BackgroundColor3 = BAR, Active = true,
 		Text = "  " .. name, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.SourceSansBold}, p.frame)
 	local close = make("TextButton", {Size = UDim2.fromOffset(32,32), Position = UDim2.new(1,-32,0,0),
-		BackgroundColor3 = BAR, Text = "✖"}, p.frame)
+		BackgroundColor3 = BAR, Text = "X", Font = Enum.Font.SourceSansBold, TextSize = 22, TextColor3 = WHITE}, p.frame)
 	p.body = make("ScrollingFrame", {Position = UDim2.fromOffset(4,36), Size = UDim2.new(1,-8,1,-40),
 		BackgroundTransparency = 1, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
 		ScrollBarThickness = 5}, p.frame)
@@ -1216,7 +1216,7 @@ local pwin = round(make("Frame", {Size = UDim2.fromOffset(300,300), Active = tru
 local phead = make("TextLabel", {Size = UDim2.new(1,0,0,36), BackgroundColor3 = BAR, Active = true,
 	Text = "  ⚙️ Properties", Font = Enum.Font.SourceSansBold, TextXAlignment = Enum.TextXAlignment.Left}, pwin)
 local pclose = make("TextButton", {Size = UDim2.fromOffset(36,36), Position = UDim2.new(1,-36,0,0),
-	BackgroundColor3 = BAR, Text = "✖"}, pwin)
+	BackgroundColor3 = BAR, Text = "X", Font = Enum.Font.SourceSansBold, TextSize = 22, TextColor3 = WHITE}, pwin)
 pclose.Activated:Connect(function() pwin.Visible = false end)
 for _, c in ipairs(win:GetChildren()) do
 	if c:IsA("TextLabel") and c.Text == "  ⚙️ Properties" then c:Destroy() end
@@ -1928,12 +1928,12 @@ do
 		local p = panel("📜 Script Viewer", 340, 360)
 		local target = sel[1]
 		if not target or not target:IsA("LuaSourceContainer") then
-			p.label("⚠️ حدد LocalScript أو ModuleScript ثم افتح العارض")
+			p.label("⚠️ حدد LocalScript أو ModuleScript").TextXAlignment = Enum.TextXAlignment.Right
 			return
 		end
 		local copy = target:FindFirstChild("SourceCopy")
 		if not copy or not copy:IsA("StringValue") then
-			p.label("ما فيه نسخة من الكود. شغّل أمر التجهيز في Command Bar داخل Studio.")
+			p.label("الكود يظهر فقط بعد تشغيل أمر التجهيز في Studio (للعبتك)").TextXAlignment = Enum.TextXAlignment.Right
 			return
 		end
 		local lines = string.split(copy.Value, "\n")
@@ -1959,6 +1959,18 @@ do
 		render()
 	end
 	tool("📜 Script Viewer", show)
+	local base = setSel
+	setSel = function(new)
+		local before = sel[1]
+		base(new)
+		local open_ = panels["📜 Script Viewer"]
+		if open_ and sel[1] ~= before then
+			local position, size = open_.frame.Position, open_.frame.Size
+			show()
+			local frame = panels["📜 Script Viewer"].frame
+			frame.Position, frame.Size = position, size
+		end
+	end
 	table.insert(extraItems, function(t, s)
 		if s:IsA("LuaSourceContainer") then table.insert(t, 1, {"copy", "View Script", show}) end
 	end)
