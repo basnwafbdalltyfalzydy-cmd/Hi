@@ -1,4 +1,4 @@
--- 📱 Mobile Explorer V10 (LocalScript) -> StarterPlayer > StarterPlayerScripts
+-- 📱 Mobile Explorer V11 (LocalScript) -> StarterPlayer > StarterPlayerScripts
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -35,6 +35,100 @@ local CLASS_INDEX = {
 	Terrain=65, BindableEvent=67, ReplicatedStorage=70, MeshPart=73, RemoteFunction=74, RemoteEvent=75,
 	ModuleScript=76, Folder=77,
 }
+-- 🗂️ أيقونات وألوان الكلاسات (من ملف ALI SP)
+local PALETTE = {
+	code = Color3.fromRGB(46,204,113),
+	geom = Color3.fromRGB(52,152,219),
+	ui = Color3.fromRGB(236,240,241),
+	ent = Color3.fromRGB(231,76,60),
+	world = Color3.fromRGB(189,195,199),
+	val = Color3.fromRGB(127,140,141),
+	fx = Color3.fromRGB(220,90,90),
+	style = Color3.fromRGB(149,165,166),
+	meta = Color3.fromRGB(95,106,117),
+}
+local ClassInfo = {Entries = {
+	-- ==================== مهم ====================
+	Workspace = {Important = true, Group = "World", Emoji = "🌍", Color = PALETTE.world},
+	Lighting = {Important = true, Group = "World", Emoji = "☀️", Color = PALETTE.world},
+	SoundService = {Important = true, Group = "World", Emoji = "🔊", Color = PALETTE.world},
+	Sound = {Important = true, Group = "World", Emoji = "🔉", Color = PALETTE.world},
+	Camera = {Important = true, Group = "World", Emoji = "📷", Color = PALETTE.world},
+	Players = {Important = true, Group = "World", Emoji = "👥", Color = PALETTE.ent},
+	StarterPlayer = {Important = true, Group = "World", Emoji = "🧍", Color = PALETTE.ent},
+	StarterPack = {Important = true, Group = "World", Emoji = "🎒", Color = PALETTE.ent},
+	ReplicatedStorage = {Important = true, Group = "World", Emoji = "📦", Color = PALETTE.geom},
+	ServerScriptService = {Important = true, Group = "Code", Emoji = "🖥️", Color = PALETTE.code},
+	Script = {Important = true, Group = "Code", Emoji = "📜", Color = PALETTE.code},
+	LocalScript = {Important = true, Group = "Code", Emoji = "📄", Color = PALETTE.code},
+	ModuleScript = {Important = true, Group = "Code", Emoji = "🧩", Color = PALETTE.code},
+	RemoteEvent = {Important = true, Group = "Code", Emoji = "📡", Color = PALETTE.code},
+	RemoteFunction = {Important = true, Group = "Code", Emoji = "🔁", Color = PALETTE.code},
+	BindableEvent = {Important = true, Group = "Code", Emoji = "⚡", Color = PALETTE.code},
+	BindableFunction = {Important = true, Group = "Code", Emoji = "🔄", Color = PALETTE.code},
+	StarterGui = {Important = true, Group = "UI", Emoji = "🖼️", Color = PALETTE.ui},
+	ScreenGui = {Important = true, Group = "UI", Emoji = "🖥️", Color = PALETTE.ui},
+	Frame = {Important = true, Group = "UI", Emoji = "⬜", Color = PALETTE.ui},
+	TextLabel = {Important = true, Group = "UI", Emoji = "🔤", Color = PALETTE.ui},
+	TextButton = {Important = true, Group = "UI", Emoji = "🔘", Color = PALETTE.ui},
+	ImageLabel = {Important = true, Group = "UI", Emoji = "🖼️", Color = PALETTE.ui},
+	ImageButton = {Important = true, Group = "UI", Emoji = "🖱️", Color = PALETTE.ui},
+	ScrollingFrame = {Important = true, Group = "UI", Emoji = "📜", Color = PALETTE.ui},
+	UIListLayout = {Important = true, Group = "UI", Emoji = "☰", Color = PALETTE.ui},
+	UIGridLayout = {Important = true, Group = "UI", Emoji = "▦", Color = PALETTE.ui},
+	Part = {Important = true, Group = "Geometry", Emoji = "🧱", Color = PALETTE.geom},
+	MeshPart = {Important = true, Group = "Geometry", Emoji = "🔷", Color = PALETTE.geom},
+	UnionOperation = {Important = true, Group = "Geometry", Emoji = "💠", Color = PALETTE.geom},
+	Model = {Important = true, Group = "Geometry", Emoji = "📐", Color = PALETTE.geom},
+	Folder = {Important = true, Group = "Geometry", Emoji = "📁", Color = PALETTE.geom},
+	Seat = {Important = true, Group = "Geometry", Emoji = "🪑", Color = PALETTE.geom},
+	VehicleSeat = {Important = true, Group = "Geometry", Emoji = "🚗", Color = PALETTE.geom},
+	Attachment = {Important = true, Group = "Geometry", Emoji = "📍", Color = PALETTE.geom},
+	WeldConstraint = {Important = true, Group = "Geometry", Emoji = "🔗", Color = PALETTE.geom},
+	SpawnLocation = {Important = true, Group = "Geometry", Emoji = "🚩", Color = PALETTE.code},
+	Humanoid = {Important = true, Group = "Entity", Emoji = "❤️", Color = PALETTE.ent},
+	Tool = {Important = true, Group = "Entity", Emoji = "⚔️", Color = PALETTE.ent},
+	Animation = {Important = true, Group = "Entity", Emoji = "🎞️", Color = PALETTE.ent},
+	Animator = {Important = true, Group = "Entity", Emoji = "🎬", Color = PALETTE.ent},
+	ProximityPrompt = {Important = true, Group = "Entity", Emoji = "🖐️", Color = PALETTE.code},
+	ClickDetector = {Important = true, Group = "Entity", Emoji = "👆", Color = PALETTE.code},
+	-- ==================== ثانوي ====================
+	IntValue = {Important = false, Group = "Value", Emoji = "🔢", Color = PALETTE.val},
+	NumberValue = {Important = false, Group = "Value", Emoji = "🔢", Color = PALETTE.val},
+	BoolValue = {Important = false, Group = "Value", Emoji = "🔘", Color = PALETTE.val},
+	StringValue = {Important = false, Group = "Value", Emoji = "✏️", Color = PALETTE.val},
+	ObjectValue = {Important = false, Group = "Value", Emoji = "🎯", Color = PALETTE.val},
+	CFrameValue = {Important = false, Group = "Value", Emoji = "🧭", Color = PALETTE.val},
+	RayValue = {Important = false, Group = "Value", Emoji = "📏", Color = PALETTE.val},
+	Fire = {Important = false, Group = "FX", Emoji = "🔥", Color = PALETTE.fx},
+	Smoke = {Important = false, Group = "FX", Emoji = "💨", Color = PALETTE.fx},
+	Sparkles = {Important = false, Group = "FX", Emoji = "✨", Color = PALETTE.fx},
+	Explosion = {Important = false, Group = "FX", Emoji = "💥", Color = PALETTE.fx},
+	Highlight = {Important = false, Group = "FX", Emoji = "🖍️", Color = PALETTE.fx},
+	BodyVelocity = {Important = false, Group = "Meta", Emoji = "⚙️", Color = PALETTE.meta},
+	BodyPosition = {Important = false, Group = "Meta", Emoji = "⚙️", Color = PALETTE.meta},
+	HingeConstraint = {Important = false, Group = "Meta", Emoji = "🔩", Color = PALETTE.meta},
+	RodConstraint = {Important = false, Group = "Meta", Emoji = "🔩", Color = PALETTE.meta},
+	SpringConstraint = {Important = false, Group = "Meta", Emoji = "🌀", Color = PALETTE.meta},
+	Configuration = {Important = false, Group = "Meta", Emoji = "🛠️", Color = PALETTE.meta},
+	LocalizationTable = {Important = false, Group = "Meta", Emoji = "🌐", Color = PALETTE.meta},
+	Backpack = {Important = false, Group = "Meta", Emoji = "👜", Color = PALETTE.meta},
+	PlayerGui = {Important = false, Group = "Meta", Emoji = "📱", Color = PALETTE.meta},
+	PlayerScripts = {Important = false, Group = "Meta", Emoji = "📂", Color = PALETTE.meta},
+	Debris = {Important = false, Group = "Meta", Emoji = "🗑️", Color = PALETTE.meta},
+	RunService = {Important = false, Group = "Meta", Emoji = "⏱️", Color = PALETTE.meta},
+	TweenService = {Important = false, Group = "Meta", Emoji = "📈", Color = PALETTE.meta},
+	Decal = {Important = false, Group = "Style", Emoji = "🏷️", Color = PALETTE.style},
+	Texture = {Important = false, Group = "Style", Emoji = "🧱", Color = PALETTE.style},
+	SurfaceGui = {Important = false, Group = "Style", Emoji = "🪟", Color = PALETTE.style},
+	BillboardGui = {Important = false, Group = "Style", Emoji = "🪧", Color = PALETTE.style},
+	UICorner = {Important = false, Group = "Style", Emoji = "⭕", Color = PALETTE.style},
+	UIStroke = {Important = false, Group = "Style", Emoji = "🖍️", Color = PALETTE.style},
+	UIPadding = {Important = false, Group = "Style", Emoji = "↔️", Color = PALETTE.style},
+	UIAspectRatioConstraint = {Important = false, Group = "Style", Emoji = "⬛", Color = PALETTE.style},
+}}
+local filter = {hideSecondary = false}
+
 local function setClassIcon(label, image, inst)
 	local index = CLASS_INDEX[inst.ClassName]
 	image.Visible = index ~= nil
@@ -42,7 +136,12 @@ local function setClassIcon(label, image, inst)
 		image.ImageRectOffset = Vector2.new(index * 16, 0)
 		label.Text, label.BackgroundTransparency = "", 1
 	else
-		label.Text, label.BackgroundTransparency = inst.ClassName:sub(1,1), 0
+		local entry = ClassInfo.Entries[inst.ClassName]
+		if entry then
+			label.Text, label.BackgroundTransparency = entry.Emoji, 1
+		else
+			label.Text, label.BackgroundTransparency = inst.ClassName:sub(1,1), 0
+		end
 	end
 end
 local BG, PANEL, BAR = Color3.fromRGB(46,46,46), Color3.fromRGB(32,32,32), Color3.fromRGB(56,56,56)
@@ -187,7 +286,10 @@ local function rebuild()
 				watch(i)
 				local kids = childrenOf(i)
 				table.sort(kids, sorter)
-				for _, c in ipairs(kids) do add(c, depth + 1) end
+				for _, c in ipairs(kids) do
+					local entry = ClassInfo.Entries[c.ClassName]
+					if not (filter.hideSecondary and entry and not entry.Important) then add(c, depth + 1) end
+				end
 			end
 		end
 		for _, r in ipairs(roots) do add(r, 0) end
@@ -280,6 +382,8 @@ local function render()
 			r.icon.Position = UDim2.fromOffset(x + 30, 7)
 			r.icon.BackgroundColor3 = iconColor(i)
 			setClassIcon(r.icon, r.class, i)
+			local entry = ClassInfo.Entries[i.ClassName]
+			r.name.TextColor3 = entry and entry.Color or WHITE
 			r.name.Position = UDim2.fromOffset(x + 56, 0)
 			r.name.Size = UDim2.new(1, -(x + 98), 1, 0)
 			r.name.Text = i.Name
@@ -2092,6 +2196,561 @@ do
 end
 
 -- =====================================================================
+-- 🧠 لوحة الأوامر
+-- =====================================================================
+local CollectionService = game:GetService("CollectionService")
+
+do
+	local commands = {}
+	local recent = {}
+	local function command(name, hint, fn)
+		commands[name] = {hint = hint, fn = fn}
+	end
+	local function need()
+		if not sel[1] then error("حدد عنصر أولًا", 0) end
+		return sel[1]
+	end
+	command("find", "find اسم  — يحدد كل المطابق", function(arg)
+		local found = {}
+		for _, root in ipairs(roots) do
+			for _, d in ipairs(root:GetDescendants()) do
+				if #found < 200 and d.Name:lower():find(arg:lower(), 1, true) then table.insert(found, d) end
+			end
+		end
+		setSel(found)
+	end)
+	command("class", "class Part  — كل هذا النوع داخل المحدد", function(arg)
+		local found = {}
+		for _, d in ipairs((sel[1] or workspace):GetDescendants()) do
+			if d.ClassName:lower() == arg:lower() then table.insert(found, d) end
+		end
+		setSel(found)
+	end)
+	command("color", "color 255 0 0", function(arg)
+		local r, g, b = arg:match("(%d+)%D+(%d+)%D+(%d+)")
+		if not r then error("اكتب ثلاثة أرقام", 0) end
+		setOnParts("Color", Color3.fromRGB(tonumber(r), tonumber(g), tonumber(b)))
+	end)
+	command("trans", "trans 0.5  — الشفافية", function(arg)
+		setOnParts("Transparency", math.clamp(tonumber(arg) or 0, 0, 1))
+	end)
+	command("name", "name اسم جديد", function(arg)
+		local s = need()
+		if s.Parent == game or s == player then error("ما ينفع تغير اسمه", 0) end
+		history.set(function(v) s.Name = v end, s.Name, arg)
+	end)
+	command("tp", "tp  — انتقل للمحدد", function()
+		local s = need()
+		if not s:IsA("PVInstance") then error("مو مجسم", 0) end
+		player.Character:PivotTo(s:GetPivot() + Vector3.new(0, 6, 0))
+	end)
+	command("bring", "bring  — جب المحدد عندك", function()
+		local s = need()
+		if not s:IsA("PVInstance") or s == workspace then error("مو مجسم", 0) end
+		local goal = player.Character:GetPivot() * CFrame.new(0, 0, -10)
+		history.set(function(v) s:PivotTo(v) end, s:GetPivot(), goal)
+	end)
+	command("delete", "delete  — حذف المحدد", function()
+		need()
+		history.batch(function()
+			for _, i in ipairs(sel) do
+				if i.Parent and i.Parent ~= game and i ~= player then history.move(i, nil) end
+			end
+		end)
+		setSel({})
+	end)
+	command("undo", "undo", function() undo() end)
+	command("redo", "redo", function() redo() end)
+	command("gravity", "gravity 50", function(arg)
+		history.set(function(v) workspace.Gravity = v end, workspace.Gravity, tonumber(arg) or 196.2)
+	end)
+	command("time", "time 18", function(arg)
+		local lighting = game:GetService("Lighting")
+		history.set(function(v) lighting.ClockTime = v end, lighting.ClockTime, tonumber(arg) or 12)
+	end)
+
+	tool("⌨️ Commands", function()
+		local p = panel("⌨️ Commands", 310, 340)
+		local input = p.input("اكتب أمر مثل: color 255 0 0")
+		local function execute(text)
+			local name, arg = text:match("^%s*(%S+)%s*(.-)%s*$")
+			local entry = name and commands[name:lower()]
+			if not entry then return toast("⚠️ أمر غير معروف") end
+			local ok, err = pcall(entry.fn, arg)
+			if ok then
+				toast("✅ " .. name)
+				table.insert(recent, 1, text)
+				recent[9] = nil
+			else
+				toast("⚠️ " .. tostring(err))
+			end
+			dirty = true
+			showProps()
+		end
+		input.FocusLost:Connect(function(enter)
+			if enter then execute(input.Text) end
+		end)
+		p.button("▶️ تنفيذ", function() execute(input.Text) end)
+		p.label("الأوامر (اضغط لتعبئة الخانة)", GRAY)
+		local names = {}
+		for name in pairs(commands) do table.insert(names, name) end
+		table.sort(names)
+		for _, name in ipairs(names) do
+			p.button(commands[name].hint, function() input.Text = name .. " " end)
+		end
+		if #recent > 0 then
+			p.label("🕘 الأخيرة", GRAY)
+			for _, text in ipairs(recent) do
+				p.button(text, function() execute(text) end)
+			end
+		end
+	end)
+end
+
+-- ⚡ شريط الإجراءات السريعة
+do
+	local bar
+	local function toggle()
+		if bar then bar:Destroy(); bar = nil return end
+		bar = round(make("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6),
+			Size = UDim2.fromOffset(6 * 44 + 4, 46), BackgroundColor3 = PANEL, Active = true}, gui), 12)
+		local function action(n, text, fn)
+			local b = round(make("TextButton", {Position = UDim2.fromOffset(4 + (n-1)*44, 3),
+				Size = UDim2.fromOffset(40, 40), Text = text, TextSize = 22}, bar), 8)
+			b.Activated:Connect(function()
+				local ok, err = pcall(fn)
+				if not ok then toast("⚠️ " .. tostring(err)) end
+				dirty = true
+			end)
+		end
+		action(1, "↩️", undo)
+		action(2, "↪️", redo)
+		action(3, "📄", copy)
+		action(4, "📋", function()
+			if not clipboard or not sel[1] then return toast("⚠️ انسخ وحدد هدف") end
+			history.batch(function()
+				for _, c in ipairs(clipboard) do history.move(clone(c), sel[1]) end
+			end)
+		end)
+		action(5, "➕", function() if sel[1] then insertMenu(sel[1]) end end)
+		action(6, "🗑️", function() destroy(editable()) end)
+	end
+	tool("⚡ Quick Bar", toggle)
+end
+
+-- ⌨️ اختصارات لوحة المفاتيح
+UIS.InputBegan:Connect(function(input, processed)
+	if processed or not UIS:IsKeyDown(Enum.KeyCode.LeftControl) then return end
+	if input.KeyCode == Enum.KeyCode.Z then undo()
+	elseif input.KeyCode == Enum.KeyCode.Y then redo()
+	elseif input.KeyCode == Enum.KeyCode.C then copy()
+	elseif input.KeyCode == Enum.KeyCode.D then
+		history.batch(function()
+			for _, i in ipairs(editable()) do history.move(clone(i), i.Parent) end
+		end)
+	end
+end)
+
+-- 🔎 بحث فوري أثناء الكتابة
+do
+	local version = 0
+	search:GetPropertyChangedSignal("Text"):Connect(function()
+		version += 1
+		local mine = version
+		task.delay(0.35, function()
+			if mine == version and search:IsFocused() and (#search.Text >= 2 or search.Text == "") then
+				runSearch(search.Text)
+			end
+		end)
+	end)
+end
+
+-- 🗃️ مجموعات التحديد
+do
+	local sets = {}
+	local function show()
+		local p = panel("🗃️ Selection Sets", 280, 320)
+		local name = p.input("اسم المجموعة", "Set " .. (#sets + 1))
+		p.button("💾 احفظ التحديد الحالي", function()
+			if #sel == 0 then return toast("⚠️ ما فيه تحديد") end
+			table.insert(sets, {name = name.Text, items = table.clone(sel)})
+			show()
+		end)
+		for n, set in ipairs(sets) do
+			p.label("📦 " .. set.name .. " (" .. #set.items .. ")")
+			p.row({
+				{"📌 تحديد", function()
+					local alive = {}
+					for _, i in ipairs(set.items) do if i.Parent then table.insert(alive, i) end end
+					setSel(alive)
+				end},
+				{"🗑️ حذف", function() table.remove(sets, n); show() end},
+			})
+		end
+	end
+	tool("🗃️ Selection Sets", show)
+end
+
+-- 🆚 مقارنة عنصرين
+tool("🆚 Compare", function()
+	local p = panel("🆚 Compare", 320, 340)
+	local names = {"ClassName","Name","Size","Position","Orientation","Color","Material","Transparency",
+		"Anchored","CanCollide","Text","TextColor3","BackgroundColor3","Visible","Value","Health","WalkSpeed"}
+	local function compare()
+		p.clear()
+		p.button("🔄 قارن أول عنصرين محددين", compare)
+		local a, b = sel[1], sel[2]
+		if not (a and b) then
+			p.label("فعّل التحديد المتعدد وحدد عنصرين", GRAY)
+			return
+		end
+		p.label("🅰️ " .. a.Name .. "    🅱️ " .. b.Name, FX.accent)
+		for _, prop in ipairs(names) do
+			local okA, va = pcall(function() return a[prop] end)
+			local okB, vb = pcall(function() return b[prop] end)
+			if okA and okB then
+				local same = va == vb
+				p.label(string.format("%s %s\n   🅰️ %s\n   🅱️ %s", same and "🟢" or "🔴", prop, toText(va), toText(vb)))
+			end
+		end
+	end
+	compare()
+end)
+
+-- 🔖 الوسوم والخصائص المخصصة
+tool("🔖 Tags", function()
+	local p = panel("🔖 Tags", 290, 340)
+	local function refresh()
+		p.clear()
+		local target = sel[1]
+		p.button("🔄 تحديث", refresh)
+		if not target then p.label("حدد عنصر", GRAY) return end
+		p.label("📌 " .. target.Name, FX.accent)
+		local input = p.input("وسم جديد")
+		p.button("➕ أضف وسم", function()
+			if input.Text == "" then return end
+			CollectionService:AddTag(target, input.Text)
+			refresh()
+		end)
+		for _, tag in ipairs(CollectionService:GetTags(target)) do
+			p.row({
+				{"🔖 " .. tag, function() setSel(CollectionService:GetTagged(tag)) end},
+				{"🗑️ إزالة", function() CollectionService:RemoveTag(target, tag); refresh() end},
+			})
+		end
+		p.label("🏷️ Attributes", GRAY)
+		for name, value in pairs(target:GetAttributes()) do
+			p.row({
+				{name .. " = " .. toText(value), function() end},
+				{"🗑️ حذف", function() target:SetAttribute(name, nil); refresh(); showProps() end},
+			})
+		end
+	end
+	refresh()
+end)
+
+-- 🎞️ محرك الحركات
+do
+	local running = {} -- [part] = {stop = fn}
+	local function stopOne(part)
+		if running[part] then running[part].stop(); running[part] = nil end
+	end
+	local function animate(update)
+		local parts = selectedParts()
+		if #parts == 0 then return toast("⚠️ حدد Part أو Model") end
+		for n, part in ipairs(parts) do
+			if n > 150 then break end
+			stopOne(part)
+			local original = {cf = part.CFrame, color = part.Color, size = part.Size, alpha = part.Transparency}
+			local t = 0
+			local conn
+			conn = RunService.Heartbeat:Connect(function(dt)
+				if not part.Parent then conn:Disconnect() return end
+				t += dt
+				update(part, original, t, n)
+			end)
+			running[part] = {stop = function()
+				conn:Disconnect()
+				part.CFrame, part.Color = original.cf, original.color
+				part.Size, part.Transparency = original.size, original.alpha
+			end}
+		end
+	end
+	tool("🎞️ Animator", function()
+		local p = panel("🎞️ Animator", 260, 320)
+		local speed = 1
+		slider(p, "السرعة", 0.2, 5, speed, function(x) speed = x end)
+		p.row({
+			{"🌀 دوران", function()
+				animate(function(part, o, t) part.CFrame = o.cf * CFrame.Angles(0, t * speed * 2, 0) end)
+			end},
+			{"🏀 قفز", function()
+				animate(function(part, o, t) part.CFrame = o.cf + Vector3.yAxis * math.abs(math.sin(t * speed * 3)) * 4 end)
+			end},
+		})
+		p.row({
+			{"🌈 ألوان", function()
+				animate(function(part, _, t, n) part.Color = Color3.fromHSV((t * speed * 0.2 + n * 0.03) % 1, 0.8, 1) end)
+			end},
+			{"💓 نبض", function()
+				animate(function(part, o, t) part.Size = o.size * (1 + math.sin(t * speed * 4) * 0.15) end)
+			end},
+		})
+		p.row({
+			{"👻 وميض", function()
+				animate(function(part, _, t) part.Transparency = (math.sin(t * speed * 5) + 1) / 2 end)
+			end},
+			{"🌊 موجة", function()
+				animate(function(part, o, t, n) part.CFrame = o.cf + Vector3.yAxis * math.sin(t * speed * 3 + n * 0.5) * 2 end)
+			end},
+		})
+		p.button("⏹️ إيقاف وإرجاع الكل", function()
+			for part in pairs(running) do stopOne(part) end
+		end)
+	end)
+end
+
+-- 🌦️ الأجواء
+tool("🌦️ Weather", function()
+	local lighting = game:GetService("Lighting")
+	local p = panel("🌦️ Weather", 260, 300)
+	local function atmosphere()
+		local a = lighting:FindFirstChildOfClass("Atmosphere")
+		if not a then a = Instance.new("Atmosphere"); history.move(a, lighting) end
+		return a
+	end
+	local function preset(clock, density, haze, color)
+		history.batch(function()
+			local a = atmosphere()
+			history.set(function(v) lighting.ClockTime = v end, lighting.ClockTime, clock)
+			history.set(function(v) a.Density = v end, a.Density, density)
+			history.set(function(v) a.Haze = v end, a.Haze, haze)
+			history.set(function(v) a.Color = v end, a.Color, color)
+		end)
+	end
+	p.button("☀️ صافي", function() preset(14, 0.25, 0, Color3.fromRGB(200, 215, 235)) end)
+	p.button("🌫️ ضباب", function() preset(9, 0.6, 3, Color3.fromRGB(190, 195, 200)) end)
+	p.button("🌇 غروب", function() preset(17.8, 0.4, 2, Color3.fromRGB(255, 170, 110)) end)
+	p.button("🌌 ليل أزرق", function() preset(0, 0.35, 1, Color3.fromRGB(70, 90, 160)) end)
+	p.button("🏜️ عاصفة رملية", function() preset(12, 0.68, 8, Color3.fromRGB(215, 170, 110)) end)
+	p.button("↩️ تراجع", undo)
+end)
+
+-- ⛰️ التضاريس
+tool("⛰️ Terrain", function()
+	local p = panel("⛰️ Terrain", 260, 340)
+	local radius = 10
+	local material = Enum.Material.Grass
+	slider(p, "الحجم", 4, 40, radius, function(x) radius = x end)
+	local function spot()
+		local root = player.Character:GetPivot()
+		return root.Position + root.LookVector * (radius + 8) - Vector3.yAxis * 3
+	end
+	p.label("الخامة", GRAY)
+	for _, row in ipairs({{"Grass","Sand","Rock"}, {"Water","Snow","Mud"}, {"Ice","Ground","Slate"}}) do
+		local spec = {}
+		for _, name in ipairs(row) do
+			table.insert(spec, {name, function() material = Enum.Material[name]; toast("الخامة: " .. name) end})
+		end
+		p.row(spec)
+	end
+	p.button("⚪ كرة", function() workspace.Terrain:FillBall(spot(), radius, material) end)
+	p.button("🟫 مكعب", function()
+		workspace.Terrain:FillBlock(CFrame.new(spot()), Vector3.one * radius * 1.5, material)
+	end)
+	p.button("🕳️ حفر", function() workspace.Terrain:FillBall(spot(), radius, Enum.Material.Air) end)
+end)
+
+-- 🔍 فاحص الواجهات
+tool("🔍 GUI Inspect", function()
+	local p = panel("🔍 GUI Inspect", 260, 240)
+	p.label("المس أي واجهة في الشاشة وتظهر هنا", GRAY)
+	local results_ = {}
+	local conn = UIS.InputBegan:Connect(function(input)
+		if not isPress(input) then return end
+		local playerGui = player:FindFirstChildOfClass("PlayerGui")
+		local found = playerGui:GetGuiObjectsAtPosition(input.Position.X, input.Position.Y)
+		for _, o in ipairs(found) do
+			if o:IsDescendantOf(gui) then return end
+		end
+		for _, b in ipairs(results_) do b:Destroy() end
+		table.clear(results_)
+		for n, o in ipairs(found) do
+			if n > 10 then break end
+			table.insert(results_, p.button(o.Name .. " [" .. o.ClassName .. "]", function() jump(o) end))
+		end
+	end)
+	p.frame.Destroying:Connect(function() conn:Disconnect() end)
+end)
+
+-- 🧹 فلتر الأنواع
+tool("🧹 Filter", function()
+	local p = panel("🧹 Filter", 260, 300)
+	p.button("إظهار / إخفاء الثانوي", function()
+		filter.hideSecondary = not filter.hideSecondary
+		toast(filter.hideSecondary and "العناصر الثانوية مخفية" or "✅ الكل ظاهر")
+	end)
+	p.label("تحديد مجموعة كاملة من Workspace", GRAY)
+	for _, spec in ipairs({{"🧱 المجسمات", "Geometry"}, {"📜 الأكواد", "Code"}, {"🖼️ الواجهات", "UI"},
+		{"❤️ الكائنات", "Entity"}, {"🔥 المؤثرات", "FX"}, {"🔢 القيم", "Value"}}) do
+		p.button(spec[1], function()
+			local found = {}
+			for _, d in ipairs(workspace:GetDescendants()) do
+				local entry = ClassInfo.Entries[d.ClassName]
+				if entry and entry.Group == spec[2] and #found < 300 then table.insert(found, d) end
+			end
+			setSel(found)
+		end)
+	end
+end)
+
+-- 📜 سجل العمليات
+tool("🕘 Timeline", function()
+	local p = panel("🕘 Timeline", 250, 260)
+	local function refresh()
+		p.clear()
+		p.label(string.format("↩️ قابلة للتراجع: %d\n↪️ قابلة للإعادة: %d", #history.done, #history.undone))
+		p.row({{"↩️ 1", function() undo(); refresh() end}, {"↪️ 1", function() redo(); refresh() end}})
+		p.button("⏪ تراجع عن الكل", function()
+			while #history.done > 0 do undo() end
+			refresh()
+		end)
+		p.button("⏩ إعادة الكل", function()
+			while #history.undone > 0 do redo() end
+			refresh()
+		end)
+	end
+	refresh()
+end)
+
+-- 📍 نقاط الانتقال
+do
+	local points = {}
+	local function show()
+		local p = panel("📍 Waypoints", 280, 330)
+		local name = p.input("اسم النقطة", "Point " .. (#points + 1))
+		p.button("💾 احفظ مكاني", function()
+			local char = player.Character
+			if not char then return toast("⚠️ ما فيه شخصية") end
+			table.insert(points, {name = name.Text, cf = char:GetPivot()})
+			show()
+		end)
+		for n, point in ipairs(points) do
+			local position = point.cf.Position
+			p.label(string.format("📍 %s  (%d, %d, %d)", point.name, position.X, position.Y, position.Z))
+			p.row({
+				{"🚀 انتقال", function()
+					if player.Character then player.Character:PivotTo(point.cf) end
+				end},
+				{"🗑️ حذف", function() table.remove(points, n); show() end},
+			})
+		end
+	end
+	tool("📍 Waypoints", show)
+end
+
+-- 🗒️ الملاحظات
+do
+	local saved = ""
+	tool("🗒️ Notes", function()
+		local p = panel("🗒️ Notes", 300, 310)
+		local box = p.input("اكتب ملاحظاتك هنا", saved)
+		box.MultiLine, box.TextWrapped = true, true
+		box.Size = UDim2.new(1,-6,0,200)
+		box.TextYAlignment = Enum.TextYAlignment.Top
+		box.TextTruncate = Enum.TextTruncate.None
+		box:GetPropertyChangedSignal("Text"):Connect(function() saved = box.Text end)
+		p.button("➕ أضف مسار المحدد", function()
+			if sel[1] then box.Text ..= "\n" .. path(sel[1]) end
+		end)
+		p.button("🧹 مسح", function() box.Text = "" end)
+	end)
+end
+
+-- ℹ️ تفاصيل العنصر
+tool("ℹ️ Details", function()
+	local p = panel("ℹ️ Details", 300, 330)
+	local function refresh()
+		p.clear()
+		p.button("🔄 تحديث المحدد", refresh)
+		local target = sel[1]
+		if not target then p.label("حدد عنصر", GRAY) return end
+		local entry = ClassInfo.Entries[target.ClassName]
+		p.label((entry and entry.Emoji .. " " or "") .. target.Name, entry and entry.Color)
+		p.label("النوع: " .. target.ClassName)
+		p.label("المسار:\n" .. path(target), GRAY)
+		p.label("الأبناء المباشرين: " .. #childrenOf(target))
+		local total, parts, scripts = 0, 0, 0
+		for _, d in ipairs(target:GetDescendants()) do
+			total += 1
+			if d:IsA("BasePart") then parts += 1
+			elseif d:IsA("LuaSourceContainer") then scripts += 1 end
+		end
+		p.label(string.format("الكل: %d\nالمجسمات: %d\nالسكربتات: %d", total, parts, scripts))
+		if target:IsA("Model") then
+			local _, size = target:GetBoundingBox()
+			p.label(string.format("الحجم: %.1f × %.1f × %.1f", size.X, size.Y, size.Z))
+		elseif target:IsA("BasePart") then
+			p.label(string.format("الكتلة: %.2f", target.Mass))
+		end
+		p.label("📂 الآباء", GRAY)
+		local parent = target.Parent
+		while parent and parent ~= game do
+			local goal = parent
+			p.button("⬆️ " .. goal.Name, function() jump(goal); refresh() end)
+			parent = goal.Parent
+		end
+	end
+	refresh()
+end)
+
+-- 🎨 ألوان محفوظة
+do
+	local swatches = {}
+	local function show()
+		local p = panel("🖍️ My Colors", 260, 310)
+		p.button("💾 احفظ لون المحدد", function()
+			local part = selectedParts()[1]
+			if not part then return toast("⚠️ حدد Part") end
+			table.insert(swatches, part.Color)
+			show()
+		end)
+		if #swatches == 0 then p.label("ما فيه ألوان محفوظة", GRAY) end
+		for n, color in ipairs(swatches) do
+			local made = p.row({
+				{"#" .. color:ToHex():upper(), function() setOnParts("Color", color) end},
+				{"🗑️", function() table.remove(swatches, n); show() end},
+			})
+			made[1].BackgroundColor3 = color
+			made[1].TextStrokeTransparency = 0.3
+		end
+		p.button("🌈 تدرج على المحدد", function()
+			local parts = selectedParts()
+			if #parts < 2 or #swatches < 2 then return toast("⚠️ تحتاج مجسمين ولونين") end
+			history.batch(function()
+				for n, part in ipairs(parts) do
+					local color = swatches[1]:Lerp(swatches[2], (n - 1) / (#parts - 1))
+					history.set(function(v) part.Color = v end, part.Color, color)
+				end
+			end)
+		end)
+	end
+	tool("🖍️ My Colors", show)
+end
+
+-- 🛡️ حماية: خطأ في أداة ما يوقف الباقي
+for _, t in ipairs(tools) do
+	local run = t[2]
+	t[2] = function(...)
+		local ok, err = pcall(run, ...)
+		if not ok then
+			warn("[Explorer] " .. t[1] .. ": " .. tostring(err))
+			toast("⚠️ خطأ في " .. t[1])
+		end
+	end
+end
+
+-- =====================================================================
 -- 🔳 القائمة الرئيسية الجديدة
 -- =====================================================================
 do
@@ -2125,6 +2784,21 @@ do
 		{"Debug", "copy", "Tree Text", "📝 Tree Text"},
 		{"Main", "plus", "Calculator", "🧮 Calculator"},
 		{"Main", "history", "Stopwatch", "⏱️ Stopwatch"},
+		{"Main", "console", "Commands", "⌨️ Commands"},
+		{"Main", "plus", "Quick Bar", "⚡ Quick Bar"},
+		{"Edit", "multi", "Selection\nSets", "🗃️ Selection Sets"},
+		{"Edit", "history", "Timeline", "🕘 Timeline"},
+		{"Edit", "addprop", "Tags", "🔖 Tags"},
+		{"Edit", "play", "Animator", "🎞️ Animator"},
+		{"World", "sun", "Weather", "🌦️ Weather"},
+		{"World", "box", "Terrain", "⛰️ Terrain"},
+		{"Debug", "copy", "Compare", "🆚 Compare"},
+		{"Debug", "eye", "GUI\nInspect", "🔍 GUI Inspect"},
+		{"Debug", "select", "Filter", "🧹 Filter"},
+		{"World", "teleport", "Waypoints", "📍 Waypoints"},
+		{"Main", "rename", "Notes", "🗒️ Notes"},
+		{"Debug", "help", "Details", "ℹ️ Details"},
+		{"Edit", "palette", "My Colors", "🖍️ My Colors"},
 	}
 
 	local launcher, tab = nil, "All"
