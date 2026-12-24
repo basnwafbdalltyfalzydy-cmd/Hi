@@ -1,4 +1,4 @@
--- 📱 Mobile Explorer V9 (LocalScript) -> StarterPlayer > StarterPlayerScripts
+-- 📱 Mobile Explorer V10 (LocalScript) -> StarterPlayer > StarterPlayerScripts
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -18,6 +18,33 @@ local ICON = {
 local function asset(n) return "rbxassetid://" .. ICON[n] end
 
 local ROW, INDENT = 34, 16
+
+local DEX = {
+	Arrow = "rbxassetid://5642383285", Classes = "rbxasset://textures/ClassImages.png",
+	SearchReset = "rbxassetid://5034718129", Close = "rbxassetid://5054663650",
+	Minimize = "rbxassetid://5034768003", Minimized = "rbxassetid://5060023708",
+	Check = "rbxassetid://6234266378",
+}
+-- رقم أيقونة كل كلاس داخل ClassImages (والباقي يبقى بالحرف)
+local CLASS_INDEX = {
+	Part=1, WedgePart=1, CornerWedgePart=1, Model=2, NumberValue=4, IntValue=4, StringValue=4, BoolValue=4,
+	ObjectValue=4, Camera=5, Script=6, Decal=7, Humanoid=9, Sound=11, Player=12, PointLight=13, SpotLight=13,
+	Lighting=13, Tool=17, LocalScript=18, Workspace=19, StarterPack=20, Players=21, Teams=23,
+	SpawnLocation=25, SoundService=31, Accessory=32, Shirt=43, Pants=44, StarterGui=46, ScreenGui=47,
+	Frame=48, ScrollingFrame=48, ImageLabel=49, TextLabel=50, TextButton=51, TextBox=51, ImageButton=52,
+	Terrain=65, BindableEvent=67, ReplicatedStorage=70, MeshPart=73, RemoteFunction=74, RemoteEvent=75,
+	ModuleScript=76, Folder=77,
+}
+local function setClassIcon(label, image, inst)
+	local index = CLASS_INDEX[inst.ClassName]
+	image.Visible = index ~= nil
+	if index then
+		image.ImageRectOffset = Vector2.new(index * 16, 0)
+		label.Text, label.BackgroundTransparency = "", 1
+	else
+		label.Text, label.BackgroundTransparency = inst.ClassName:sub(1,1), 0
+	end
+end
 local BG, PANEL, BAR = Color3.fromRGB(46,46,46), Color3.fromRGB(32,32,32), Color3.fromRGB(56,56,56)
 local SEL, LINE = Color3.fromRGB(11,90,175), Color3.fromRGB(70,70,70)
 local WHITE, GRAY = Color3.fromRGB(235,235,235), Color3.fromRGB(140,140,140)
@@ -97,6 +124,7 @@ end
 local openBtn = round(make("TextButton", {Size = UDim2.fromOffset(46,46), Position = UDim2.new(1,-56,0.35,0),
 	BackgroundColor3 = SEL, Text = "🗂️", TextSize = 24, Visible = false}, gui), 10)
 titleButton("x", 36, function() win.Visible = false; openBtn.Visible = true end)
+	:FindFirstChildOfClass("ImageLabel").Image = DEX.Close
 openBtn.Activated:Connect(function() win.Visible = true; openBtn.Visible = false end)
 titleButton("more", 72, function(b) openMenu(b.AbsolutePosition) end)
 titleButton("multi", 108, function(b)
@@ -114,6 +142,8 @@ local function scroller(pos, size)
 		ScrollBarThickness = 8, ScrollingDirection = Enum.ScrollingDirection.Y}, win)
 end
 local search = inputBox(UDim2.new(0,4,0,40), "🔍 Search workspace")
+local clearSearch = make("ImageButton", {Image = DEX.SearchReset, ImageColor3 = GRAY, BackgroundTransparency = 1,
+	Position = UDim2.new(1,-30,0,45), Size = UDim2.fromOffset(18,18), ZIndex = 3}, win)
 local tree = scroller(UDim2.new(0,0,0,72), UDim2.new(1,0,0.55,-72))
 make("TextLabel", {Position = UDim2.new(0,0,0.55,0), Size = UDim2.new(1,0,0,26), BackgroundColor3 = BAR,
 	Text = "  ⚙️ Properties", TextXAlignment = Enum.TextXAlignment.Left}, win)
@@ -205,6 +235,11 @@ local function newRow()
 	r.frame = make("Frame", {Size = UDim2.new(1,0,0,ROW)}, tree)
 	r.arrow = make("TextButton", {Size = UDim2.fromOffset(30,ROW), BackgroundTransparency = 1, TextColor3 = GRAY}, r.frame)
 	r.icon = round(make("TextLabel", {Size = UDim2.fromOffset(20,20), TextSize = 14, Font = Enum.Font.SourceSansBold}, r.frame), 4)
+	r.class = make("ImageLabel", {Image = DEX.Classes, ImageRectSize = Vector2.new(16,16),
+		BackgroundTransparency = 1, Size = UDim2.fromScale(1,1)}, r.icon)
+	r.chev = make("ImageLabel", {Image = DEX.Arrow, ImageRectOffset = Vector2.new(144,16),
+		ImageRectSize = Vector2.new(16,16), BackgroundTransparency = 1, Position = UDim2.new(0.5,-8,0.5,-8),
+		Size = UDim2.fromOffset(16,16)}, r.arrow)
 	r.name = make("TextButton", {BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left}, r.frame)
 	r.more = make("TextButton", {Size = UDim2.fromOffset(34,ROW), Position = UDim2.new(1,-42,0,0),
 		BackgroundTransparency = 1}, r.frame)
@@ -240,10 +275,11 @@ local function render()
 			r.frame.Position = UDim2.fromOffset(0, (first + n - 1) * ROW)
 			r.frame.BackgroundColor3 = on and SEL or BG
 			r.arrow.Position = UDim2.fromOffset(x, 0)
-			r.arrow.Text = (not results and #childrenOf(i) > 0) and (expanded[i] and "▼" or "▶") or ""
+			r.chev.Visible = not results and #childrenOf(i) > 0
+			r.chev.Rotation = expanded[i] and 90 or 0
 			r.icon.Position = UDim2.fromOffset(x + 30, 7)
 			r.icon.BackgroundColor3 = iconColor(i)
-			r.icon.Text = i.ClassName:sub(1,1)
+			setClassIcon(r.icon, r.class, i)
 			r.name.Position = UDim2.fromOffset(x + 56, 0)
 			r.name.Size = UDim2.new(1, -(x + 98), 1, 0)
 			r.name.Text = i.Name
@@ -290,6 +326,7 @@ local function runSearch(text)
 	dirty = true
 end
 search.FocusLost:Connect(function() runSearch(search.Text) end)
+clearSearch.Activated:Connect(function() search.Text = ""; runSearch("") end)
 
 -- ===== 💬 النوافذ المنبثقة =====
 local function closePopup() if popup then popup:Destroy(); popup = nil end end
@@ -608,10 +645,12 @@ showProps = function()
 		local place = {Position = UDim2.new(0.45,0,0,1), Size = UDim2.new(0.55,0,1,-2), BackgroundColor3 = PANEL, TextSize = 16}
 		if type(value) == "boolean" then
 			local b = make("TextButton", place, r)
-			b.Text = value and "✅" or "⬜"
+			b.Text = ""
+			local mark = make("ImageLabel", {Image = DEX.Check, BackgroundTransparency = 1,
+				Position = UDim2.fromOffset(6,5), Size = UDim2.fromOffset(18,18), Visible = value}, b)
 			b.Activated:Connect(function()
 				pcall(history.set, set, get(), not get())
-				b.Text = get() and "✅" or "⬜"
+				mark.Visible = get()
 			end)
 		else
 			local readOnly = name == "ClassName" or typeof(value) == "Instance" or value == nil
@@ -673,7 +712,9 @@ local function panel(name, width, height)
 	local head = make("TextLabel", {Size = UDim2.new(1,0,0,32), BackgroundColor3 = BAR, Active = true,
 		Text = "  " .. name, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.SourceSansBold}, p.frame)
 	local close = make("TextButton", {Size = UDim2.fromOffset(32,32), Position = UDim2.new(1,-32,0,0),
-		BackgroundColor3 = BAR, Text = "X", Font = Enum.Font.SourceSansBold, TextSize = 22, TextColor3 = WHITE}, p.frame)
+		BackgroundColor3 = BAR, Text = ""}, p.frame)
+	make("ImageLabel", {Image = DEX.Close, BackgroundTransparency = 1, Position = UDim2.fromOffset(8,8),
+		Size = UDim2.fromOffset(16,16)}, close)
 	p.body = make("ScrollingFrame", {Position = UDim2.fromOffset(4,36), Size = UDim2.new(1,-8,1,-40),
 		BackgroundTransparency = 1, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
 		ScrollBarThickness = 5}, p.frame)
@@ -1198,7 +1239,9 @@ local function manage(frame, head, minOffset)
 		frame.Size = UDim2.fromOffset(math.max(230, base.X + d.X), math.max(150, base.Y + d.Y))
 	end)
 	local mini = make("TextButton", {Size = UDim2.fromOffset(barHeight,barHeight),
-		Position = UDim2.new(1,-minOffset,0,0), BackgroundColor3 = BAR, Text = "—"}, frame)
+		Position = UDim2.new(1,-minOffset,0,0), BackgroundColor3 = BAR}, frame)
+	local miniIcon = make("ImageLabel", {Image = DEX.Minimize, BackgroundTransparency = 1,
+		Position = UDim2.new(0.5,-8,0.5,-8), Size = UDim2.fromOffset(16,16)}, mini)
 	mini.Activated:Connect(function()
 		focus(frame)
 		if fullSize then
@@ -1208,6 +1251,7 @@ local function manage(frame, head, minOffset)
 			frame.Size = UDim2.new(fullSize.X.Scale, fullSize.X.Offset, 0, barHeight)
 		end
 		grip.Visible = not fullSize
+		miniIcon.Image = fullSize and DEX.Minimized or DEX.Minimize
 	end)
 end
 
@@ -1216,7 +1260,9 @@ local pwin = round(make("Frame", {Size = UDim2.fromOffset(300,300), Active = tru
 local phead = make("TextLabel", {Size = UDim2.new(1,0,0,36), BackgroundColor3 = BAR, Active = true,
 	Text = "  ⚙️ Properties", Font = Enum.Font.SourceSansBold, TextXAlignment = Enum.TextXAlignment.Left}, pwin)
 local pclose = make("TextButton", {Size = UDim2.fromOffset(36,36), Position = UDim2.new(1,-36,0,0),
-	BackgroundColor3 = BAR, Text = "X", Font = Enum.Font.SourceSansBold, TextSize = 22, TextColor3 = WHITE}, pwin)
+	BackgroundColor3 = BAR, Text = ""}, pwin)
+make("ImageLabel", {Image = DEX.Close, BackgroundTransparency = 1, Position = UDim2.fromOffset(10,10),
+	Size = UDim2.fromOffset(16,16)}, pclose)
 pclose.Activated:Connect(function() pwin.Visible = false end)
 for _, c in ipairs(win:GetChildren()) do
 	if c:IsA("TextLabel") and c.Text == "  ⚙️ Properties" then c:Destroy() end
