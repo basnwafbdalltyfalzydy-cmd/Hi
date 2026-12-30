@@ -1,0 +1,2685 @@
+-- ALI SP | YARHM-Style Brookhaven Hub (Complete Single-File Build)
+-- Based on YARHM Hub Menu 1.21 structure by Aetherion | Customized by مطور علاوي 👾
+
+if not game:IsLoaded() then
+	game:GetService("StarterGui"):SetCore("SendNotification", {
+		Title = "Script loading",
+		Text = "Waiting for the game to finish loading!",
+		Duration = 5
+	})
+	game.Loaded:Wait()
+end
+
+-- Instances (YARHM Hierarchy):
+
+local Converted = {
+	["_YARHM"] = Instance.new("ScreenGui");
+	["_FUNCTIONS"] = Instance.new("ModuleScript");
+	["_Brookhaven"] = Instance.new("LocalScript");
+	["_Universal"] = Instance.new("LocalScript");
+	["_DraggableObject"] = Instance.new("ModuleScript");
+	["_ClickAndHold"] = Instance.new("ModuleScript");
+	["_Spring"] = Instance.new("ModuleScript");
+	["_Init"] = Instance.new("LocalScript");
+	["_ESPIndicator"] = Instance.new("ModuleScript");
+	["_Bezier"] = Instance.new("ModuleScript");
+	["_PointSave"] = Instance.new("ModuleScript");
+	["_Theme"] = Instance.new("ModuleScript");
+	["_FlyUtility"] = Instance.new("ModuleScript");
+	["_Open"] = Instance.new("TextButton");
+	["_InitOpen"] = Instance.new("LocalScript");
+	["_OnClick"] = Instance.new("LocalScript");
+	["_Resizer"] = Instance.new("LocalScript");
+	["_UICorner"] = Instance.new("UICorner");
+	["_UIPadding"] = Instance.new("UIPadding");
+	["_DropdownFrameSample"] = Instance.new("Frame");
+	["_UICorner1"] = Instance.new("UICorner");
+	["_UIGradient"] = Instance.new("UIGradient");
+	["_UIStroke"] = Instance.new("UIStroke");
+	["_UIGradient1"] = Instance.new("UIGradient");
+	["_ScrollingFrame"] = Instance.new("ScrollingFrame");
+	["_UIListLayout"] = Instance.new("UIListLayout");
+	["_Sample"] = Instance.new("TextButton");
+	["_UIPadding1"] = Instance.new("UIPadding");
+	["_UICorner2"] = Instance.new("UICorner");
+	["_UIPadding2"] = Instance.new("UIPadding");
+	["_themedColor"] = Instance.new("StringValue");
+	["_ListButton"] = Instance.new("TextButton");
+	["_UICorner3"] = Instance.new("UICorner");
+	["_Notifications"] = Instance.new("Frame");
+	["_UIListLayout1"] = Instance.new("UIListLayout");
+	["_UIPadding3"] = Instance.new("UIPadding");
+	["_Placeholder"] = Instance.new("Frame");
+	["_UICorner4"] = Instance.new("UICorner");
+	["_TextLabel"] = Instance.new("TextLabel");
+	["_TextBoxPlaceholder"] = Instance.new("Frame");
+	["_UIListLayout2"] = Instance.new("UIListLayout");
+	["_TextButton"] = Instance.new("TextButton");
+	["_UICorner5"] = Instance.new("UICorner");
+	["_UIPadding4"] = Instance.new("UIPadding");
+	["_TextBox"] = Instance.new("TextBox");
+	["_UICorner6"] = Instance.new("UICorner");
+	["_FloatingButton"] = Instance.new("TextButton");
+	["_Keybinding"] = Instance.new("LocalScript");
+	["_Invisible"] = Instance.new("LocalScript");
+	["_UIPadding5"] = Instance.new("UIPadding");
+	["_UICorner7"] = Instance.new("UICorner");
+	["_UIStroke1"] = Instance.new("UIStroke");
+	["_Lock"] = Instance.new("TextLabel");
+	["_UIScale"] = Instance.new("UIScale");
+	["_Ripple"] = Instance.new("Frame");
+	["_UICorner8"] = Instance.new("UICorner");
+	["_UIScale1"] = Instance.new("UIScale");
+	["_Dropdown"] = Instance.new("Frame");
+	["_TextLabel1"] = Instance.new("TextLabel");
+	["_UIListLayout3"] = Instance.new("UIListLayout");
+	["_UIPadding6"] = Instance.new("UIPadding");
+	["_Frame"] = Instance.new("TextButton");
+	["_UIPadding7"] = Instance.new("UIPadding");
+	["_UICorner9"] = Instance.new("UICorner");
+	["_AddCustomModule"] = Instance.new("Frame");
+	["_UICorner10"] = Instance.new("UICorner");
+	["_UIStroke2"] = Instance.new("UIStroke");
+	["_UIGradient2"] = Instance.new("UIGradient");
+	["_UIGradient3"] = Instance.new("UIGradient");
+	["_UIScale2"] = Instance.new("UIScale");
+	["_TextLabel2"] = Instance.new("TextLabel");
+	["_TextBox1"] = Instance.new("TextBox");
+	["_UICorner11"] = Instance.new("UICorner");
+	["_UIPadding8"] = Instance.new("UIPadding");
+	["_TextLabel3"] = Instance.new("TextLabel");
+	["_Add"] = Instance.new("TextButton");
+	["_LocalScript"] = Instance.new("LocalScript");
+	["_UICorner12"] = Instance.new("UICorner");
+	["_UIPadding9"] = Instance.new("UIPadding");
+	["_UIStroke3"] = Instance.new("UIStroke");
+	["_Cancel"] = Instance.new("TextButton");
+	["_LocalScript1"] = Instance.new("LocalScript");
+	["_UICorner13"] = Instance.new("UICorner");
+	["_UIPadding10"] = Instance.new("UIPadding");
+	["_UIStroke4"] = Instance.new("UIStroke");
+	["_themedColor1"] = Instance.new("StringValue");
+	["_Menu"] = Instance.new("Frame");
+	["_UICorner14"] = Instance.new("UICorner");
+	["_UIStroke5"] = Instance.new("UIStroke");
+	["_UIGradient4"] = Instance.new("UIGradient");
+	["_Animator"] = Instance.new("LocalScript");
+	["_HubCredits"] = Instance.new("TextLabel");
+	["_HubDesc"] = Instance.new("TextLabel");
+	["_HubName"] = Instance.new("TextLabel");
+	["_CanvasGroup"] = Instance.new("CanvasGroup");
+	["_UICorner15"] = Instance.new("UICorner");
+	["_ImageLabel"] = Instance.new("ImageLabel");
+	["_Opener"] = Instance.new("TextButton");
+	["_TextLabel4"] = Instance.new("TextLabel");
+	["_CloseArea"] = Instance.new("TextButton");
+	["_CloseOpen"] = Instance.new("LocalScript");
+	["_Frame1"] = Instance.new("Frame");
+	["_UICorner16"] = Instance.new("UICorner");
+	["_themedColor2"] = Instance.new("StringValue");
+	["_TextLabel5"] = Instance.new("TextLabel");
+	["_UICorner17"] = Instance.new("UICorner");
+	["_AllowForSpring"] = Instance.new("BindableEvent");
+	["_themedColor3"] = Instance.new("StringValue");
+	["_UIGradient5"] = Instance.new("UIGradient");
+	["_Area"] = Instance.new("CanvasGroup");
+	["_Area1"] = Instance.new("ScrollingFrame");
+	["_TextLabel6"] = Instance.new("TextLabel");
+	["_TextLabel7"] = Instance.new("TextLabel");
+	["_UICorner18"] = Instance.new("UICorner");
+	["_List"] = Instance.new("CanvasGroup");
+	["_AutoSetup"] = Instance.new("LocalScript");
+	["_UICorner19"] = Instance.new("UICorner");
+	["_ScrollingFrame1"] = Instance.new("ScrollingFrame");
+	["_UIListLayout4"] = Instance.new("UIListLayout");
+	["_UIPadding11"] = Instance.new("UIPadding");
+	["_UIPadding12"] = Instance.new("UIPadding");
+	["_UIStroke6"] = Instance.new("UIStroke");
+	["_UIGradient6"] = Instance.new("UIGradient");
+	["_AddCustomModule1"] = Instance.new("TextButton");
+	["_LocalScript2"] = Instance.new("LocalScript");
+	["_UICorner20"] = Instance.new("UICorner");
+	["_UIPadding13"] = Instance.new("UIPadding");
+	["_UIStroke7"] = Instance.new("UIStroke");
+	["_themedColor4"] = Instance.new("StringValue");
+	["_themedColor5"] = Instance.new("StringValue");
+	["_themedColor6"] = Instance.new("StringValue");
+	["_UIScale3"] = Instance.new("UIScale");
+	["_Stub"] = Instance.new("Frame");
+	["_themedColor7"] = Instance.new("StringValue");
+	["_Stub1"] = Instance.new("Frame");
+	["_themedColor8"] = Instance.new("StringValue");
+	["_Toggle"] = Instance.new("Frame");
+	["_TextLabel8"] = Instance.new("TextLabel");
+	["_UIListLayout5"] = Instance.new("UIListLayout");
+	["_Frame2"] = Instance.new("Frame");
+	["_Frame3"] = Instance.new("Frame");
+	["_UICorner21"] = Instance.new("UICorner");
+	["_Toggler"] = Instance.new("TextButton");
+	["_UICorner22"] = Instance.new("UICorner");
+	["_ImageLabel1"] = Instance.new("ImageLabel");
+	["_UIPadding14"] = Instance.new("UIPadding");
+	["_Modules"] = Instance.new("Folder");
+	["_NotificationSample"] = Instance.new("Frame");
+	["_UICorner23"] = Instance.new("UICorner");
+	["_UIStroke8"] = Instance.new("UIStroke");
+	["_UIGradient7"] = Instance.new("UIGradient");
+	["_ImageLabel2"] = Instance.new("ImageLabel");
+	["_TextLabel9"] = Instance.new("TextLabel");
+	["_UITextSizeConstraint"] = Instance.new("UITextSizeConstraint");
+	["_Close"] = Instance.new("ImageButton");
+	["_UICorner24"] = Instance.new("UICorner");
+	["_UIStroke9"] = Instance.new("UIStroke");
+	["_UIScale4"] = Instance.new("UIScale");
+	["_themedColor9"] = Instance.new("StringValue");
+	["_Dialog"] = Instance.new("Frame");
+	["_UICorner25"] = Instance.new("UICorner");
+	["_UIGradient8"] = Instance.new("UIGradient");
+	["_UIPadding15"] = Instance.new("UIPadding");
+	["_UIStroke10"] = Instance.new("UIStroke");
+	["_UIGradient9"] = Instance.new("UIGradient");
+	["_DialogTitle"] = Instance.new("TextLabel");
+	["_UIListLayout6"] = Instance.new("UIListLayout");
+	["_DialogDesc"] = Instance.new("TextLabel");
+	["_UITextSizeConstraint1"] = Instance.new("UITextSizeConstraint");
+	["_Options"] = Instance.new("Frame");
+	["_UIListLayout7"] = Instance.new("UIListLayout");
+	["_OptionPlaceholder"] = Instance.new("TextButton");
+	["_UIPadding16"] = Instance.new("UIPadding");
+	["_UICorner26"] = Instance.new("UICorner");
+	["_UIStroke11"] = Instance.new("UIStroke");
+	["_UIGradient10"] = Instance.new("UIGradient");
+	["_themedColor10"] = Instance.new("StringValue");
+	["_OnSelect"] = Instance.new("BindableEvent");
+	["_UIScale5"] = Instance.new("UIScale");
+	["_themedColor11"] = Instance.new("StringValue");
+	["_Range"] = Instance.new("Frame");
+	["_TextLabel10"] = Instance.new("TextLabel");
+	["_UIListLayout8"] = Instance.new("UIListLayout");
+	["_UIPadding17"] = Instance.new("UIPadding");
+	["_Frame4"] = Instance.new("Frame");
+	["_UIPadding18"] = Instance.new("UIPadding");
+	["_UICorner27"] = Instance.new("UICorner");
+	["_Track"] = Instance.new("Frame");
+	["_UICorner28"] = Instance.new("UICorner");
+	["_Ball"] = Instance.new("TextButton");
+	["_BallProgress"] = Instance.new("TextLabel");
+	["_UIPadding19"] = Instance.new("UIPadding");
+	["_themedColor12"] = Instance.new("StringValue");
+	["_UICorner29"] = Instance.new("UICorner");
+	["_UIPadding20"] = Instance.new("UIPadding");
+	["_TrackProgress"] = Instance.new("TextLabel");
+	["_themedColor13"] = Instance.new("StringValue");
+	["_UISizeConstraint"] = Instance.new("UISizeConstraint");
+	["_FloatingButtonSetting"] = Instance.new("Frame");
+	["_ControlBarContainer"] = Instance.new("Frame");
+	["_ControlBar"] = Instance.new("Frame");
+	["_UIListLayout9"] = Instance.new("UIListLayout");
+	["_Visibility"] = Instance.new("TextButton");
+	["_LocalScript3"] = Instance.new("LocalScript");
+	["_UICorner30"] = Instance.new("UICorner");
+	["_UIPadding21"] = Instance.new("UIPadding");
+	["_Event"] = Instance.new("BindableEvent");
+	["_themedColor14"] = Instance.new("StringValue");
+	["_Lock1"] = Instance.new("TextButton");
+	["_LocalScript4"] = Instance.new("LocalScript");
+	["_UICorner31"] = Instance.new("UICorner");
+	["_UIPadding22"] = Instance.new("UIPadding");
+	["_Event1"] = Instance.new("BindableEvent");
+	["_themedColor15"] = Instance.new("StringValue");
+	["_Exit"] = Instance.new("TextButton");
+	["_LocalScript5"] = Instance.new("LocalScript");
+	["_UICorner32"] = Instance.new("UICorner");
+	["_UIPadding23"] = Instance.new("UIPadding");
+	["_UIAspectRatioConstraint"] = Instance.new("UIAspectRatioConstraint");
+	["_themedColor16"] = Instance.new("StringValue");
+	["_UIListLayout10"] = Instance.new("UIListLayout");
+	["_Tip"] = Instance.new("TextLabel");
+	["_UIStroke12"] = Instance.new("UIStroke");
+	["_UIScale6"] = Instance.new("UIScale");
+	["_FloatingButtons"] = Instance.new("Frame");
+	["_FloatingButtons1"] = Instance.new("Frame");
+}
+
+-- Properties:
+
+Converted["_YARHM"].DisplayOrder = 3
+Converted["_YARHM"].IgnoreGuiInset = true
+Converted["_YARHM"].ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+Converted["_YARHM"].ResetOnSpawn = false
+Converted["_YARHM"].ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+Converted["_YARHM"].Name = "ALI_SP_YARHM"
+Converted["_YARHM"].Parent = (gethui and gethui()) or game:GetService("CoreGui")
+
+Converted["_Open"].Font = Enum.Font.Gotham
+Converted["_Open"].Text = "Triple-click this region to open ALI SP."
+Converted["_Open"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Open"].TextScaled = true
+Converted["_Open"].TextSize = 14
+Converted["_Open"].TextTransparency = 1
+Converted["_Open"].TextWrapped = true
+Converted["_Open"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_Open"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Open"].BackgroundTransparency = 1
+Converted["_Open"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Open"].BorderSizePixel = 0
+Converted["_Open"].Position = UDim2.new(0.499372631, 0, 0.06341701, 0)
+Converted["_Open"].Selectable = false
+Converted["_Open"].Size = UDim2.new(0, 493, 0, 50)
+Converted["_Open"].Visible = false
+Converted["_Open"].Name = "Open"
+Converted["_Open"].Parent = Converted["_YARHM"]
+
+Converted["_UICorner"].Parent = Converted["_Open"]
+
+Converted["_UIPadding"].PaddingBottom = UDim.new(0, 10)
+Converted["_UIPadding"].PaddingLeft = UDim.new(0, 20)
+Converted["_UIPadding"].PaddingRight = UDim.new(0, 20)
+Converted["_UIPadding"].PaddingTop = UDim.new(0, 10)
+Converted["_UIPadding"].Parent = Converted["_Open"]
+
+Converted["_DropdownFrameSample"].AnchorPoint = Vector2.new(0.5, 0)
+Converted["_DropdownFrameSample"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_DropdownFrameSample"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_DropdownFrameSample"].BorderSizePixel = 0
+Converted["_DropdownFrameSample"].Size = UDim2.new(0, 108, 0, 239)
+Converted["_DropdownFrameSample"].Visible = false
+Converted["_DropdownFrameSample"].Name = "DropdownFrameSample"
+Converted["_DropdownFrameSample"].Parent = Converted["_YARHM"]
+
+Converted["_UICorner1"].Parent = Converted["_DropdownFrameSample"]
+
+Converted["_UIGradient"].Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(24, 26, 30)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(54, 58, 66))
+}
+Converted["_UIGradient"].Rotation = 68
+Converted["_UIGradient"].Parent = Converted["_DropdownFrameSample"]
+
+Converted["_UIStroke"].Color = Color3.fromRGB(255, 255, 255)
+Converted["_UIStroke"].Thickness = 2
+Converted["_UIStroke"].Parent = Converted["_DropdownFrameSample"]
+
+Converted["_UIGradient1"].Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(90, 95, 105)),
+	ColorSequenceKeypoint.new(0.64, Color3.fromRGB(56, 163, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255))
+}
+Converted["_UIGradient1"].Rotation = -107
+Converted["_UIGradient1"].Parent = Converted["_UIStroke"]
+
+Converted["_ScrollingFrame"].AutomaticCanvasSize = Enum.AutomaticSize.XY
+Converted["_ScrollingFrame"].CanvasSize = UDim2.new(0, 0, 0, 0)
+Converted["_ScrollingFrame"].ScrollBarImageColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_ScrollingFrame"].ScrollBarThickness = 0
+Converted["_ScrollingFrame"].Active = true
+Converted["_ScrollingFrame"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_ScrollingFrame"].BackgroundTransparency = 1
+Converted["_ScrollingFrame"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_ScrollingFrame"].BorderSizePixel = 0
+Converted["_ScrollingFrame"].Size = UDim2.new(1, 0, 1, 0)
+Converted["_ScrollingFrame"].Parent = Converted["_DropdownFrameSample"]
+
+Converted["_UIListLayout"].Padding = UDim.new(0, 5)
+Converted["_UIListLayout"].SortOrder = Enum.SortOrder.LayoutOrder
+Converted["_UIListLayout"].Parent = Converted["_ScrollingFrame"]
+
+Converted["_Sample"].Font = Enum.Font.GothamBold
+Converted["_Sample"].Text = "Option"
+Converted["_Sample"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Sample"].TextScaled = true
+Converted["_Sample"].TextSize = 14
+Converted["_Sample"].TextWrapped = true
+Converted["_Sample"].BackgroundColor3 = Color3.fromRGB(20, 22, 26)
+Converted["_Sample"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Sample"].BorderSizePixel = 0
+Converted["_Sample"].Size = UDim2.new(1, 0, 0, 35)
+Converted["_Sample"].Visible = false
+Converted["_Sample"].Name = "Sample"
+Converted["_Sample"].Parent = Converted["_ScrollingFrame"]
+
+Converted["_UIPadding1"].PaddingBottom = UDim.new(0, 7)
+Converted["_UIPadding1"].PaddingLeft = UDim.new(0, 7)
+Converted["_UIPadding1"].PaddingRight = UDim.new(0, 7)
+Converted["_UIPadding1"].PaddingTop = UDim.new(0, 7)
+Converted["_UIPadding1"].Parent = Converted["_Sample"]
+
+Converted["_UICorner2"].Parent = Converted["_Sample"]
+
+Converted["_UIPadding2"].PaddingBottom = UDim.new(0, 7)
+Converted["_UIPadding2"].PaddingLeft = UDim.new(0, 7)
+Converted["_UIPadding2"].PaddingRight = UDim.new(0, 7)
+Converted["_UIPadding2"].PaddingTop = UDim.new(0, 7)
+Converted["_UIPadding2"].Parent = Converted["_DropdownFrameSample"]
+
+Converted["_themedColor"].Value = "backgroundColorCSQ"
+Converted["_themedColor"].Name = "themedColor"
+Converted["_themedColor"].Parent = Converted["_DropdownFrameSample"]
+
+Converted["_ListButton"].Font = Enum.Font.GothamBold
+Converted["_ListButton"].Text = "Placeholder"
+Converted["_ListButton"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_ListButton"].TextSize = 14
+Converted["_ListButton"].TextWrapped = true
+Converted["_ListButton"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_ListButton"].BackgroundColor3 = Color3.fromRGB(36, 40, 46)
+Converted["_ListButton"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_ListButton"].BorderSizePixel = 0
+Converted["_ListButton"].Position = UDim2.new(0.045, 0, 0.112, 0)
+Converted["_ListButton"].Size = UDim2.new(1, 0, 0, 50)
+Converted["_ListButton"].Visible = false
+Converted["_ListButton"].Name = "ListButton"
+Converted["_ListButton"].Parent = Converted["_YARHM"]
+
+Converted["_UICorner3"].Parent = Converted["_ListButton"]
+
+Converted["_Notifications"].AnchorPoint = Vector2.new(1, 0.5)
+Converted["_Notifications"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Notifications"].BackgroundTransparency = 1
+Converted["_Notifications"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Notifications"].BorderSizePixel = 0
+Converted["_Notifications"].Position = UDim2.new(0.99, 0, 0.5, 0)
+Converted["_Notifications"].Size = UDim2.new(0, 242, 1, 0)
+Converted["_Notifications"].Name = "Notifications"
+Converted["_Notifications"].Parent = Converted["_YARHM"]
+
+Converted["_UIListLayout1"].Padding = UDim.new(0, 10)
+Converted["_UIListLayout1"].HorizontalAlignment = Enum.HorizontalAlignment.Center
+Converted["_UIListLayout1"].SortOrder = Enum.SortOrder.LayoutOrder
+Converted["_UIListLayout1"].VerticalAlignment = Enum.VerticalAlignment.Bottom
+Converted["_UIListLayout1"].Parent = Converted["_Notifications"]
+
+Converted["_UIPadding3"].PaddingBottom = UDim.new(0, 10)
+Converted["_UIPadding3"].PaddingLeft = UDim.new(0, 10)
+Converted["_UIPadding3"].Parent = Converted["_Notifications"]
+
+Converted["_Placeholder"].AnchorPoint = Vector2.new(0.5, 0)
+Converted["_Placeholder"].BackgroundColor3 = Color3.fromRGB(31, 31, 31)
+Converted["_Placeholder"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Placeholder"].BorderSizePixel = 0
+Converted["_Placeholder"].Position = UDim2.new(0.045, 0, 0.112, 0)
+Converted["_Placeholder"].Visible = false
+Converted["_Placeholder"].Name = "Placeholder"
+Converted["_Placeholder"].Parent = Converted["_Notifications"]
+
+Converted["_UICorner4"].Parent = Converted["_Placeholder"]
+
+Converted["_TextLabel"].Font = Enum.Font.Gotham
+Converted["_TextLabel"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel"].TextScaled = true
+Converted["_TextLabel"].TextSize = 14
+Converted["_TextLabel"].TextWrapped = true
+Converted["_TextLabel"].TextXAlignment = Enum.TextXAlignment.Left
+Converted["_TextLabel"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_TextLabel"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel"].BackgroundTransparency = 1
+Converted["_TextLabel"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TextLabel"].BorderSizePixel = 0
+Converted["_TextLabel"].Position = UDim2.new(0.5, 0, 0.5, 0)
+Converted["_TextLabel"].Size = UDim2.new(0.9, 0, 0.8, 0)
+Converted["_TextLabel"].Parent = Converted["_Placeholder"]
+
+Converted["_TextBoxPlaceholder"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextBoxPlaceholder"].BackgroundTransparency = 1
+Converted["_TextBoxPlaceholder"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TextBoxPlaceholder"].BorderSizePixel = 0
+Converted["_TextBoxPlaceholder"].Size = UDim2.new(1, 0, 0, 50)
+Converted["_TextBoxPlaceholder"].Visible = false
+Converted["_TextBoxPlaceholder"].Name = "TextBoxPlaceholder"
+Converted["_TextBoxPlaceholder"].Parent = Converted["_YARHM"]
+
+Converted["_UIListLayout2"].Padding = UDim.new(0, 5)
+Converted["_UIListLayout2"].FillDirection = Enum.FillDirection.Horizontal
+Converted["_UIListLayout2"].HorizontalAlignment = Enum.HorizontalAlignment.Center
+Converted["_UIListLayout2"].Parent = Converted["_TextBoxPlaceholder"]
+
+Converted["_TextButton"].Font = Enum.Font.GothamBold
+Converted["_TextButton"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextButton"].TextScaled = true
+Converted["_TextButton"].TextSize = 14
+Converted["_TextButton"].TextWrapped = true
+Converted["_TextButton"].BackgroundColor3 = Color3.fromRGB(22, 24, 28)
+Converted["_TextButton"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TextButton"].BorderSizePixel = 0
+Converted["_TextButton"].Position = UDim2.new(0.292, 0, 1.68, 0)
+Converted["_TextButton"].Size = UDim2.new(0, 50, 0, 50)
+Converted["_TextButton"].Parent = Converted["_TextBoxPlaceholder"]
+
+Converted["_UICorner5"].Parent = Converted["_TextButton"]
+
+Converted["_UIPadding4"].PaddingBottom = UDim.new(0, 5)
+Converted["_UIPadding4"].PaddingLeft = UDim.new(0, 5)
+Converted["_UIPadding4"].PaddingRight = UDim.new(0, 5)
+Converted["_UIPadding4"].PaddingTop = UDim.new(0, 5)
+Converted["_UIPadding4"].Parent = Converted["_TextButton"]
+
+Converted["_TextBox"].Font = Enum.Font.Gotham
+Converted["_TextBox"].PlaceholderText = "Placeholder"
+Converted["_TextBox"].Text = ""
+Converted["_TextBox"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextBox"].TextSize = 14
+Converted["_TextBox"].TextWrapped = true
+Converted["_TextBox"].BackgroundColor3 = Color3.fromRGB(22, 24, 28)
+Converted["_TextBox"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TextBox"].BorderSizePixel = 0
+Converted["_TextBox"].Size = UDim2.new(0.8, 0, 0, 50)
+Converted["_TextBox"].Parent = Converted["_TextBoxPlaceholder"]
+
+Converted["_UICorner6"].Parent = Converted["_TextBox"]
+
+Converted["_FloatingButton"].Font = Enum.Font.GothamBold
+Converted["_FloatingButton"].Text = "ALI SP"
+Converted["_FloatingButton"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_FloatingButton"].TextScaled = true
+Converted["_FloatingButton"].TextSize = 14
+Converted["_FloatingButton"].TextWrapped = true
+Converted["_FloatingButton"].AutoButtonColor = false
+Converted["_FloatingButton"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_FloatingButton"].BackgroundColor3 = Color3.fromRGB(24, 27, 32)
+Converted["_FloatingButton"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_FloatingButton"].BorderSizePixel = 0
+Converted["_FloatingButton"].ClipsDescendants = true
+Converted["_FloatingButton"].Position = UDim2.new(0, 125, 0, 40)
+Converted["_FloatingButton"].Size = UDim2.new(0, 50, 0, 100)
+Converted["_FloatingButton"].Visible = false
+Converted["_FloatingButton"].Name = "FloatingButton"
+Converted["_FloatingButton"].Parent = Converted["_YARHM"]
+
+Converted["_UIPadding5"].PaddingBottom = UDim.new(0, 5)
+Converted["_UIPadding5"].PaddingLeft = UDim.new(0, 5)
+Converted["_UIPadding5"].PaddingRight = UDim.new(0, 5)
+Converted["_UIPadding5"].PaddingTop = UDim.new(0, 5)
+Converted["_UIPadding5"].Parent = Converted["_FloatingButton"]
+
+Converted["_UICorner7"].Parent = Converted["_FloatingButton"]
+
+Converted["_UIStroke1"].ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+Converted["_UIStroke1"].Color = Color3.fromRGB(56, 163, 255)
+Converted["_UIStroke1"].Parent = Converted["_FloatingButton"]
+
+Converted["_Lock"].Font = Enum.Font.Gotham
+Converted["_Lock"].Text = "🔒"
+Converted["_Lock"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Lock"].TextScaled = true
+Converted["_Lock"].TextSize = 14
+Converted["_Lock"].TextWrapped = true
+Converted["_Lock"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_Lock"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Lock"].BackgroundTransparency = 1
+Converted["_Lock"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Lock"].BorderSizePixel = 0
+Converted["_Lock"].Position = UDim2.new(1, -10, 1, -10)
+Converted["_Lock"].Size = UDim2.new(0, 20, 0, 20)
+Converted["_Lock"].ZIndex = 999999999
+Converted["_Lock"].Name = "Lock"
+Converted["_Lock"].Parent = Converted["_FloatingButton"]
+
+Converted["_UIScale"].Scale = 1e-7
+Converted["_UIScale"].Parent = Converted["_Lock"]
+
+Converted["_Ripple"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_Ripple"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Ripple"].BackgroundTransparency = 1
+Converted["_Ripple"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Ripple"].BorderSizePixel = 0
+Converted["_Ripple"].Size = UDim2.new(0, 100, 0, 100)
+Converted["_Ripple"].Name = "Ripple"
+Converted["_Ripple"].Parent = Converted["_FloatingButton"]
+
+Converted["_UICorner8"].CornerRadius = UDim.new(1, 0)
+Converted["_UICorner8"].Parent = Converted["_Ripple"]
+
+Converted["_UIScale1"].Parent = Converted["_FloatingButton"]
+
+Converted["_Dropdown"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Dropdown"].BackgroundTransparency = 1
+Converted["_Dropdown"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Dropdown"].BorderSizePixel = 0
+Converted["_Dropdown"].Size = UDim2.new(1, 0, 0, 35)
+Converted["_Dropdown"].Visible = false
+Converted["_Dropdown"].Name = "Dropdown"
+Converted["_Dropdown"].Parent = Converted["_YARHM"]
+
+Converted["_TextLabel1"].Font = Enum.Font.GothamBold
+Converted["_TextLabel1"].Text = "Select location"
+Converted["_TextLabel1"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel1"].TextScaled = true
+Converted["_TextLabel1"].TextSize = 14
+Converted["_TextLabel1"].TextWrapped = true
+Converted["_TextLabel1"].TextXAlignment = Enum.TextXAlignment.Left
+Converted["_TextLabel1"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel1"].BackgroundTransparency = 1
+Converted["_TextLabel1"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TextLabel1"].BorderSizePixel = 0
+Converted["_TextLabel1"].Size = UDim2.new(0.7, 0, 1, 0)
+Converted["_TextLabel1"].Parent = Converted["_Dropdown"]
+
+Converted["_UIListLayout3"].Padding = UDim.new(0, 15)
+Converted["_UIListLayout3"].FillDirection = Enum.FillDirection.Horizontal
+Converted["_UIListLayout3"].HorizontalAlignment = Enum.HorizontalAlignment.Center
+Converted["_UIListLayout3"].SortOrder = Enum.SortOrder.LayoutOrder
+Converted["_UIListLayout3"].Parent = Converted["_Dropdown"]
+
+Converted["_UIPadding6"].PaddingLeft = UDim.new(0.07, 0)
+Converted["_UIPadding6"].PaddingRight = UDim.new(0.07, 0)
+Converted["_UIPadding6"].Parent = Converted["_Dropdown"]
+
+Converted["_Frame"].Font = Enum.Font.GothamBold
+Converted["_Frame"].Text = "Select..."
+Converted["_Frame"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Frame"].TextScaled = true
+Converted["_Frame"].TextWrapped = true
+Converted["_Frame"].Active = false
+Converted["_Frame"].BackgroundColor3 = Color3.fromRGB(31, 34, 40)
+Converted["_Frame"].BackgroundTransparency = 0
+Converted["_Frame"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Frame"].BorderSizePixel = 0
+Converted["_Frame"].Selectable = false
+Converted["_Frame"].Size = UDim2.new(0.4, 0, 1, 0)
+Converted["_Frame"].Name = "Frame"
+Converted["_Frame"].Parent = Converted["_Dropdown"]
+
+Converted["_UIPadding7"].PaddingBottom = UDim.new(0, 7)
+Converted["_UIPadding7"].PaddingLeft = UDim.new(0, 7)
+Converted["_UIPadding7"].PaddingRight = UDim.new(0, 7)
+Converted["_UIPadding7"].PaddingTop = UDim.new(0, 7)
+Converted["_UIPadding7"].Parent = Converted["_Frame"]
+
+Converted["_UICorner9"].Parent = Converted["_Frame"]
+
+Converted["_AddCustomModule"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_AddCustomModule"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_AddCustomModule"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_AddCustomModule"].BorderSizePixel = 0
+Converted["_AddCustomModule"].ClipsDescendants = true
+Converted["_AddCustomModule"].Position = UDim2.new(0.5, 0, -0.5, 0)
+Converted["_AddCustomModule"].Size = UDim2.new(0, 440, 0, 268)
+Converted["_AddCustomModule"].ZIndex = 3
+Converted["_AddCustomModule"].Name = "AddCustomModule"
+Converted["_AddCustomModule"].Parent = Converted["_YARHM"]
+
+Converted["_UICorner10"].Parent = Converted["_AddCustomModule"]
+
+Converted["_UIStroke2"].Color = Color3.fromRGB(255, 255, 255)
+Converted["_UIStroke2"].Thickness = 2
+Converted["_UIStroke2"].Parent = Converted["_AddCustomModule"]
+
+Converted["_UIGradient2"].Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(53, 53, 53)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(56, 163, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(48, 48, 48))
+}
+Converted["_UIGradient2"].Rotation = 62
+Converted["_UIGradient2"].Parent = Converted["_UIStroke2"]
+
+Converted["_UIGradient3"].Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 22, 26)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(54, 58, 66))
+}
+Converted["_UIGradient3"].Rotation = 68
+Converted["_UIGradient3"].Parent = Converted["_AddCustomModule"]
+
+Converted["_UIScale2"].Parent = Converted["_AddCustomModule"]
+
+Converted["_TextLabel2"].Font = Enum.Font.GothamBold
+Converted["_TextLabel2"].Text = "Add a module"
+Converted["_TextLabel2"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel2"].TextScaled = true
+Converted["_TextLabel2"].TextSize = 14
+Converted["_TextLabel2"].TextWrapped = true
+Converted["_TextLabel2"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_TextLabel2"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel2"].BackgroundTransparency = 1
+Converted["_TextLabel2"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TextLabel2"].BorderSizePixel = 0
+Converted["_TextLabel2"].Position = UDim2.new(0.352, 0, 0.134, 0)
+Converted["_TextLabel2"].Size = UDim2.new(0.619, 0, 0.126, 0)
+Converted["_TextLabel2"].Parent = Converted["_AddCustomModule"]
+
+Converted["_TextBox1"].ClearTextOnFocus = false
+Converted["_TextBox1"].Font = Enum.Font.Gotham
+Converted["_TextBox1"].PlaceholderText = "Custom module link"
+Converted["_TextBox1"].Text = ""
+Converted["_TextBox1"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextBox1"].TextScaled = true
+Converted["_TextBox1"].TextSize = 14
+Converted["_TextBox1"].TextWrapped = true
+Converted["_TextBox1"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_TextBox1"].BackgroundColor3 = Color3.fromRGB(22, 24, 28)
+Converted["_TextBox1"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TextBox1"].BorderSizePixel = 0
+Converted["_TextBox1"].Position = UDim2.new(0.5, 0, 0.5, 0)
+Converted["_TextBox1"].Size = UDim2.new(0.805, 0, 0.545, 0)
+Converted["_TextBox1"].Parent = Converted["_AddCustomModule"]
+
+Converted["_UICorner11"].Parent = Converted["_TextBox1"]
+
+Converted["_UIPadding8"].PaddingBottom = UDim.new(0, 10)
+Converted["_UIPadding8"].PaddingLeft = UDim.new(0, 10)
+Converted["_UIPadding8"].PaddingRight = UDim.new(0, 10)
+Converted["_UIPadding8"].PaddingTop = UDim.new(0, 10)
+Converted["_UIPadding8"].Parent = Converted["_TextBox1"]
+
+Converted["_TextLabel3"].Font = Enum.Font.GothamBold
+Converted["_TextLabel3"].Text = "ONLY ADD MODULES YOU TRUST!"
+Converted["_TextLabel3"].TextColor3 = Color3.fromRGB(255, 0, 0)
+Converted["_TextLabel3"].TextScaled = true
+Converted["_TextLabel3"].TextSize = 14
+Converted["_TextLabel3"].TextWrapped = true
+Converted["_TextLabel3"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_TextLabel3"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel3"].BackgroundTransparency = 1
+Converted["_TextLabel3"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TextLabel3"].BorderSizePixel = 0
+Converted["_TextLabel3"].Position = UDim2.new(0.5, 0, 0.834, 0)
+Converted["_TextLabel3"].Size = UDim2.new(0.619, 0, 0.055, 0)
+Converted["_TextLabel3"].Parent = Converted["_AddCustomModule"]
+
+Converted["_Add"].Font = Enum.Font.GothamBold
+Converted["_Add"].Text = "Add"
+Converted["_Add"].TextColor3 = Color3.fromRGB(34, 197, 94)
+Converted["_Add"].TextScaled = true
+Converted["_Add"].TextSize = 14
+Converted["_Add"].TextWrapped = true
+Converted["_Add"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_Add"].BackgroundColor3 = Color3.fromRGB(35, 39, 46)
+Converted["_Add"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Add"].BorderSizePixel = 0
+Converted["_Add"].Position = UDim2.new(0.108, 0, 0.927, 0)
+Converted["_Add"].Size = UDim2.new(0.163, 0, 0.086, 0)
+Converted["_Add"].Name = "Add"
+Converted["_Add"].Parent = Converted["_AddCustomModule"]
+
+Converted["_UICorner12"].Parent = Converted["_Add"]
+
+Converted["_UIPadding9"].PaddingBottom = UDim.new(0, 5)
+Converted["_UIPadding9"].PaddingLeft = UDim.new(0, 5)
+Converted["_UIPadding9"].PaddingRight = UDim.new(0, 5)
+Converted["_UIPadding9"].PaddingTop = UDim.new(0, 5)
+Converted["_UIPadding9"].Parent = Converted["_Add"]
+
+Converted["_UIStroke3"].ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+Converted["_UIStroke3"].Color = Color3.fromRGB(34, 197, 94)
+Converted["_UIStroke3"].Parent = Converted["_Add"]
+
+Converted["_Cancel"].Font = Enum.Font.GothamBold
+Converted["_Cancel"].Text = "Cancel"
+Converted["_Cancel"].TextColor3 = Color3.fromRGB(220, 48, 56)
+Converted["_Cancel"].TextScaled = true
+Converted["_Cancel"].TextSize = 14
+Converted["_Cancel"].TextWrapped = true
+Converted["_Cancel"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_Cancel"].BackgroundColor3 = Color3.fromRGB(35, 39, 46)
+Converted["_Cancel"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Cancel"].BorderSizePixel = 0
+Converted["_Cancel"].Position = UDim2.new(0.9, 0, 0.931, 0)
+Converted["_Cancel"].Size = UDim2.new(0.163, 0, 0.086, 0)
+Converted["_Cancel"].Name = "Cancel"
+Converted["_Cancel"].Parent = Converted["_AddCustomModule"]
+
+Converted["_UICorner13"].Parent = Converted["_Cancel"]
+
+Converted["_UIPadding10"].PaddingBottom = UDim.new(0, 5)
+Converted["_UIPadding10"].PaddingLeft = UDim.new(0, 5)
+Converted["_UIPadding10"].PaddingRight = UDim.new(0, 5)
+Converted["_UIPadding10"].PaddingTop = UDim.new(0, 5)
+Converted["_UIPadding10"].Parent = Converted["_Cancel"]
+
+Converted["_UIStroke4"].ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+Converted["_UIStroke4"].Color = Color3.fromRGB(220, 48, 56)
+Converted["_UIStroke4"].Parent = Converted["_Cancel"]
+
+Converted["_themedColor1"].Value = "backgroundColorCSQ"
+Converted["_themedColor1"].Name = "themedColor"
+Converted["_themedColor1"].Parent = Converted["_AddCustomModule"]
+
+Converted["_Menu"].AnchorPoint = Vector2.new(0.5, 0)
+Converted["_Menu"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Menu"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Menu"].BorderSizePixel = 0
+Converted["_Menu"].Position = UDim2.new(0.5, 0, 0.05, 0)
+Converted["_Menu"].Size = UDim2.new(0, 441, 0, 268)
+Converted["_Menu"].Name = "Menu"
+Converted["_Menu"].Parent = Converted["_YARHM"]
+
+Converted["_UICorner14"].CornerRadius = UDim.new(0, 16)
+Converted["_UICorner14"].Parent = Converted["_Menu"]
+
+Converted["_UIStroke5"].Color = Color3.fromRGB(255, 255, 255)
+Converted["_UIStroke5"].Thickness = 2
+Converted["_UIStroke5"].Parent = Converted["_Menu"]
+
+Converted["_UIGradient4"].Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(53, 53, 53)),
+	ColorSequenceKeypoint.new(0.2, Color3.fromRGB(56, 163, 255)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(220, 48, 56)),
+	ColorSequenceKeypoint.new(0.8, Color3.fromRGB(34, 197, 94)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(48, 48, 48))
+}
+Converted["_UIGradient4"].Rotation = 180
+Converted["_UIGradient4"].Parent = Converted["_UIStroke5"]
+
+Converted["_HubCredits"].Font = Enum.Font.GothamBold
+Converted["_HubCredits"].Text = "ALI SP by مطور علاوي 👾"
+Converted["_HubCredits"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_HubCredits"].TextScaled = true
+Converted["_HubCredits"].TextSize = 14
+Converted["_HubCredits"].TextTransparency = 0.5
+Converted["_HubCredits"].TextWrapped = true
+Converted["_HubCredits"].TextXAlignment = Enum.TextXAlignment.Right
+Converted["_HubCredits"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_HubCredits"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_HubCredits"].BackgroundTransparency = 1
+Converted["_HubCredits"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_HubCredits"].BorderSizePixel = 0
+Converted["_HubCredits"].Position = UDim2.new(0.786, 0, 0.16, 0)
+Converted["_HubCredits"].Size = UDim2.new(0.316, 0, 0.058, 0)
+Converted["_HubCredits"].Visible = false
+Converted["_HubCredits"].Name = "HubCredits"
+Converted["_HubCredits"].Parent = Converted["_Menu"]
+
+Converted["_HubDesc"].Font = Enum.Font.GothamBold
+Converted["_HubDesc"].Text = "brookhaven hub menu"
+Converted["_HubDesc"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_HubDesc"].TextSize = 14
+Converted["_HubDesc"].TextWrapped = true
+Converted["_HubDesc"].TextXAlignment = Enum.TextXAlignment.Right
+Converted["_HubDesc"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_HubDesc"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_HubDesc"].BackgroundTransparency = 1
+Converted["_HubDesc"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_HubDesc"].BorderSizePixel = 0
+Converted["_HubDesc"].Position = UDim2.new(0.709, 0, 0.116, 0)
+Converted["_HubDesc"].Size = UDim2.new(0.47, 0, 0.082, 0)
+Converted["_HubDesc"].Name = "HubDesc"
+Converted["_HubDesc"].Parent = Converted["_Menu"]
+
+Converted["_HubName"].Font = Enum.Font.GothamBold
+Converted["_HubName"].RichText = true
+Converted["_HubName"].Text = "ALI SP "
+Converted["_HubName"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_HubName"].TextScaled = true
+Converted["_HubName"].TextSize = 14
+Converted["_HubName"].TextWrapped = true
+Converted["_HubName"].TextXAlignment = Enum.TextXAlignment.Left
+Converted["_HubName"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_HubName"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_HubName"].BackgroundTransparency = 1
+Converted["_HubName"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_HubName"].BorderSizePixel = 0
+Converted["_HubName"].Position = UDim2.new(0.186, 0, 0.112, 0)
+Converted["_HubName"].Size = UDim2.new(0.26, 0, 0.082, 0)
+Converted["_HubName"].Name = "HubName"
+Converted["_HubName"].Parent = Converted["_Menu"]
+
+Converted["_CanvasGroup"].GroupTransparency = 1
+Converted["_CanvasGroup"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_CanvasGroup"].BackgroundColor3 = Color3.fromRGB(24, 27, 32)
+Converted["_CanvasGroup"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_CanvasGroup"].BorderSizePixel = 0
+Converted["_CanvasGroup"].Interactable = false
+Converted["_CanvasGroup"].Position = UDim2.new(0.5, 0, 0.5, 0)
+Converted["_CanvasGroup"].Size = UDim2.new(1, 0, 1, 0)
+Converted["_CanvasGroup"].Visible = false
+Converted["_CanvasGroup"].ZIndex = 999999998
+Converted["_CanvasGroup"].Parent = Converted["_Menu"]
+
+Converted["_UICorner15"].CornerRadius = UDim.new(0, 16)
+Converted["_UICorner15"].Parent = Converted["_CanvasGroup"]
+
+Converted["_ImageLabel"].Image = "rbxassetid://17864987433"
+Converted["_ImageLabel"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_ImageLabel"].BackgroundColor3 = Color3.fromRGB(24, 27, 32)
+Converted["_ImageLabel"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_ImageLabel"].BorderSizePixel = 0
+Converted["_ImageLabel"].Position = UDim2.new(0.5, 0, 0.5, 0)
+Converted["_ImageLabel"].Size = UDim2.new(0, 50, 0, 50)
+Converted["_ImageLabel"].Visible = false
+Converted["_ImageLabel"].ZIndex = 3
+Converted["_ImageLabel"].Parent = Converted["_CanvasGroup"]
+
+Converted["_Opener"].Font = Enum.Font.GothamBold
+Converted["_Opener"].Text = ""
+Converted["_Opener"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Opener"].TextSize = 14
+Converted["_Opener"].AutoButtonColor = false
+Converted["_Opener"].BackgroundColor3 = Color3.fromRGB(24, 27, 32)
+Converted["_Opener"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Opener"].BorderSizePixel = 0
+Converted["_Opener"].Size = UDim2.new(1, 0, 1, 0)
+Converted["_Opener"].Name = "Opener"
+Converted["_Opener"].Parent = Converted["_CanvasGroup"]
+
+Converted["_TextLabel4"].Font = Enum.Font.GothamBold
+Converted["_TextLabel4"].Text = "ALI SP Brookhaven Hub"
+Converted["_TextLabel4"].TextColor3 = Color3.fromRGB(56, 163, 255)
+Converted["_TextLabel4"].TextScaled = true
+Converted["_TextLabel4"].TextSize = 14
+Converted["_TextLabel4"].TextWrapped = true
+Converted["_TextLabel4"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel4"].BackgroundTransparency = 1
+Converted["_TextLabel4"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TextLabel4"].BorderSizePixel = 0
+Converted["_TextLabel4"].Position = UDim2.new(0.204, 0, 0.448, 0)
+Converted["_TextLabel4"].Size = UDim2.new(0, 260, 0, 27)
+Converted["_TextLabel4"].ZIndex = 3
+Converted["_TextLabel4"].Parent = Converted["_CanvasGroup"]
+
+Converted["_CloseArea"].Text = ""
+Converted["_CloseArea"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_CloseArea"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_CloseArea"].BackgroundTransparency = 1
+Converted["_CloseArea"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_CloseArea"].BorderSizePixel = 0
+Converted["_CloseArea"].Position = UDim2.new(0.5, 0, 0.003, 0)
+Converted["_CloseArea"].Size = UDim2.new(0.327, 0, 0.184, 0)
+Converted["_CloseArea"].Name = "CloseArea"
+Converted["_CloseArea"].Parent = Converted["_Menu"]
+
+Converted["_Frame1"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_Frame1"].BackgroundColor3 = Color3.fromRGB(56, 163, 255)
+Converted["_Frame1"].BackgroundTransparency = 0.55
+Converted["_Frame1"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Frame1"].BorderSizePixel = 0
+Converted["_Frame1"].Position = UDim2.new(0.5, 0, 0.7, 0)
+Converted["_Frame1"].Size = UDim2.new(0.7, 0, 0.1, 0)
+Converted["_Frame1"].Parent = Converted["_CloseArea"]
+
+Converted["_UICorner16"].CornerRadius = UDim.new(0, 9999)
+Converted["_UICorner16"].Parent = Converted["_Frame1"]
+
+Converted["_themedColor2"].Value = "accentColor"
+Converted["_themedColor2"].Name = "themedColor"
+Converted["_themedColor2"].Parent = Converted["_Frame1"]
+
+Converted["_TextLabel5"].Font = Enum.Font.GothamBold
+Converted["_TextLabel5"].Text = "Tap here to minimize."
+Converted["_TextLabel5"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel5"].TextSize = 14
+Converted["_TextLabel5"].TextWrapped = true
+Converted["_TextLabel5"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_TextLabel5"].BackgroundColor3 = Color3.fromRGB(16, 18, 22)
+Converted["_TextLabel5"].BackgroundTransparency = 0.35
+Converted["_TextLabel5"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TextLabel5"].BorderSizePixel = 0
+Converted["_TextLabel5"].Position = UDim2.new(0.5, 0, 0.68, 0)
+Converted["_TextLabel5"].Size = UDim2.new(1.4, 0, 0.74, 0)
+Converted["_TextLabel5"].Parent = Converted["_CloseArea"]
+
+Converted["_UICorner17"].Parent = Converted["_TextLabel5"]
+
+Converted["_AllowForSpring"].Name = "AllowForSpring"
+Converted["_AllowForSpring"].Parent = Converted["_CloseArea"]
+
+Converted["_themedColor3"].Value = "backgroundColorCSQ"
+Converted["_themedColor3"].Name = "themedColor"
+Converted["_themedColor3"].Parent = Converted["_Menu"]
+
+Converted["_UIGradient5"].Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(16, 18, 22)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(44, 48, 56))
+}
+Converted["_UIGradient5"].Offset = Vector2.new(0, 0.5)
+Converted["_UIGradient5"].Rotation = 68
+Converted["_UIGradient5"].Parent = Converted["_Menu"]
+
+Converted["_Area"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_Area"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Area"].BackgroundTransparency = 1
+Converted["_Area"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Area"].BorderSizePixel = 0
+Converted["_Area"].Position = UDim2.new(0.66, 0, 0.606, 0)
+Converted["_Area"].Size = UDim2.new(0.644, 0, 0.784, 0)
+Converted["_Area"].Name = "Area"
+Converted["_Area"].Parent = Converted["_Menu"]
+
+Converted["_Area1"].AutomaticCanvasSize = Enum.AutomaticSize.Y
+Converted["_Area1"].CanvasSize = UDim2.new(0, 0, 0, 0)
+Converted["_Area1"].ScrollBarThickness = 0
+Converted["_Area1"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_Area1"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Area1"].BackgroundTransparency = 1
+Converted["_Area1"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Area1"].BorderSizePixel = 0
+Converted["_Area1"].Position = UDim2.new(0.5, 0, 0.5, 0)
+Converted["_Area1"].Selectable = false
+Converted["_Area1"].Size = UDim2.new(1, 0, 1, 0)
+Converted["_Area1"].Name = "Area"
+Converted["_Area1"].Parent = Converted["_Area"]
+
+Converted["_TextLabel6"].Font = Enum.Font.GothamBold
+Converted["_TextLabel6"].Text = "ALI SP Brookhaven Ready!"
+Converted["_TextLabel6"].TextColor3 = Color3.fromRGB(34, 197, 94)
+Converted["_TextLabel6"].TextSize = 14
+Converted["_TextLabel6"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_TextLabel6"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel6"].BackgroundTransparency = 1
+Converted["_TextLabel6"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TextLabel6"].BorderSizePixel = 0
+Converted["_TextLabel6"].Position = UDim2.new(0.492, 0, 0.464, 0)
+Converted["_TextLabel6"].Size = UDim2.new(0, 200, 0, 50)
+Converted["_TextLabel6"].Parent = Converted["_Area1"]
+
+Converted["_TextLabel7"].Font = Enum.Font.GothamBold
+Converted["_TextLabel7"].Text = "ALI SP"
+Converted["_TextLabel7"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel7"].TextScaled = true
+Converted["_TextLabel7"].TextSize = 14
+Converted["_TextLabel7"].TextWrapped = true
+Converted["_TextLabel7"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_TextLabel7"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel7"].BackgroundTransparency = 1
+Converted["_TextLabel7"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TextLabel7"].BorderSizePixel = 0
+Converted["_TextLabel7"].Position = UDim2.new(0.491, 0, 0.364, 0)
+Converted["_TextLabel7"].Size = UDim2.new(0, 135, 0, 33)
+Converted["_TextLabel7"].Parent = Converted["_Area1"]
+
+Converted["_UICorner18"].Parent = Converted["_Area"]
+
+Converted["_List"].AnchorPoint = Vector2.new(0, 0.5)
+Converted["_List"].BackgroundColor3 = Color3.fromRGB(22, 24, 28)
+Converted["_List"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_List"].BorderSizePixel = 0
+Converted["_List"].Position = UDim2.new(0, 0, 0.607, 0)
+Converted["_List"].Size = UDim2.new(0.315, 0, 0.785, 0)
+Converted["_List"].Name = "List"
+Converted["_List"].Parent = Converted["_Menu"]
+
+Converted["_UICorner19"].CornerRadius = UDim.new(0, 16)
+Converted["_UICorner19"].Parent = Converted["_List"]
+
+Converted["_ScrollingFrame1"].AutomaticCanvasSize = Enum.AutomaticSize.Y
+Converted["_ScrollingFrame1"].CanvasSize = UDim2.new(0, 0, 0, 0)
+Converted["_ScrollingFrame1"].ScrollBarThickness = 2
+Converted["_ScrollingFrame1"].VerticalScrollBarPosition = Enum.VerticalScrollBarPosition.Left
+Converted["_ScrollingFrame1"].Active = true
+Converted["_ScrollingFrame1"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_ScrollingFrame1"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_ScrollingFrame1"].BackgroundTransparency = 1
+Converted["_ScrollingFrame1"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_ScrollingFrame1"].BorderSizePixel = 0
+Converted["_ScrollingFrame1"].Position = UDim2.new(0.478, 0, 0.409, 0)
+Converted["_ScrollingFrame1"].Size = UDim2.new(1, 0, 0.795, 0)
+Converted["_ScrollingFrame1"].Parent = Converted["_List"]
+
+Converted["_UIListLayout4"].Padding = UDim.new(0, 3)
+Converted["_UIListLayout4"].HorizontalAlignment = Enum.HorizontalAlignment.Center
+Converted["_UIListLayout4"].SortOrder = Enum.SortOrder.LayoutOrder
+Converted["_UIListLayout4"].Parent = Converted["_ScrollingFrame1"]
+
+Converted["_UIPadding11"].PaddingLeft = UDim.new(0, 4)
+Converted["_UIPadding11"].Parent = Converted["_ScrollingFrame1"]
+
+Converted["_UIPadding12"].PaddingBottom = UDim.new(0, 10)
+Converted["_UIPadding12"].PaddingLeft = UDim.new(0, 10)
+Converted["_UIPadding12"].PaddingRight = UDim.new(0, 10)
+Converted["_UIPadding12"].PaddingTop = UDim.new(0, 10)
+Converted["_UIPadding12"].Parent = Converted["_List"]
+
+Converted["_UIStroke6"].Color = Color3.fromRGB(255, 255, 255)
+Converted["_UIStroke6"].Thickness = 0
+Converted["_UIStroke6"].Parent = Converted["_List"]
+
+Converted["_UIGradient6"].Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(90, 95, 105)),
+	ColorSequenceKeypoint.new(0.64, Color3.fromRGB(56, 163, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255))
+}
+Converted["_UIGradient6"].Rotation = -44
+Converted["_UIGradient6"].Parent = Converted["_UIStroke6"]
+
+Converted["_AddCustomModule1"].Font = Enum.Font.GothamBold
+Converted["_AddCustomModule1"].Text = "+"
+Converted["_AddCustomModule1"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_AddCustomModule1"].TextScaled = true
+Converted["_AddCustomModule1"].TextSize = 14
+Converted["_AddCustomModule1"].TextWrapped = true
+Converted["_AddCustomModule1"].AnchorPoint = Vector2.new(1, 1)
+Converted["_AddCustomModule1"].BackgroundColor3 = Color3.fromRGB(36, 40, 46)
+Converted["_AddCustomModule1"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_AddCustomModule1"].BorderSizePixel = 0
+Converted["_AddCustomModule1"].Position = UDim2.new(1, 0, 1, 0)
+Converted["_AddCustomModule1"].Size = UDim2.new(0.216, 0, 0.143, 0)
+Converted["_AddCustomModule1"].Visible = true
+Converted["_AddCustomModule1"].Name = "AddCustomModule"
+Converted["_AddCustomModule1"].Parent = Converted["_List"]
+
+Converted["_UICorner20"].Parent = Converted["_AddCustomModule1"]
+
+Converted["_UIPadding13"].PaddingLeft = UDim.new(0, 1)
+Converted["_UIPadding13"].Parent = Converted["_AddCustomModule1"]
+
+Converted["_UIStroke7"].ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+Converted["_UIStroke7"].Color = Color3.fromRGB(56, 163, 255)
+Converted["_UIStroke7"].Parent = Converted["_AddCustomModule1"]
+
+Converted["_themedColor4"].Value = "secondaryColor"
+Converted["_themedColor4"].Name = "themedColor"
+Converted["_themedColor4"].Parent = Converted["_UIStroke7"]
+
+Converted["_themedColor5"].Value = "primaryColor"
+Converted["_themedColor5"].Name = "themedColor"
+Converted["_themedColor5"].Parent = Converted["_AddCustomModule1"]
+
+Converted["_themedColor6"].Value = "primaryColor"
+Converted["_themedColor6"].Name = "themedColor"
+Converted["_themedColor6"].Parent = Converted["_List"]
+
+Converted["_UIScale3"].Parent = Converted["_Menu"]
+
+Converted["_Stub"].BackgroundColor3 = Color3.fromRGB(22, 24, 28)
+Converted["_Stub"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Stub"].BorderSizePixel = 0
+Converted["_Stub"].Position = UDim2.new(0, 0, 0.214, 0)
+Converted["_Stub"].Size = UDim2.new(0.034, 0, 0.056, 0)
+Converted["_Stub"].ZIndex = -9999
+Converted["_Stub"].Name = "Stub"
+Converted["_Stub"].Parent = Converted["_Menu"]
+
+Converted["_themedColor7"].Value = "primaryColor"
+Converted["_themedColor7"].Name = "themedColor"
+Converted["_themedColor7"].Parent = Converted["_Stub"]
+
+Converted["_Stub1"].AnchorPoint = Vector2.new(1, 1)
+Converted["_Stub1"].BackgroundColor3 = Color3.fromRGB(22, 24, 28)
+Converted["_Stub1"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Stub1"].BorderSizePixel = 0
+Converted["_Stub1"].Position = UDim2.new(0.315, 0, 1, 0)
+Converted["_Stub1"].Size = UDim2.new(0.045, 0, 0.075, 0)
+Converted["_Stub1"].ZIndex = -9999
+Converted["_Stub1"].Name = "Stub"
+Converted["_Stub1"].Parent = Converted["_Menu"]
+
+Converted["_themedColor8"].Value = "primaryColor"
+Converted["_themedColor8"].Name = "themedColor"
+Converted["_themedColor8"].Parent = Converted["_Stub1"]
+
+Converted["_Toggle"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Toggle"].BackgroundTransparency = 1
+Converted["_Toggle"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Toggle"].BorderSizePixel = 0
+Converted["_Toggle"].Size = UDim2.new(1, 0, 0, 35)
+Converted["_Toggle"].Visible = false
+Converted["_Toggle"].Name = "Toggle"
+Converted["_Toggle"].Parent = Converted["_YARHM"]
+
+Converted["_TextLabel8"].Font = Enum.Font.GothamBold
+Converted["_TextLabel8"].Text = "Toggle option"
+Converted["_TextLabel8"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel8"].TextScaled = true
+Converted["_TextLabel8"].TextSize = 14
+Converted["_TextLabel8"].TextWrapped = true
+Converted["_TextLabel8"].TextXAlignment = Enum.TextXAlignment.Left
+Converted["_TextLabel8"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel8"].BackgroundTransparency = 1
+Converted["_TextLabel8"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TextLabel8"].BorderSizePixel = 0
+Converted["_TextLabel8"].Size = UDim2.new(0.7, 0, 0, 25)
+Converted["_TextLabel8"].Parent = Converted["_Toggle"]
+
+Converted["_UIListLayout5"].Padding = UDim.new(0, 25)
+Converted["_UIListLayout5"].FillDirection = Enum.FillDirection.Horizontal
+Converted["_UIListLayout5"].HorizontalAlignment = Enum.HorizontalAlignment.Center
+Converted["_UIListLayout5"].SortOrder = Enum.SortOrder.LayoutOrder
+Converted["_UIListLayout5"].VerticalAlignment = Enum.VerticalAlignment.Center
+Converted["_UIListLayout5"].Parent = Converted["_Toggle"]
+
+Converted["_Frame2"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Frame2"].BackgroundTransparency = 1
+Converted["_Frame2"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Frame2"].BorderSizePixel = 0
+Converted["_Frame2"].Size = UDim2.new(0.2, 0, 1, 0)
+Converted["_Frame2"].Parent = Converted["_Toggle"]
+
+Converted["_Frame3"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_Frame3"].BackgroundColor3 = Color3.fromRGB(40, 44, 52)
+Converted["_Frame3"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Frame3"].BorderSizePixel = 0
+Converted["_Frame3"].Position = UDim2.new(0.5, 0, 0.5, 0)
+Converted["_Frame3"].Size = UDim2.new(0, 89, 1, 0)
+Converted["_Frame3"].Parent = Converted["_Frame2"]
+
+Converted["_UICorner21"].CornerRadius = UDim.new(1, 0)
+Converted["_UICorner21"].Parent = Converted["_Frame3"]
+
+Converted["_Toggler"].Font = Enum.Font.SourceSans
+Converted["_Toggler"].Text = ""
+Converted["_Toggler"].TextColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Toggler"].TextSize = 14
+Converted["_Toggler"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_Toggler"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Toggler"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Toggler"].BorderSizePixel = 0
+Converted["_Toggler"].Position = UDim2.new(0.3, 0, 0.5, 0)
+Converted["_Toggler"].Size = UDim2.new(0.45, 0, 0.8, 0)
+Converted["_Toggler"].Name = "Toggler"
+Converted["_Toggler"].Parent = Converted["_Frame3"]
+
+Converted["_UICorner22"].CornerRadius = UDim.new(1, 0)
+Converted["_UICorner22"].Parent = Converted["_Toggler"]
+
+Converted["_ImageLabel1"].Image = "rbxassetid://10002373478"
+Converted["_ImageLabel1"].ImageColor3 = Color3.fromRGB(220, 48, 56)
+Converted["_ImageLabel1"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_ImageLabel1"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_ImageLabel1"].BackgroundTransparency = 1
+Converted["_ImageLabel1"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_ImageLabel1"].BorderSizePixel = 0
+Converted["_ImageLabel1"].Position = UDim2.new(0.5, 0, 0.5, 0)
+Converted["_ImageLabel1"].Size = UDim2.new(0, 20, 0, 20)
+Converted["_ImageLabel1"].Parent = Converted["_Toggler"]
+
+Converted["_UIPadding14"].PaddingRight = UDim.new(0.07, 0)
+Converted["_UIPadding14"].Parent = Converted["_Toggle"]
+
+Converted["_Modules"].Name = "Modules"
+Converted["_Modules"].Parent = Converted["_YARHM"]
+
+Converted["_NotificationSample"].AnchorPoint = Vector2.new(0.5, 0)
+Converted["_NotificationSample"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_NotificationSample"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_NotificationSample"].BorderSizePixel = 0
+Converted["_NotificationSample"].ClipsDescendants = true
+Converted["_NotificationSample"].Position = UDim2.new(0.5, 0, 0, 10)
+Converted["_NotificationSample"].Size = UDim2.new(0, 400, 0, 50)
+Converted["_NotificationSample"].Visible = false
+Converted["_NotificationSample"].ZIndex = 5
+Converted["_NotificationSample"].Name = "NotificationSample"
+Converted["_NotificationSample"].Parent = Converted["_YARHM"]
+
+Converted["_UICorner23"].CornerRadius = UDim.new(0, 10)
+Converted["_UICorner23"].Parent = Converted["_NotificationSample"]
+
+Converted["_UIStroke8"].Color = Color3.fromRGB(56, 163, 255)
+Converted["_UIStroke8"].Thickness = 1.6
+Converted["_UIStroke8"].Parent = Converted["_NotificationSample"]
+
+Converted["_UIGradient7"].Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 44, 52)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 16, 20))
+}
+Converted["_UIGradient7"].Parent = Converted["_NotificationSample"]
+
+Converted["_ImageLabel2"].Image = "rbxassetid://11780939099"
+Converted["_ImageLabel2"].ScaleType = Enum.ScaleType.Fit
+Converted["_ImageLabel2"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_ImageLabel2"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_ImageLabel2"].BackgroundTransparency = 1
+Converted["_ImageLabel2"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_ImageLabel2"].BorderSizePixel = 0
+Converted["_ImageLabel2"].Position = UDim2.new(0.1, 0, 0.5, 0)
+Converted["_ImageLabel2"].Size = UDim2.new(0.08, 0, 0.64, 0)
+Converted["_ImageLabel2"].Parent = Converted["_NotificationSample"]
+
+Converted["_TextLabel9"].Font = Enum.Font.GothamBold
+Converted["_TextLabel9"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel9"].TextScaled = true
+Converted["_TextLabel9"].TextSize = 14
+Converted["_TextLabel9"].TextWrapped = true
+Converted["_TextLabel9"].TextXAlignment = Enum.TextXAlignment.Left
+Converted["_TextLabel9"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_TextLabel9"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel9"].BackgroundTransparency = 1
+Converted["_TextLabel9"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TextLabel9"].BorderSizePixel = 0
+Converted["_TextLabel9"].Position = UDim2.new(0.5, 0, 0.5, 0)
+Converted["_TextLabel9"].Size = UDim2.new(0.6, 0, 0.6, 0)
+Converted["_TextLabel9"].Parent = Converted["_NotificationSample"]
+
+Converted["_UITextSizeConstraint"].MaxTextSize = 30
+Converted["_UITextSizeConstraint"].Parent = Converted["_TextLabel9"]
+
+Converted["_Close"].Image = "rbxassetid://10002373478"
+Converted["_Close"].ScaleType = Enum.ScaleType.Fit
+Converted["_Close"].Active = false
+Converted["_Close"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_Close"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Close"].BackgroundTransparency = 1
+Converted["_Close"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Close"].BorderSizePixel = 0
+Converted["_Close"].Position = UDim2.new(0.9, 0, 0.5, 0)
+Converted["_Close"].Selectable = false
+Converted["_Close"].Size = UDim2.new(0.08, 0, 0.64, 0)
+Converted["_Close"].Name = "Close"
+Converted["_Close"].Parent = Converted["_NotificationSample"]
+
+Converted["_UICorner24"].Parent = Converted["_Close"]
+
+Converted["_UIStroke9"].Color = Color3.fromRGB(220, 48, 56)
+Converted["_UIStroke9"].Parent = Converted["_Close"]
+
+Converted["_UIScale4"].Scale = 0.8
+Converted["_UIScale4"].Parent = Converted["_NotificationSample"]
+
+Converted["_themedColor9"].Value = "backgroundColorCSQ"
+Converted["_themedColor9"].Name = "themedColor"
+Converted["_themedColor9"].Parent = Converted["_NotificationSample"]
+
+Converted["_Dialog"].AnchorPoint = Vector2.new(0.5, 1)
+Converted["_Dialog"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Dialog"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Dialog"].BorderSizePixel = 0
+Converted["_Dialog"].Position = UDim2.new(0.499, 0, 0.984, 0)
+Converted["_Dialog"].Size = UDim2.new(0, 313, 0, 147)
+Converted["_Dialog"].Visible = false
+Converted["_Dialog"].ZIndex = 5
+Converted["_Dialog"].Name = "Dialog"
+Converted["_Dialog"].Parent = Converted["_YARHM"]
+
+Converted["_UICorner25"].Parent = Converted["_Dialog"]
+
+Converted["_UIGradient8"].Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 22, 26)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(54, 58, 66))
+}
+Converted["_UIGradient8"].Rotation = -133
+Converted["_UIGradient8"].Parent = Converted["_Dialog"]
+
+Converted["_UIPadding15"].PaddingBottom = UDim.new(0, 15)
+Converted["_UIPadding15"].PaddingLeft = UDim.new(0, 15)
+Converted["_UIPadding15"].PaddingRight = UDim.new(0, 15)
+Converted["_UIPadding15"].PaddingTop = UDim.new(0, 15)
+Converted["_UIPadding15"].Parent = Converted["_Dialog"]
+
+Converted["_UIStroke10"].Color = Color3.fromRGB(255, 255, 255)
+Converted["_UIStroke10"].Thickness = 2
+Converted["_UIStroke10"].Parent = Converted["_Dialog"]
+
+Converted["_UIGradient9"].Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(90, 95, 105)),
+	ColorSequenceKeypoint.new(0.64, Color3.fromRGB(56, 163, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255))
+}
+Converted["_UIGradient9"].Rotation = -107
+Converted["_UIGradient9"].Parent = Converted["_UIStroke10"]
+
+Converted["_DialogTitle"].Font = Enum.Font.GothamBold
+Converted["_DialogTitle"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_DialogTitle"].TextScaled = true
+Converted["_DialogTitle"].TextSize = 14
+Converted["_DialogTitle"].TextWrapped = true
+Converted["_DialogTitle"].TextXAlignment = Enum.TextXAlignment.Right
+Converted["_DialogTitle"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_DialogTitle"].BackgroundTransparency = 1
+Converted["_DialogTitle"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_DialogTitle"].BorderSizePixel = 0
+Converted["_DialogTitle"].Size = UDim2.new(0.997, 0, 0.165, 0)
+Converted["_DialogTitle"].Name = "DialogTitle"
+Converted["_DialogTitle"].Parent = Converted["_Dialog"]
+
+Converted["_UIListLayout6"].Padding = UDim.new(0, 3)
+Converted["_UIListLayout6"].SortOrder = Enum.SortOrder.LayoutOrder
+Converted["_UIListLayout6"].Parent = Converted["_Dialog"]
+
+Converted["_DialogDesc"].Font = Enum.Font.Gotham
+Converted["_DialogDesc"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_DialogDesc"].TextScaled = true
+Converted["_DialogDesc"].TextSize = 14
+Converted["_DialogDesc"].TextWrapped = true
+Converted["_DialogDesc"].TextXAlignment = Enum.TextXAlignment.Left
+Converted["_DialogDesc"].TextYAlignment = Enum.TextYAlignment.Top
+Converted["_DialogDesc"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_DialogDesc"].BackgroundTransparency = 1
+Converted["_DialogDesc"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_DialogDesc"].BorderSizePixel = 0
+Converted["_DialogDesc"].Position = UDim2.new(0, 0, 0.187, 0)
+Converted["_DialogDesc"].Size = UDim2.new(0.997, 0, 0.605, 0)
+Converted["_DialogDesc"].Name = "DialogDesc"
+Converted["_DialogDesc"].Parent = Converted["_Dialog"]
+
+Converted["_UITextSizeConstraint1"].MaxTextSize = 20
+Converted["_UITextSizeConstraint1"].MinTextSize = 5
+Converted["_UITextSizeConstraint1"].Parent = Converted["_DialogDesc"]
+
+Converted["_Options"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Options"].BackgroundTransparency = 1
+Converted["_Options"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Options"].BorderSizePixel = 0
+Converted["_Options"].Position = UDim2.new(0, 0, 0.82, 0)
+Converted["_Options"].Size = UDim2.new(0.997, 0, 0.242, 0)
+Converted["_Options"].Name = "Options"
+Converted["_Options"].Parent = Converted["_Dialog"]
+
+Converted["_UIListLayout7"].Padding = UDim.new(0, 10)
+Converted["_UIListLayout7"].FillDirection = Enum.FillDirection.Horizontal
+Converted["_UIListLayout7"].HorizontalAlignment = Enum.HorizontalAlignment.Center
+Converted["_UIListLayout7"].SortOrder = Enum.SortOrder.LayoutOrder
+Converted["_UIListLayout7"].Parent = Converted["_Options"]
+
+Converted["_OptionPlaceholder"].Font = Enum.Font.GothamBold
+Converted["_OptionPlaceholder"].RichText = true
+Converted["_OptionPlaceholder"].Text = "Option"
+Converted["_OptionPlaceholder"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_OptionPlaceholder"].TextScaled = true
+Converted["_OptionPlaceholder"].TextSize = 100
+Converted["_OptionPlaceholder"].TextWrapped = true
+Converted["_OptionPlaceholder"].BackgroundColor3 = Color3.fromRGB(32, 36, 43)
+Converted["_OptionPlaceholder"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_OptionPlaceholder"].BorderSizePixel = 0
+Converted["_OptionPlaceholder"].Size = UDim2.new(0.532, -5, 1.009, 0)
+Converted["_OptionPlaceholder"].Visible = false
+Converted["_OptionPlaceholder"].Name = "OptionPlaceholder"
+Converted["_OptionPlaceholder"].Parent = Converted["_Options"]
+
+Converted["_UIPadding16"].PaddingBottom = UDim.new(0, 1)
+Converted["_UIPadding16"].PaddingLeft = UDim.new(0, 15)
+Converted["_UIPadding16"].PaddingRight = UDim.new(0, 15)
+Converted["_UIPadding16"].PaddingTop = UDim.new(0, 1)
+Converted["_UIPadding16"].Parent = Converted["_OptionPlaceholder"]
+
+Converted["_UICorner26"].Parent = Converted["_OptionPlaceholder"]
+
+Converted["_UIStroke11"].ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+Converted["_UIStroke11"].Color = Color3.fromRGB(56, 163, 255)
+Converted["_UIStroke11"].Thickness = 2
+Converted["_UIStroke11"].Parent = Converted["_OptionPlaceholder"]
+
+Converted["_UIGradient10"].Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(90, 95, 105)),
+	ColorSequenceKeypoint.new(0.64, Color3.fromRGB(56, 163, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255))
+}
+Converted["_UIGradient10"].Rotation = -107
+Converted["_UIGradient10"].Parent = Converted["_UIStroke11"]
+
+Converted["_themedColor10"].Value = "primaryColor"
+Converted["_themedColor10"].Name = "themedColor"
+Converted["_themedColor10"].Parent = Converted["_OptionPlaceholder"]
+
+Converted["_OnSelect"].Name = "OnSelect"
+Converted["_OnSelect"].Parent = Converted["_Dialog"]
+
+Converted["_UIScale5"].Parent = Converted["_Dialog"]
+
+Converted["_themedColor11"].Value = "backgroundColorCSQ"
+Converted["_themedColor11"].Name = "themedColor"
+Converted["_themedColor11"].Parent = Converted["_Dialog"]
+
+Converted["_Range"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Range"].BackgroundTransparency = 1
+Converted["_Range"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Range"].BorderSizePixel = 0
+Converted["_Range"].Size = UDim2.new(1, 0, 0, 35)
+Converted["_Range"].Visible = false
+Converted["_Range"].Name = "Range"
+Converted["_Range"].Parent = Converted["_YARHM"]
+
+Converted["_TextLabel10"].Font = Enum.Font.GothamBold
+Converted["_TextLabel10"].Text = "Range"
+Converted["_TextLabel10"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel10"].TextScaled = true
+Converted["_TextLabel10"].TextSize = 58
+Converted["_TextLabel10"].TextWrapped = true
+Converted["_TextLabel10"].TextXAlignment = Enum.TextXAlignment.Left
+Converted["_TextLabel10"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TextLabel10"].BackgroundTransparency = 1
+Converted["_TextLabel10"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TextLabel10"].BorderSizePixel = 0
+Converted["_TextLabel10"].Position = UDim2.new(-0.063, 0, 0.686, 0)
+Converted["_TextLabel10"].Size = UDim2.new(0, 125, 0, 25)
+Converted["_TextLabel10"].Parent = Converted["_Range"]
+
+Converted["_UIListLayout8"].HorizontalFlex = Enum.UIFlexAlignment.Fill
+Converted["_UIListLayout8"].Padding = UDim.new(0, 15)
+Converted["_UIListLayout8"].VerticalFlex = Enum.UIFlexAlignment.SpaceAround
+Converted["_UIListLayout8"].FillDirection = Enum.FillDirection.Horizontal
+Converted["_UIListLayout8"].HorizontalAlignment = Enum.HorizontalAlignment.Center
+Converted["_UIListLayout8"].SortOrder = Enum.SortOrder.LayoutOrder
+Converted["_UIListLayout8"].VerticalAlignment = Enum.VerticalAlignment.Center
+Converted["_UIListLayout8"].Parent = Converted["_Range"]
+
+Converted["_UIPadding17"].Parent = Converted["_Range"]
+
+Converted["_Frame4"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Frame4"].BackgroundTransparency = 1
+Converted["_Frame4"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Frame4"].BorderSizePixel = 0
+Converted["_Frame4"].Size = UDim2.new(0.4, 0, 1, 0)
+Converted["_Frame4"].Parent = Converted["_Range"]
+
+Converted["_UIPadding18"].PaddingBottom = UDim.new(0, 7)
+Converted["_UIPadding18"].PaddingLeft = UDim.new(0, 7)
+Converted["_UIPadding18"].PaddingRight = UDim.new(0, 7)
+Converted["_UIPadding18"].PaddingTop = UDim.new(0, 7)
+Converted["_UIPadding18"].Parent = Converted["_Frame4"]
+
+Converted["_UICorner27"].Parent = Converted["_Frame4"]
+
+Converted["_Track"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_Track"].BackgroundColor3 = Color3.fromRGB(22, 24, 28)
+Converted["_Track"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Track"].BorderSizePixel = 0
+Converted["_Track"].Position = UDim2.new(0.5, 0, 0.5, 0)
+Converted["_Track"].Size = UDim2.new(1, 0, 1.2, 0)
+Converted["_Track"].Name = "Track"
+Converted["_Track"].Parent = Converted["_Frame4"]
+
+Converted["_UICorner28"].CornerRadius = UDim.new(0, 6)
+Converted["_UICorner28"].Parent = Converted["_Track"]
+
+Converted["_Ball"].Font = Enum.Font.SourceSans
+Converted["_Ball"].Text = ""
+Converted["_Ball"].TextColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Ball"].TextSize = 14
+Converted["_Ball"].AnchorPoint = Vector2.new(0, 0.5)
+Converted["_Ball"].BackgroundColor3 = Color3.fromRGB(56, 163, 255)
+Converted["_Ball"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Ball"].BorderSizePixel = 0
+Converted["_Ball"].Interactable = false
+Converted["_Ball"].Position = UDim2.new(0, 0, 0.5, 0)
+Converted["_Ball"].Size = UDim2.new(0.06, 0, 1, 0)
+Converted["_Ball"].Name = "Ball"
+Converted["_Ball"].Parent = Converted["_Track"]
+
+Converted["_BallProgress"].Font = Enum.Font.GothamBold
+Converted["_BallProgress"].Text = "0"
+Converted["_BallProgress"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_BallProgress"].TextScaled = true
+Converted["_BallProgress"].TextSize = 14
+Converted["_BallProgress"].TextTransparency = 1
+Converted["_BallProgress"].TextWrapped = true
+Converted["_BallProgress"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_BallProgress"].BackgroundTransparency = 1
+Converted["_BallProgress"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_BallProgress"].BorderSizePixel = 0
+Converted["_BallProgress"].Size = UDim2.new(1, 0, 1, 0)
+Converted["_BallProgress"].Name = "BallProgress"
+Converted["_BallProgress"].Parent = Converted["_Ball"]
+
+Converted["_UIPadding19"].PaddingBottom = UDim.new(0, 2)
+Converted["_UIPadding19"].PaddingTop = UDim.new(0, 1)
+Converted["_UIPadding19"].Parent = Converted["_Ball"]
+
+Converted["_themedColor12"].Value = "accentColor"
+Converted["_themedColor12"].Name = "themedColor"
+Converted["_themedColor12"].Parent = Converted["_Ball"]
+
+Converted["_UICorner29"].CornerRadius = UDim.new(1, 0)
+Converted["_UICorner29"].Parent = Converted["_Ball"]
+
+Converted["_UIPadding20"].PaddingBottom = UDim.new(0, 6)
+Converted["_UIPadding20"].PaddingLeft = UDim.new(0, 6)
+Converted["_UIPadding20"].PaddingRight = UDim.new(0, 6)
+Converted["_UIPadding20"].PaddingTop = UDim.new(0, 6)
+Converted["_UIPadding20"].Parent = Converted["_Track"]
+
+Converted["_TrackProgress"].Font = Enum.Font.GothamBold
+Converted["_TrackProgress"].Text = "0"
+Converted["_TrackProgress"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TrackProgress"].TextScaled = true
+Converted["_TrackProgress"].TextSize = 14
+Converted["_TrackProgress"].TextTransparency = 1
+Converted["_TrackProgress"].TextWrapped = true
+Converted["_TrackProgress"].TextXAlignment = Enum.TextXAlignment.Right
+Converted["_TrackProgress"].AnchorPoint = Vector2.new(1, 0.5)
+Converted["_TrackProgress"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_TrackProgress"].BackgroundTransparency = 1
+Converted["_TrackProgress"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_TrackProgress"].BorderSizePixel = 0
+Converted["_TrackProgress"].Position = UDim2.new(1, 0, 0.5, 0)
+Converted["_TrackProgress"].Size = UDim2.new(0, 35, 1, 0)
+Converted["_TrackProgress"].Name = "TrackProgress"
+Converted["_TrackProgress"].Parent = Converted["_Track"]
+
+Converted["_themedColor13"].Value = "primaryColor"
+Converted["_themedColor13"].Name = "themedColor"
+Converted["_themedColor13"].Parent = Converted["_Track"]
+
+Converted["_UISizeConstraint"].Parent = Converted["_Frame4"]
+
+Converted["_FloatingButtonSetting"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_FloatingButtonSetting"].BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_FloatingButtonSetting"].BackgroundTransparency = 0.5
+Converted["_FloatingButtonSetting"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_FloatingButtonSetting"].BorderSizePixel = 0
+Converted["_FloatingButtonSetting"].Position = UDim2.new(0.5, 0, 0.5, 0)
+Converted["_FloatingButtonSetting"].Size = UDim2.new(1, 0, 1, 0)
+Converted["_FloatingButtonSetting"].Visible = false
+Converted["_FloatingButtonSetting"].ZIndex = 10
+Converted["_FloatingButtonSetting"].Name = "FloatingButtonSetting"
+Converted["_FloatingButtonSetting"].Parent = Converted["_YARHM"]
+
+Converted["_ControlBarContainer"].AnchorPoint = Vector2.new(0.5, 1)
+Converted["_ControlBarContainer"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_ControlBarContainer"].BackgroundTransparency = 1
+Converted["_ControlBarContainer"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_ControlBarContainer"].BorderSizePixel = 0
+Converted["_ControlBarContainer"].Position = UDim2.new(0.5, 0, 1, -50)
+Converted["_ControlBarContainer"].Size = UDim2.new(1, 0, 0, 40)
+Converted["_ControlBarContainer"].Name = "ControlBarContainer"
+Converted["_ControlBarContainer"].Parent = Converted["_FloatingButtonSetting"]
+
+Converted["_ControlBar"].AnchorPoint = Vector2.new(0.5, 1)
+Converted["_ControlBar"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_ControlBar"].BackgroundTransparency = 1
+Converted["_ControlBar"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_ControlBar"].BorderSizePixel = 0
+Converted["_ControlBar"].Position = UDim2.new(0.5, 0, 1, -30)
+Converted["_ControlBar"].Size = UDim2.new(1, 0, 0, 40)
+Converted["_ControlBar"].Name = "ControlBar"
+Converted["_ControlBar"].Parent = Converted["_ControlBarContainer"]
+
+Converted["_UIListLayout9"].Padding = UDim.new(0, 5)
+Converted["_UIListLayout9"].FillDirection = Enum.FillDirection.Horizontal
+Converted["_UIListLayout9"].HorizontalAlignment = Enum.HorizontalAlignment.Center
+Converted["_UIListLayout9"].SortOrder = Enum.SortOrder.LayoutOrder
+Converted["_UIListLayout9"].Parent = Converted["_ControlBar"]
+
+Converted["_Visibility"].Font = Enum.Font.GothamBold
+Converted["_Visibility"].Text = "Toggle visibility"
+Converted["_Visibility"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Visibility"].TextScaled = true
+Converted["_Visibility"].TextSize = 14
+Converted["_Visibility"].TextWrapped = true
+Converted["_Visibility"].BackgroundColor3 = Color3.fromRGB(36, 40, 46)
+Converted["_Visibility"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Visibility"].BorderSizePixel = 0
+Converted["_Visibility"].Size = UDim2.new(0, 200, 1, 0)
+Converted["_Visibility"].Name = "Visibility"
+Converted["_Visibility"].Parent = Converted["_ControlBar"]
+
+Converted["_UICorner30"].CornerRadius = UDim.new(0, 16)
+Converted["_UICorner30"].Parent = Converted["_Visibility"]
+
+Converted["_UIPadding21"].PaddingBottom = UDim.new(0, 7)
+Converted["_UIPadding21"].PaddingLeft = UDim.new(0, 7)
+Converted["_UIPadding21"].PaddingRight = UDim.new(0, 7)
+Converted["_UIPadding21"].PaddingTop = UDim.new(0, 7)
+Converted["_UIPadding21"].Parent = Converted["_Visibility"]
+
+Converted["_Event"].Parent = Converted["_Visibility"]
+
+Converted["_themedColor14"].Value = "primaryColor"
+Converted["_themedColor14"].Name = "themedColor"
+Converted["_themedColor14"].Parent = Converted["_Visibility"]
+
+Converted["_Lock1"].Font = Enum.Font.GothamBold
+Converted["_Lock1"].Text = "Toggle lock"
+Converted["_Lock1"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Lock1"].TextScaled = true
+Converted["_Lock1"].TextSize = 14
+Converted["_Lock1"].TextWrapped = true
+Converted["_Lock1"].BackgroundColor3 = Color3.fromRGB(36, 40, 46)
+Converted["_Lock1"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Lock1"].BorderSizePixel = 0
+Converted["_Lock1"].Size = UDim2.new(0, 200, 1, 0)
+Converted["_Lock1"].Name = "Lock"
+Converted["_Lock1"].Parent = Converted["_ControlBar"]
+
+Converted["_UICorner31"].CornerRadius = UDim.new(0, 16)
+Converted["_UICorner31"].Parent = Converted["_Lock1"]
+
+Converted["_UIPadding22"].PaddingBottom = UDim.new(0, 7)
+Converted["_UIPadding22"].PaddingLeft = UDim.new(0, 7)
+Converted["_UIPadding22"].PaddingRight = UDim.new(0, 7)
+Converted["_UIPadding22"].PaddingTop = UDim.new(0, 7)
+Converted["_UIPadding22"].Parent = Converted["_Lock1"]
+
+Converted["_Event1"].Parent = Converted["_Lock1"]
+
+Converted["_themedColor15"].Value = "primaryColor"
+Converted["_themedColor15"].Name = "themedColor"
+Converted["_themedColor15"].Parent = Converted["_Lock1"]
+
+Converted["_Exit"].Font = Enum.Font.GothamBold
+Converted["_Exit"].Text = "X"
+Converted["_Exit"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Exit"].TextScaled = true
+Converted["_Exit"].TextSize = 14
+Converted["_Exit"].TextWrapped = true
+Converted["_Exit"].BackgroundColor3 = Color3.fromRGB(220, 48, 56)
+Converted["_Exit"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Exit"].BorderSizePixel = 0
+Converted["_Exit"].Size = UDim2.new(1, 0, 1, 0)
+Converted["_Exit"].Name = "Exit"
+Converted["_Exit"].Parent = Converted["_ControlBar"]
+
+Converted["_UICorner32"].CornerRadius = UDim.new(0, 16)
+Converted["_UICorner32"].Parent = Converted["_Exit"]
+
+Converted["_UIPadding23"].PaddingBottom = UDim.new(0, 7)
+Converted["_UIPadding23"].PaddingLeft = UDim.new(0, 7)
+Converted["_UIPadding23"].PaddingRight = UDim.new(0, 7)
+Converted["_UIPadding23"].PaddingTop = UDim.new(0, 7)
+Converted["_UIPadding23"].Parent = Converted["_Exit"]
+
+Converted["_UIAspectRatioConstraint"].Parent = Converted["_Exit"]
+
+Converted["_themedColor16"].Value = "secondaryColor"
+Converted["_themedColor16"].Name = "themedColor"
+Converted["_themedColor16"].Parent = Converted["_Exit"]
+
+Converted["_UIListLayout10"].Padding = UDim.new(0, 5)
+Converted["_UIListLayout10"].HorizontalAlignment = Enum.HorizontalAlignment.Center
+Converted["_UIListLayout10"].SortOrder = Enum.SortOrder.LayoutOrder
+Converted["_UIListLayout10"].Parent = Converted["_ControlBarContainer"]
+
+Converted["_Tip"].Font = Enum.Font.GothamBold
+Converted["_Tip"].Text = "Drag the button around to resize!"
+Converted["_Tip"].TextColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Tip"].TextScaled = true
+Converted["_Tip"].TextSize = 14
+Converted["_Tip"].TextWrapped = true
+Converted["_Tip"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_Tip"].BackgroundTransparency = 1
+Converted["_Tip"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_Tip"].BorderSizePixel = 0
+Converted["_Tip"].Size = UDim2.new(1, 0, 0, 10)
+Converted["_Tip"].Name = "Tip"
+Converted["_Tip"].Parent = Converted["_ControlBarContainer"]
+
+Converted["_UIStroke12"].Parent = Converted["_Tip"]
+
+Converted["_UIScale6"].Parent = Converted["_ControlBarContainer"]
+
+Converted["_FloatingButtons"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_FloatingButtons"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_FloatingButtons"].BackgroundTransparency = 1
+Converted["_FloatingButtons"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_FloatingButtons"].BorderSizePixel = 0
+Converted["_FloatingButtons"].Position = UDim2.new(0.5, 0, 0.5, 0)
+Converted["_FloatingButtons"].Size = UDim2.new(1, 0, 1, 0)
+Converted["_FloatingButtons"].ZIndex = 3
+Converted["_FloatingButtons"].Name = "FloatingButtons"
+Converted["_FloatingButtons"].Parent = Converted["_FloatingButtonSetting"]
+
+Converted["_FloatingButtons1"].AnchorPoint = Vector2.new(0.5, 0.5)
+Converted["_FloatingButtons1"].BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Converted["_FloatingButtons1"].BackgroundTransparency = 1
+Converted["_FloatingButtons1"].BorderColor3 = Color3.fromRGB(0, 0, 0)
+Converted["_FloatingButtons1"].BorderSizePixel = 0
+Converted["_FloatingButtons1"].Position = UDim2.new(0.5, 0, 0.5, 0)
+Converted["_FloatingButtons1"].Size = UDim2.new(1, 0, 1, 0)
+Converted["_FloatingButtons1"].ZIndex = 3
+Converted["_FloatingButtons1"].Name = "FloatingButtons"
+Converted["_FloatingButtons1"].Parent = Converted["_YARHM"]
+
+-- Routine Module Scripts:
+
+local routine_module_scripts = {}
+
+do -- Module: FUNCTIONS
+	local script = Instance.new("ModuleScript")
+	script.Name = "FUNCTIONS"
+	script.Parent = Converted["_YARHM"]
+	local function module_script()
+		local FUNCTIONSmodule = {}
+		FUNCTIONSmodule.__v = "1.21-ALISP"
+
+		local ts = game:GetService("TweenService")
+		local https = game:GetService("HttpService")
+
+		local function DraggableObjectf()
+			local function clampToGui(pos, gui)
+				local size = gui.AbsoluteSize
+				local x = math.clamp(pos.X.Scale * size.X + pos.X.Offset, 0, size.X)
+				local y = math.clamp(pos.Y.Scale * size.Y + pos.Y.Offset, 0, size.Y)
+				return UDim2.new(pos.X.Scale, x - pos.X.Scale * size.X, pos.Y.Scale, y - pos.Y.Scale * size.Y)
+			end
+			local uis = game:GetService("UserInputService")
+			local obj = {}
+			obj.__index = obj
+			function obj.new(o, toMove, smooth, callbackOnly)
+				local self = setmetatable({}, obj)
+				self.Object = o
+				self.ToMove = toMove
+				self.Smooth = smooth
+				self.CallbackOnly = callbackOnly
+				self.CanBeDragged = false
+				self.DragStarted = nil
+				self.DragEnded = nil
+				self.Dragged = nil
+				self.Dragging = false
+				self.LastPosition = nil
+				self.Velocity = Vector2.new(0, 0)
+				return self
+			end
+			function obj:Enable()
+				self.CanBeDragged = true
+				local s = self.Object
+				local t = self.ToMove
+				local startPos, basePos, pending = nil, nil, false
+				local function compute(inp)
+					local delta = inp.Position - startPos
+					local target = UDim2.new(basePos.X.Scale, basePos.X.Offset + delta.X, basePos.Y.Scale, basePos.Y.Offset + delta.Y)
+					if not self.CallbackOnly then
+						local gui = s:FindFirstAncestorWhichIsA("ScreenGui")
+						if gui then target = clampToGui(target, gui) end
+						local moveTarget = t or s
+						if self.Smooth == nil or self.Smooth == true then
+							ts:Create(moveTarget, TweenInfo.new(0.45, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {Position = target}):Play()
+						else
+							moveTarget.Position = target
+						end
+					end
+					return target
+				end
+				self.InputBegan = s.InputBegan:Connect(function(inp)
+					if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+						pending = true
+						local conn
+						conn = inp.Changed:Connect(function()
+							if inp.UserInputState == Enum.UserInputState.End then
+								self.Dragging = false
+								pending = false
+								if conn then conn:Disconnect() end
+								if self.DragEnded then self.DragEnded(self.Velocity) end
+							end
+						end)
+					end
+				end)
+				self.InputChanged2 = uis.InputChanged:Connect(function(inp)
+					if inp.UserInputType ~= Enum.UserInputType.MouseMovement and inp.UserInputType ~= Enum.UserInputType.Touch then return end
+					if pending then
+						pending = false
+						self.Dragging = true
+						startPos = inp.Position
+						basePos = (t or s).Position
+						self.LastPosition = inp.Position
+						if self.DragStarted then self.DragStarted() end
+					elseif self.Dragging then
+						local newPos = compute(inp)
+						self.Velocity = inp.Position - self.LastPosition
+						self.LastPosition = inp.Position
+						if self.Dragged then self.Dragged(newPos) end
+					end
+				end)
+			end
+			function obj:Disable()
+				self.CanBeDragged = false
+				if self.InputBegan then self.InputBegan:Disconnect() end
+				if self.InputChanged2 then self.InputChanged2:Disconnect() end
+			end
+			return obj
+		end
+		local DraggableObject = DraggableObjectf()
+
+		local function ClickAndHoldf()
+			local a = {}
+			a.__index = a
+			local uis = game:GetService("UserInputService")
+			function a.new(btn, holdTime)
+				local self = setmetatable({}, a)
+				self.textButton = btn
+				self.holdTime = holdTime or 0.5
+				self.holdTask = nil
+				self.initialPosition = nil
+				self.Holded = Instance.new("BindableEvent")
+				btn.MouseButton1Down:Connect(function(x, y)
+					self.initialPosition = Vector2.new(x, y)
+					self.holdTask = task.spawn(function()
+						task.wait(self.holdTime)
+						if self.holdTask then self.Holded:Fire() end
+					end)
+				end)
+				uis.InputChanged:Connect(function(inp)
+					if (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) and self.holdTask and self.initialPosition then
+						if (inp.Position - self.initialPosition).Magnitude > 10 then
+							task.cancel(self.holdTask)
+							self.holdTask = nil
+						end
+					end
+				end)
+				uis.InputEnded:Connect(function(inp)
+					if (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) and self.holdTask then
+						task.cancel(self.holdTask)
+						self.holdTask = nil
+					end
+				end)
+				return self
+			end
+			return a
+		end
+		local ClickAndHold = ClickAndHoldf()
+
+		local PointSave = require(script.Parent.PointSave)
+		local YARHMPointSave = PointSave.new("ALI_SP_YARHM")
+
+		local States = {}
+		local toggleStates = {}
+		local rangeValueStates = {}
+		local AREA = script.Parent.Menu.Area.Area
+		local AREACONTAINER = script.Parent.Menu.Area
+		local AREAModuleSelected = nil
+		local fBSF = script.Parent.FloatingButtonSetting
+
+		local function udim2Serializer(value)
+			if typeof(value) == "UDim2" then
+				return string.format("%g,%g,%g,%g", value.X.Scale, value.X.Offset, value.Y.Scale, value.Y.Offset)
+			elseif typeof(value) == "string" then
+				local xs, xo, ys, yo = string.match(value, "([^,]+),([^,]+),([^,]+),([^,]+)")
+				return UDim2.new(tonumber(xs) or 0, tonumber(xo) or 0, tonumber(ys) or 0, tonumber(yo) or 0)
+			end
+		end
+
+		local function lrp(a, b, t) return a + (b - a) * t end
+		local function roundNumber(num, dec) return tonumber(string.format("%." .. dec .. "f", num)) end
+
+		FUNCTIONSmodule.theme = {
+			font = Enum.Font.GothamBold,
+			textColor = Color3.fromRGB(255, 255, 255),
+			accentColor = Color3.fromRGB(56, 163, 255),
+			primaryColor = Color3.fromRGB(32, 36, 43),
+			secondaryColor = Color3.fromRGB(16, 18, 22),
+			backgroundColorCSQ = ColorSequence.new(Color3.fromRGB(16, 18, 22), Color3.fromRGB(44, 48, 56)),
+		}
+
+		function FUNCTIONSmodule.getTheme()
+			return (getgenv and getgenv().YARHM_THEME) or FUNCTIONSmodule.theme
+		end
+		function FUNCTIONSmodule.setTheme(t)
+			FUNCTIONSmodule.theme = t
+			if getgenv then getgenv().YARHM_THEME = t end
+		end
+
+		local floatingButtonDraggers = {}
+		local floatingButtonKeybinds = {}
+		local floatingButtonConnections = {}
+		getgenv().fBSFButton = nil
+		getgenv().fBSFRealButton = nil
+		getgenv().fBSF_ButtonDragger = nil
+
+		local selected = Instance.new("ObjectValue")
+		selected.Parent = script.Parent
+		selected.Name = "Selected"
+
+		local icons = {
+			info = "rbxassetid://11780939099",
+			x = "rbxassetid://10002373478",
+			cross = "rbxassetid://10002373478",
+			check = "rbxassetid://11604833061"
+		}
+
+		local incomingNotif = false
+
+		function FUNCTIONSmodule.to_base64(data)
+			local b = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+			return ((data:gsub('.', function(x)
+				local r, b2 = '', x:byte()
+				for i = 8, 1, -1 do r = r .. (b2 % 2^i - b2 % 2^(i-1) > 0 and '1' or '0') end
+				return r
+			end) .. '0000'):gsub('%d%d%d?%d?%d?%d?', function(x)
+				if #x < 6 then return '' end
+				local c = 0
+				for i = 1, 6 do c = c + (x:sub(i, i) == '1' and 2^(6-i) or 0) end
+				return b:sub(c+1, c+1)
+			end) .. ({ '', '==', '=' })[#data % 3 + 1])
+		end
+
+		function FUNCTIONSmodule.from_base64(data)
+			local b = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+			data = string.gsub(data, '[^' .. b .. '=]', '')
+			return (data:gsub('.', function(x)
+				if x == '=' then return '' end
+				local r, f = '', (b:find(x) - 1)
+				for i = 6, 1, -1 do r = r .. (f % 2^i - f % 2^(i-1) > 0 and '1' or '0') end
+				return r
+			end):gsub('%d%d%d?%d?%d?%d?%d?%d?', function(x)
+				if #x ~= 8 then return '' end
+				local c = 0
+				for i = 1, 8 do c = c + (x:sub(i, i) == '1' and 2^(8-i) or 0) end
+				return string.char(c)
+			end))
+		end
+
+		function FUNCTIONSmodule.notification(s, color, icon)
+			incomingNotif = true
+			task.spawn(function()
+				s = tostring(s)
+				local notif = script.Parent.NotificationSample:Clone()
+				notif.Parent = script.Parent
+				notif.Position = UDim2.fromScale(0.5, -0.1)
+				notif.UIScale.Scale = 0.5
+				notif.Visible = true
+				notif.Name = s
+				if color and typeof(color) == "Color3" then
+					notif.UIStroke.Color = color
+					notif.ImageLabel.ImageColor3 = color
+				end
+				if icon then
+					notif.ImageLabel.Image = icons[icon] or (tonumber(icon) and ("rbxassetid://" .. tonumber(icon)) or icon)
+				end
+				notif.TextLabel.MaxVisibleGraphemes = 0
+				notif.TextLabel.Text = s
+				notif:SetAttribute("close", false)
+				ts:Create(notif, TweenInfo.new(0.6, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 10)}):Play()
+				ts:Create(notif.UIScale, TweenInfo.new(0.7, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {Scale = 0.8}):Play()
+				ts:Create(notif.TextLabel, TweenInfo.new(0.6, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {MaxVisibleGraphemes = #s}):Play()
+				notif.Close.MouseButton1Click:Connect(function() notif:SetAttribute("close", true) end)
+				task.wait()
+				incomingNotif = false
+				local t0 = os.clock()
+				repeat task.wait() until os.clock() - t0 > 4.5 or incomingNotif or notif:GetAttribute("close")
+				local finish = ts:Create(notif, TweenInfo.new(0.25, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {Position = UDim2.fromScale(0.5, -0.1)})
+				finish:Play()
+				finish.Completed:Connect(function() notif:Destroy() end)
+			end)
+		end
+
+		function FUNCTIONSmodule.closeFinetuneFB()
+			if not getgenv().fBSFButton then return end
+			for _, b in ipairs(script.Parent.FloatingButtons:GetChildren()) do
+				if b:IsA("TextButton") and b:FindFirstChildWhichIsA("UIScale") then
+					ts:Create(b:FindFirstChildWhichIsA("UIScale"), TweenInfo.new(0.25), {Scale = 1}):Play()
+				end
+			end
+			local scale = getgenv().fBSFButton:FindFirstChildWhichIsA("UIScale") or Instance.new("UIScale", getgenv().fBSFButton)
+			ts:Create(scale, TweenInfo.new(0.25), {Scale = 0}):Play()
+			ts:Create(fBSF, TweenInfo.new(0.25), {BackgroundTransparency = 1}):Play()
+			local done = ts:Create(fBSF.ControlBarContainer.UIScale, TweenInfo.new(0.25), {Scale = 0})
+			done:Play()
+			done.Completed:Wait()
+			getgenv().fBSFButton:Destroy()
+			fBSF.Visible = false
+			getgenv().fBSFButton, getgenv().fBSFRealButton, getgenv().fBSF_ButtonDragger = nil, nil, nil
+		end
+
+		function FUNCTIONSmodule.finetuneFloatingButton(button, dragger)
+			if getgenv().fBSFRealButton then return end
+			getgenv().fBSFRealButton = button
+			local copy = button:Clone()
+			getgenv().fBSFButton = copy
+			copy.Parent = fBSF
+			copy.Name = "fBSFButton"
+			copy.AnchorPoint = Vector2.new(0.5, 0.5)
+			copy.Position = UDim2.fromScale(0.5, 0.5)
+			getgenv().fBSF_ButtonDragger = dragger
+			fBSF.ControlBarContainer.UIScale.Scale = 0
+			fBSF.Visible = true
+			ts:Create(fBSF.ControlBarContainer.UIScale, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+		end
+
+		function FUNCTIONSmodule.ftToggleLock()
+			if not getgenv().fBSF_ButtonDragger then return end
+			if getgenv().fBSF_ButtonDragger.CanBeDragged then
+				getgenv().fBSF_ButtonDragger:Disable()
+				getgenv().fBSFRealButton.Lock.UIScale.Scale = 1
+			else
+				getgenv().fBSF_ButtonDragger:Enable()
+				getgenv().fBSFRealButton.Lock.UIScale.Scale = 0
+			end
+		end
+
+		function FUNCTIONSmodule.ftToggleVisibility()
+			if not getgenv().fBSFRealButton then return end
+			local hidden = getgenv().fBSFRealButton.BackgroundTransparency == 0
+			local target = hidden and 1 or 0
+			getgenv().fBSFRealButton.BackgroundTransparency = target
+			getgenv().fBSFRealButton.TextTransparency = target
+			getgenv().fBSFRealButton.UIStroke.Transparency = target
+		end
+
+		function FUNCTIONSmodule.createFloatingButton(item, button, buttonname, fromload)
+			local clean = string.gsub(buttonname, "_", "")
+			local existing = getgenv().YARHM.FloatingButtons:FindFirstChild(clean)
+			if existing then
+				existing:Destroy()
+				YARHMPointSave:remove(clean)
+				return
+			end
+			local fb = getgenv().YARHM.FloatingButton:Clone()
+			fb.Parent = getgenv().YARHM.FloatingButtons
+			fb.Name = clean
+			fb.Text = string.gsub(buttonname, "_", " ")
+			fb.BackgroundColor3 = FUNCTIONSmodule.getTheme().primaryColor
+			fb.Size = UDim2.fromOffset(140, 44)
+			fb.Position = UDim2.fromOffset(120, 120)
+			fb.Visible = true
+			fb.MouseButton1Click:Connect(function()
+				if typeof(item["Args"][2]) == "function" then
+					item["Args"][2](button)
+				elseif item["Args"][2][buttonname] then
+					item["Args"][2][buttonname](button)
+				end
+			end)
+			local dragger = DraggableObject.new(fb)
+			dragger:Enable()
+			floatingButtonDraggers[clean] = dragger
+			local cah = ClickAndHold.new(fb, 0.5)
+			cah.Holded.Event:Connect(function()
+				FUNCTIONSmodule.finetuneFloatingButton(fb, dragger)
+			end)
+			if not fromload then
+				YARHMPointSave:set(clean, udim2Serializer(fb.Position))
+			end
+		end
+
+		function FUNCTIONSmodule.loadFloatingButtons() end
+
+		function FUNCTIONSmodule.loader(module)
+			AREA:ClearAllChildren()
+			local listlayout = Instance.new("UIListLayout")
+			listlayout.Parent = AREA
+			listlayout.Padding = UDim.new(0, 10)
+			listlayout.FillDirection = Enum.FillDirection.Vertical
+			listlayout.SortOrder = Enum.SortOrder.LayoutOrder
+			listlayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+			for _, item in ipairs(module) do
+				local frameHolder = Instance.new("Frame")
+				frameHolder.Name = "Holder"
+				frameHolder.BackgroundTransparency = 1
+				frameHolder.Size = UDim2.new(1, 0, 0, 0)
+				frameHolder.AutomaticSize = Enum.AutomaticSize.XY
+				frameHolder.Parent = AREA
+
+				if item["Type"] == "Text" then
+					local text = Instance.new("TextLabel")
+					text.Parent = frameHolder
+					text.BackgroundTransparency = 1
+					text.Text = item["Args"][1]
+					text.TextScaled = true
+					text.TextColor3 = FUNCTIONSmodule.getTheme().textColor
+					text.Font = Enum.Font.GothamBold
+					text.Size = UDim2.new(1, 0, 0, 22)
+					text.TextXAlignment = item["Args"][2] == "center" and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
+					text.RichText = true
+
+				elseif item["Type"] == "Button" then
+					local button = Instance.new("TextButton")
+					button.Parent = frameHolder
+					button.BackgroundColor3 = FUNCTIONSmodule.getTheme().primaryColor
+					button.Text = item["Args"][1]
+					button.TextScaled = true
+					button.TextColor3 = FUNCTIONSmodule.getTheme().textColor
+					button.Font = Enum.Font.GothamBold
+					button.Size = UDim2.new(1, 0, 0, 28)
+					local pad = Instance.new("UIPadding", button)
+					pad.PaddingTop = UDim.new(0, 5)
+					pad.PaddingBottom = UDim.new(0, 5)
+					Instance.new("UICorner", button)
+					local stroke = Instance.new("UIStroke", button)
+					stroke.Color = FUNCTIONSmodule.getTheme().accentColor
+					stroke.Thickness = 1
+					button.MouseButton1Click:Connect(function() item["Args"][2](button) end)
+					local cah = ClickAndHold.new(button, 0.5)
+					cah.Holded.Event:Connect(function() FUNCTIONSmodule.createFloatingButton(item, button, item["Args"][1]) end)
+
+				elseif item["Type"] == "ButtonGrid" then
+					local frame = Instance.new("Frame")
+					frame.Parent = frameHolder
+					frame.Size = UDim2.new(1, 0, 0, 0)
+					frame.AutomaticSize = Enum.AutomaticSize.Y
+					frame.BackgroundTransparency = 1
+					local grid = Instance.new("UIGridLayout", frame)
+					grid.CellSize = UDim2.new((1 / item["Args"][1]) - 0.03, 0, 0, 32)
+					grid.CellPadding = UDim2.fromOffset(6, 6)
+					for buttonname, fn in pairs(item["Args"][2]) do
+						local button = Instance.new("TextButton")
+						button.Parent = frame
+						local key = buttonname .. tostring(module.Name)
+						button.BackgroundColor3 = States[key] and Color3.fromRGB(34, 197, 94) or FUNCTIONSmodule.getTheme().primaryColor
+						button.Text = string.gsub(buttonname, "_", " ")
+						button.TextScaled = true
+						button.TextColor3 = FUNCTIONSmodule.getTheme().textColor
+						button.Font = Enum.Font.GothamBold
+						Instance.new("UICorner", button)
+						button.MouseButton1Click:Connect(function()
+							fn(button)
+							if item["Toggleable"] then
+								States[key] = not States[key]
+								ts:Create(button, TweenInfo.new(0.25), {
+									BackgroundColor3 = States[key] and Color3.fromRGB(34, 197, 94) or FUNCTIONSmodule.getTheme().primaryColor
+								}):Play()
+							end
+						end)
+						local cah = ClickAndHold.new(button, 0.5)
+						cah.Holded.Event:Connect(function() FUNCTIONSmodule.createFloatingButton(item, button, buttonname) end)
+					end
+
+				elseif item["Type"] == "Input" then
+					local cloneinput = getgenv().YARHM.TextBoxPlaceholder:Clone()
+					cloneinput.Parent = frameHolder
+					cloneinput.Visible = true
+					cloneinput.TextBox.PlaceholderText = item["Args"][1]
+					cloneinput.TextButton.Text = item["Args"][2]
+					cloneinput.TextBox.BackgroundColor3 = FUNCTIONSmodule.getTheme().primaryColor
+					cloneinput.TextButton.BackgroundColor3 = FUNCTIONSmodule.getTheme().accentColor
+					cloneinput.TextButton.MouseButton1Click:Connect(function()
+						item["Args"][3](cloneinput.TextButton, cloneinput.TextBox.Text)
+					end)
+
+				elseif item["Type"] == "Toggle" then
+					local clonetoggle = getgenv().YARHM.Toggle:Clone()
+					clonetoggle.Parent = frameHolder
+					clonetoggle.Visible = true
+					clonetoggle.TextLabel.Text = item["Args"][1]
+					clonetoggle.TextLabel.Font = Enum.Font.GothamBold
+					local toggler = clonetoggle.Frame.Frame.Toggler
+					local key = item["Args"][1] .. tostring(module.Name)
+					toggler.ImageLabel.ImageColor3 = toggleStates[key] and Color3.fromRGB(34, 197, 94) or Color3.fromRGB(220, 48, 56)
+					toggler.Position = toggleStates[key] and UDim2.fromScale(0.7, 0.5) or UDim2.fromScale(0.3, 0.5)
+					toggler.MouseButton1Click:Connect(function()
+						toggleStates[key] = not toggleStates[key]
+						local st = toggleStates[key]
+						ts:Create(toggler, TweenInfo.new(0.35, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
+							Position = st and UDim2.fromScale(0.7, 0.5) or UDim2.fromScale(0.3, 0.5)
+						}):Play()
+						toggler.ImageLabel.Image = st and "rbxassetid://11604833061" or "rbxassetid://10002373478"
+						toggler.ImageLabel.ImageColor3 = st and Color3.fromRGB(34, 197, 94) or Color3.fromRGB(220, 48, 56)
+						item["Args"][2](toggler, st)
+					end)
+
+				elseif item["Type"] == "Dropdown" then
+					local clonedropdown = getgenv().YARHM.Dropdown:Clone()
+					local dropdownFrame = getgenv().YARHM.DropdownFrameSample
+					clonedropdown.Parent = frameHolder
+					clonedropdown.Visible = true
+					clonedropdown.TextLabel.Text = item["Args"][1]
+					clonedropdown.Frame.MouseButton1Click:Connect(function()
+						for _, v in ipairs(dropdownFrame.ScrollingFrame:GetChildren()) do
+							if v:IsA("TextButton") and v.Name ~= "Sample" then v:Destroy() end
+						end
+						local mouse = game.Players.LocalPlayer:GetMouse()
+						dropdownFrame.Position = UDim2.fromOffset(mouse.X, mouse.Y - 55)
+						dropdownFrame.Size = UDim2.new(0, 54, 0, 0)
+						dropdownFrame.Visible = true
+						ts:Create(dropdownFrame, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.fromOffset(120, 210)}):Play()
+						local items = typeof(item["Args"][2]) == "function" and item["Args"][2]() or item["Args"][2]
+						for _, v in ipairs(items) do
+							local btn = dropdownFrame.ScrollingFrame.Sample:Clone()
+							btn.Parent = dropdownFrame.ScrollingFrame
+							btn.Name = v
+							btn.Visible = true
+							btn.Text = v
+							btn.MouseButton1Click:Connect(function()
+								clonedropdown.Frame.Text = v
+								item["Args"][3](clonedropdown.Frame, v)
+								dropdownFrame.Visible = false
+							end)
+						end
+					end)
+
+				elseif item["Type"] == "Range" then
+					local clonerange = getgenv().YARHM.Range:Clone()
+					clonerange.Parent = frameHolder
+					clonerange.Visible = true
+					clonerange.TextLabel.Text = item["Args"][1]
+					clonerange.TextLabel.Font = Enum.Font.GothamBold
+					local key = item["Args"][1] .. tostring(module.Name)
+					rangeValueStates[key] = rangeValueStates[key] or item["Args"][2]
+					clonerange.Frame.Track.Ball.Size = UDim2.new(lrp(0.06, 1, rangeValueStates[key] / item["Args"][3]), 0, 1, 0)
+					local slider = DraggableObject.new(clonerange.Frame, nil, false, true)
+					slider:Enable()
+					local startPos = nil
+					slider.Dragged = function(pos)
+						if not startPos then startPos = pos end
+						local val = math.clamp(rangeValueStates[key] + (pos.X.Offset - startPos.X.Offset), 0, item["Args"][3])
+						if item["Args"][4] > 1 then val = math.round(val) end
+						rangeValueStates[key] = val
+						clonerange.Frame.Track.Ball.Size = UDim2.new(lrp(0.06, 1, val / item["Args"][3]), 0, 1, 0)
+						clonerange.Frame.Track.Ball.BallProgress.Text = tostring(roundNumber(val, 1))
+						if item["Args"][5] then item["Args"][5](clonerange, val) end
+					end
+					slider.DragEnded = function() startPos = nil end
+				end
+			end
+
+			AREACONTAINER.Area.Position = UDim2.fromScale(0.5, 0.5)
+			ts:Create(listlayout, TweenInfo.new(0.4, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {Padding = UDim.new(0, 10)}):Play()
+		end
+
+		function FUNCTIONSmodule.refreshlist()
+			for _, v in ipairs(script.Parent.Menu.List.ScrollingFrame:GetChildren()) do
+				if v:IsA("TextButton") then v:Destroy() end
+			end
+			local dense = {}
+			for _, mod in pairs(getgenv().Modules) do
+				if mod then table.insert(dense, mod) end
+			end
+			if not AREAModuleSelected then AREAModuleSelected = dense[1] end
+			for _, mod in ipairs(dense) do
+				local listbutton = getgenv().YARHM.ListButton:Clone()
+				listbutton.Parent = script.Parent.Menu.List.ScrollingFrame
+				listbutton.Name = mod.Name
+				listbutton.Text = mod.Name
+				listbutton.BackgroundColor3 = FUNCTIONSmodule.getTheme().primaryColor
+				listbutton.Visible = true
+				listbutton.MouseButton1Click:Connect(function()
+					if selected.Value then
+						ts:Create(selected.Value, TweenInfo.new(0.35), {
+							BackgroundColor3 = FUNCTIONSmodule.getTheme().primaryColor,
+							TextColor3 = FUNCTIONSmodule.getTheme().textColor,
+						}):Play()
+					end
+					selected.Value = listbutton
+					AREAModuleSelected = mod
+					ts:Create(selected.Value, TweenInfo.new(0.35), {
+						BackgroundColor3 = Color3.fromRGB(56, 163, 255),
+						TextColor3 = Color3.fromRGB(10, 12, 16),
+					}):Play()
+					FUNCTIONSmodule.loader(mod)
+				end)
+			end
+			if AREAModuleSelected then FUNCTIONSmodule.loader(AREAModuleSelected) end
+		end
+
+		function FUNCTIONSmodule.refresharea()
+			if AREAModuleSelected then FUNCTIONSmodule.loader(AREAModuleSelected) end
+		end
+
+		function FUNCTIONSmodule.dialog(title, description, buttons)
+			local dialog = script.Parent.Dialog
+			dialog.DialogTitle.Text = title
+			dialog.DialogDesc.Text = description
+			for _, v in ipairs(dialog.Options:GetChildren()) do
+				if v:IsA("TextButton") and v.Name ~= "OptionPlaceholder" then v:Destroy() end
+			end
+			for _, button in ipairs(buttons) do
+				local newButton = dialog.Options.OptionPlaceholder:Clone()
+				newButton.Visible = true
+				newButton.Name = button
+				newButton.Text = button
+				newButton.Parent = dialog.Options
+				newButton.MouseButton1Click:Connect(function()
+					dialog.OnSelect:Fire(newButton.Name)
+				end)
+			end
+			dialog.Visible = true
+			ts:Create(dialog, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.fromOffset(313, 147)}):Play()
+			ts:Create(dialog.UIScale, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+		end
+
+		function FUNCTIONSmodule.closedialog()
+			local dialog = script.Parent.Dialog
+			ts:Create(dialog.UIScale, TweenInfo.new(0.35), {Scale = 0}):Play()
+			task.delay(0.35, function() dialog.Visible = false end)
+		end
+
+		function FUNCTIONSmodule.waitfordialog()
+			return script.Parent.Dialog.OnSelect.Event:Wait()
+		end
+
+		getgenv().YARHMFUNCTIONS = FUNCTIONSmodule
+		return FUNCTIONSmodule
+	end
+	routine_module_scripts[script] = module_script
+end
+
+do -- Module: PointSave
+	local script = Instance.new("ModuleScript")
+	script.Name = "PointSave"
+	script.Parent = Converted["_YARHM"]
+	local function module_script()
+		getgenv()._FOLDERS = getgenv()._FOLDERS or {}
+		getgenv()._FILES = getgenv()._FILES or {}
+		local isfolder = isfolder or function(p) return getgenv()._FOLDERS[p] ~= nil end
+		local makefolder = makefolder or function(p) getgenv()._FOLDERS[p] = {} end
+		local isfile = isfile or function(p) return getgenv()._FILES[p] ~= nil end
+		local writefile = writefile or function(p, c) getgenv()._FILES[p] = c end
+		local readfile = readfile or function(p) return getgenv()._FILES[p] end
+		local delfile = delfile or function(p) getgenv()._FILES[p] = nil end
+		local PS = {}
+		PS.__index = PS
+		function PS.new(ns)
+			local folder = "ALI_SP_Save/" .. ns
+			if not isfolder("ALI_SP_Save") then makefolder("ALI_SP_Save") end
+			if not isfolder(folder) then makefolder(folder) end
+			return setmetatable({folder = folder}, PS)
+		end
+		function PS:set(k, v) writefile(self.folder .. "/" .. k .. ".txt", tostring(v)) end
+		function PS:get(k) local p = self.folder .. "/" .. k .. ".txt" return isfile(p) and readfile(p) or nil end
+		function PS:remove(k) local p = self.folder .. "/" .. k .. ".txt" if isfile(p) then delfile(p) end end
+		return PS
+	end
+	routine_module_scripts[script] = module_script
+end
+
+do -- Module: Theme
+	local script = Instance.new("ModuleScript")
+	script.Name = "Theme"
+	script.Parent = Converted["_YARHM"]
+	local function module_script()
+		local api = {
+			colors = {
+				font = Enum.Font.GothamBold,
+				textColor = Color3.fromRGB(255, 255, 255),
+				accentColor = Color3.fromRGB(56, 163, 255),
+				primaryColor = Color3.fromRGB(32, 36, 43),
+				secondaryColor = Color3.fromRGB(16, 18, 22),
+				backgroundColorCSQ = ColorSequence.new(Color3.fromRGB(16, 18, 22), Color3.fromRGB(44, 48, 56)),
+			}
+		}
+		function api:init(gui)
+			for _, obj in ipairs(gui:GetDescendants()) do
+				if obj:IsA("TextLabel") or obj:IsA("TextButton") then
+					obj.TextColor3 = api.colors.textColor
+				end
+			end
+		end
+		getgenv().ThemeManager = api
+		return api
+	end
+	routine_module_scripts[script] = module_script
+end
+
+do -- Module: FlyUtility
+	local script = Instance.new("ModuleScript")
+	script.Name = "FlyUtility"
+	script.Parent = Converted["_YARHM"]
+	local function module_script()
+		local Players = game:GetService("Players")
+		local RunService = game:GetService("RunService")
+		local lp = Players.LocalPlayer
+		local fly = {}
+		local active, speed, conn, bg, bv = false, 55, nil, nil, nil
+		function fly:Stop()
+			active = false
+			if conn then conn:Disconnect() conn = nil end
+			if bg then bg:Destroy() bg = nil end
+			if bv then bv:Destroy() bv = nil end
+			local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
+			if hum then hum.PlatformStand = false end
+		end
+		function fly:Start()
+			if active then return end
+			local char = lp.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			if not hum or not hrp then return end
+			active = true
+			hum.PlatformStand = true
+			bg = Instance.new("BodyGyro", hrp)
+			bg.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+			bg.P = 1e5
+			bv = Instance.new("BodyVelocity", hrp)
+			bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+			conn = RunService.RenderStepped:Connect(function()
+				if not active or not hrp.Parent then fly:Stop() return end
+				local cam = workspace.CurrentCamera
+				local dir = hum.MoveDirection
+				bv.Velocity = dir.Magnitude > 0.05 and Vector3.new(dir.X * speed, cam.CFrame.LookVector.Y * speed * 0.65, dir.Z * speed) or Vector3.zero
+				bg.CFrame = CFrame.new(hrp.Position, hrp.Position + cam.CFrame.LookVector)
+			end)
+		end
+		function fly:SetMaxSpeed(v) speed = tonumber(v) or 55 end
+		return fly
+	end
+	routine_module_scripts[script] = module_script
+end
+
+do -- Module: Spring
+	local script = Instance.new("ModuleScript")
+	script.Name = "Spring"
+	script.Parent = Converted["_YARHM"]
+	local function module_script()
+		local Spring = {}
+		Spring.__index = Spring
+		function Spring.new(_, _, _, goal)
+			return setmetatable({Offset = goal or 0, Goal = goal or 0}, Spring)
+		end
+		function Spring:SetGoal(g) self.Goal = g; self.Offset = g end
+		return Spring
+	end
+	routine_module_scripts[script] = module_script
+end
+
+do -- Module: Bezier
+	local script = Instance.new("ModuleScript")
+	script.Name = "Bezier"
+	script.Parent = Converted["_YARHM"]
+	local function module_script()
+		local Bezier = {}
+		Bezier.__index = Bezier
+		function Bezier.new(p0, p1, p2) return setmetatable({p0, p1, p2}, Bezier) end
+		function Bezier:GetPath(step)
+			local pts = {}
+			for t = 0, 1, step do
+				local a = self[1]:Lerp(self[2], t)
+				local b = self[2]:Lerp(self[3], t)
+				table.insert(pts, a:Lerp(b, t))
+			end
+			return pts
+		end
+		return Bezier
+	end
+	routine_module_scripts[script] = module_script
+end
+
+do -- Module: DraggableObject / ClickAndHold / ESPIndicator stubs
+	for _, name in ipairs({"DraggableObject", "ClickAndHold", "ESPIndicator"}) do
+		local m = Instance.new("ModuleScript")
+		m.Name = name
+		m.Parent = Converted["_YARHM"]
+		routine_module_scripts[m] = function() return {} end
+	end
+end
+
+-- Routines:
+
+local function BROOKHAVEN_routine()
+	local module = { Name = "Brookhaven RP" }
+	local Players = game:GetService("Players")
+	local RunService = game:GetService("RunService")
+	local TeleportService = game:GetService("TeleportService")
+	local fu = require(getgenv().YARHMFUNCTIONS)
+	local lp = Players.LocalPlayer
+
+	local locations = {
+		Spawn = CFrame.new(0, 4, 0),
+		Bank = CFrame.new(-6, 4, 240),
+		Hospital = CFrame.new(-285, 4, 85),
+		Police = CFrame.new(-140, 4, 15),
+		Agency = CFrame.new(165, 4, -95),
+		Airport = CFrame.new(310, 5, 190),
+	}
+
+	local speedLock = false
+	local targetSpeed = 32
+	local noclipConn = nil
+	local espEnabled = false
+	local espFolder = Instance.new("Folder", Converted["_YARHM"])
+	espFolder.Name = "ALI_SP_ESP"
+
+	task.spawn(function()
+		while task.wait(0.15) do
+			if speedLock and lp.Character then
+				local hum = lp.Character:FindFirstChildOfClass("Humanoid")
+				if hum then hum.WalkSpeed = targetSpeed end
+			end
+		end
+	end)
+
+	table.insert(module, { Type = "Text", Args = { "Brookhaven Teleports" } })
+	table.insert(module, {
+		Type = "Dropdown",
+		Args = {
+			"Quick location",
+			{ "Spawn", "Bank", "Hospital", "Police", "Agency", "Airport" },
+			function(_, choice)
+				local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+				if hrp and locations[choice] then
+					hrp.CFrame = locations[choice]
+					fu.notification("Teleported to " .. choice, Color3.fromRGB(34, 197, 94), "check")
+				end
+			end
+		}
+	})
+
+	table.insert(module, {
+		Type = "ButtonGrid",
+		Args = { 2, {
+			Bank = function() local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart"); if hrp then hrp.CFrame = locations.Bank end end,
+			Agency = function() local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart"); if hrp then hrp.CFrame = locations.Agency end end,
+			Hospital = function() local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart"); if hrp then hrp.CFrame = locations.Hospital end end,
+			Police = function() local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart"); if hrp then hrp.CFrame = locations.Police end end,
+		}}
+	})
+
+	table.insert(module, { Type = "Text", Args = { "Movement & Radar" } })
+	table.insert(module, {
+		Type = "Toggle",
+		Args = { "Speed Lock (32)", function(_, state)
+			speedLock = state
+			fu.notification(state and "Speed lock ON" or "Speed lock OFF")
+		end}
+	})
+	table.insert(module, {
+		Type = "Toggle",
+		Args = { "Noclip", function(_, state)
+			if noclipConn then noclipConn:Disconnect() noclipConn = nil end
+			if state then
+				noclipConn = RunService.Stepped:Connect(function()
+					local char = lp.Character
+					if not char then return end
+					for _, p in ipairs(char:GetDescendants()) do
+						if p:IsA("BasePart") then p.CanCollide = false end
+					end
+				end)
+			end
+		end}
+	})
+	table.insert(module, {
+		Type = "Toggle",
+		Args = { "Player ESP", function(_, state)
+			espEnabled = state
+			espFolder:ClearAllChildren()
+			if state then
+				for _, plr in ipairs(Players:GetPlayers()) do
+					if plr ~= lp and plr.Character then
+						local hl = Instance.new("Highlight", espFolder)
+						hl.Adornee = plr.Character
+						hl.FillColor = Color3.fromRGB(56, 163, 255)
+						hl.OutlineColor = Color3.fromRGB(34, 197, 94)
+						hl.FillTransparency = 0.7
+					end
+				end
+			end
+		end}
+	})
+	table.insert(module, {
+		Type = "Button",
+		Args = { "Rejoin Server", function()
+			TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, lp)
+		end}
+	})
+
+	repeat task.wait() until getgenv().Modules
+	getgenv().Modules[1] = module
+	fu.refreshlist()
+end
+
+local function UNIVERSAL_routine()
+	local module = { Name = "Universal" }
+	local fly = require(Converted["_YARHM"].FlyUtility)
+	local fu = require(getgenv().YARHMFUNCTIONS)
+	local lp = game:GetService("Players").LocalPlayer
+
+	table.insert(module, { Type = "Text", Args = { "ALI SP Universal Controls" } })
+	table.insert(module, {
+		Type = "Toggle",
+		Args = { "OP Fly", function(_, state)
+			if state then fly:Start() else fly:Stop() end
+		end}
+	})
+	table.insert(module, {
+		Type = "Range",
+		Args = { "Fly speed", 25, 220, 5, function(_, spd)
+			fly:SetMaxSpeed(spd)
+		end}
+	})
+	table.insert(module, {
+		Type = "Button",
+		Args = { "Anti AFK", function()
+			lp.Idled:Connect(function()
+				game:GetService("VirtualUser"):CaptureController()
+				game:GetService("VirtualUser"):ClickButton2(Vector2.new())
+			end)
+			fu.notification("Anti-AFK enabled", Color3.fromRGB(34, 197, 94), "check")
+		end}
+	})
+
+	repeat task.wait() until getgenv().Modules
+	getgenv().Modules[2] = module
+	fu.refreshlist()
+end
+
+local function INIT_routine()
+	getgenv().Modules = {}
+	getgenv().YARHM = Converted["_YARHM"]
+	local ts = game:GetService("TweenService")
+	local menu = Converted["_Menu"]
+
+	menu.Position = UDim2.fromScale(0.5, -0.6)
+	menu.CanvasGroup.Visible = true
+	menu.CanvasGroup.GroupTransparency = 0
+	menu.HubName.Text = menu.HubName.Text .. `<font transparency="0.5" size="5">1.21</font>`
+
+	ts:Create(menu, TweenInfo.new(0.85, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
+		Position = UDim2.fromScale(0.5, 0.05)
+	}):Play()
+
+	task.wait(0.85)
+	ts:Create(menu.CanvasGroup, TweenInfo.new(0.45, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
+		GroupTransparency = 1
+	}):Play()
+	require(Converted["_FUNCTIONS"]).refreshlist()
+	task.wait(0.45)
+	menu.CanvasGroup.Visible = false
+	menu.CanvasGroup.Interactable = true
+	menu.CloseArea.AllowForSpring:Fire()
+end
+
+local function CLOSEOPEN_routine()
+	local menu = Converted["_Menu"]
+	local closeArea = Converted["_CloseArea"]
+	local ts = game:GetService("TweenService")
+	local DraggableObject = require(Converted["_FUNCTIONS"]).getTheme and nil
+	local minimized = false
+
+	-- سحب القائمة من CloseArea مع الحفاظ على زر التصغير
+	local dragging, dragStart, startPos = false, nil, nil
+	closeArea.InputBegan:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = inp.Position
+			startPos = menu.Position
+		end
+	end)
+	game:GetService("UserInputService").InputChanged:Connect(function(inp)
+		if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+			local d = inp.Position - dragStart
+			menu.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end)
+	game:GetService("UserInputService").InputEnded:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+
+	closeArea.MouseButton1Click:Connect(function()
+		if minimized then return end
+		minimized = true
+		menu.List.Visible = false
+		menu.CanvasGroup.Visible = true
+		menu.CanvasGroup.Interactable = true
+		ts:Create(menu.CanvasGroup, TweenInfo.new(0.35), {GroupTransparency = 0}):Play()
+		ts:Create(menu, TweenInfo.new(0.45, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
+			Size = UDim2.fromOffset(120, 44)
+		}):Play()
+	end)
+
+	menu.CanvasGroup.Opener.MouseButton1Click:Connect(function()
+		if not minimized then return end
+		minimized = false
+		ts:Create(menu, TweenInfo.new(0.45, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
+			Size = UDim2.fromOffset(441, 268)
+		}):Play()
+		local tw = ts:Create(menu.CanvasGroup, TweenInfo.new(0.35), {GroupTransparency = 1})
+		tw:Play()
+		tw.Completed:Once(function()
+			menu.CanvasGroup.Visible = false
+			menu.List.Visible = true
+		end)
+	end)
+
+	closeArea.AllowForSpring.Event:Wait()
+end
+
+coroutine.wrap(INIT_routine)()
+task.wait(0.2)
+coroutine.wrap(BROOKHAVEN_routine)()
+coroutine.wrap(UNIVERSAL_routine)()
+coroutine.wrap(CLOSEOPEN_routine)()
